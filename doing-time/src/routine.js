@@ -2,7 +2,7 @@
    things handed across the counter, and a guide to your cell.   Produced by Jack Orville Rose Jr */
 (() => {
   const P = PodScene.prototype;
-  POD.RATE = POD.RATE / 5; // a day is five times longer: 8 minutes of play became 40
+  { const d = Object.getOwnPropertyDescriptor(POD, 'RATE'); if (d && d.get) Object.defineProperty(POD, 'RATE', { get: () => d.get.call(POD) / 5, configurable: true }); } // a day is five times longer: 8 minutes of play became 40 (the speed setting still scales it)
   const MEALS = [['Breakfast', 390, 450], ['Lunch', 720, 780], ['Dinner', 1050, 1110]];
   const mealAt = m => MEALS.find(r => m >= r[1] && m < r[2]) || null;
   const rr = (ctx, x, y, w, h, r, fill, stroke) => { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); } };
