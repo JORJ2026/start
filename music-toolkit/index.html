@@ -24,8 +24,7 @@ button,select,input{font:inherit;color:inherit}
 .mono{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link href="../hub/fonts/f-0cb0ae07.css" rel="stylesheet">
 </head>
 <body>
 <style>
@@ -6018,7 +6017,7 @@ function wavBlob(buf){const n=buf.length,ch=buf.numberOfChannels,sr=buf.sampleRa
  w(0,'RIFF');v.setUint32(4,36+n*ch*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,ch,true);v.setUint32(24,sr,true);v.setUint32(28,sr*ch*2,true);v.setUint16(32,ch*2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*ch*2,true);
  const cs_=[];for(let c=0;c<ch;c++)cs_.push(buf.getChannelData(c));let o=44;for(let i=0;i<n;i++)for(let c=0;c<ch;c++){const s=Math.max(-1,Math.min(1,cs_[c][i]));v.setInt16(o,s<0?s*32768:s*32767,true);o+=2;}return new Blob([ab],{type:'audio/wav'});}
 function loadScript(src){return new Promise((res,rej)=>{if(window.lamejs)return res();const s=document.createElement('script');s.src=src;s.onload=()=>res();s.onerror=()=>rej(new Error('load'));document.head.append(s);});}
-async function mp3Blob(buf){await loadScript('https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js');const enc=new lamejs.Mp3Encoder(2,buf.sampleRate,192),L=buf.getChannelData(0),R=buf.numberOfChannels>1?buf.getChannelData(1):L,n=buf.length,B=1152,out=[];
+async function mp3Blob(buf){await loadScript('../hub/vendor/lame.min.js');const enc=new lamejs.Mp3Encoder(2,buf.sampleRate,192),L=buf.getChannelData(0),R=buf.numberOfChannels>1?buf.getChannelData(1):L,n=buf.length,B=1152,out=[];
  const toI=(src,o,len)=>{const a=new Int16Array(len);for(let i=0;i<len;i++){const s=Math.max(-1,Math.min(1,src[o+i]));a[i]=s<0?s*32768:s*32767;}return a;};
  for(let o=0;o<n;o+=B){const len=Math.min(B,n-o);const d=enc.encodeBuffer(toI(L,o,len),toI(R,o,len));if(d.length)out.push(new Uint8Array(d));if(o%(B*400)===0)await new Promise(r=>setTimeout(r,0));}
  const f=enc.flush();if(f.length)out.push(new Uint8Array(f));return new Blob(out,{type:'audio/mpeg'});}
@@ -7146,7 +7145,7 @@ $('#scPlay').onclick=()=>{if(sw.timers.length){swStop();return;}if(!sw.notes.len
 $('#scSeq').onclick=()=>{const cols={};for(const k of sq.cells){const[r,c]=k.split(',').map(Number);if(cols[c]==null||sq.rows[r].m>sq.rows[cols[c]].m)cols[c]=r;}const out=[];for(let c=0;c<16;c++){if(cols[c]==null){out.push({d:.25,dt:.25,r:null});continue;}let len=1;while(c+len<16&&cols[c+len]==null&&len<4)len++;const m=sq.rows[cols[c]].m,pc=mod12(m),nat=[0,2,4,5,7,9,11].includes(pc)?pc:pc-1,L='CDEFGAB'['024579B'.indexOf(nat.toString(12).toUpperCase())]||'C';
  const r=7*(Math.floor(m/12)-1)+LET.indexOf(L);out.push({d:len/4,dt:len/4,r,a:pc===nat?0:1});c+=len-1;}
  const merged=[];out.forEach(n=>{const p=merged[merged.length-1];if(n.r==null&&p&&p.r==null&&p.d+n.d<=1){p.d+=n.d;p.dt=p.d;}else merged.push(n);});merged.forEach(n=>{if(![4,2,1,.5,.25].includes(n.dt)){n.dot=[3,1.5,.75].includes(n.d);n.dt=n.dot?n.d/1.5:n.d;if(![4,2,1,.5,.25].includes(n.dt)){n.dt=.25;}}});sw.notes=sw.notes.concat(merged);swRender();toast('Added the Melody Maker bar');};
-async function swLoadJsPDF(){if(window.jspdf)return;await new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=res;s.onerror=()=>rej(new Error('load'));document.head.append(s);});}
+async function swLoadJsPDF(){if(window.jspdf)return;await new Promise((res,rej)=>{const s=document.createElement('script');s.src='../hub/vendor/jspdf.umd.min.js';s.onload=res;s.onerror=()=>rej(new Error('load'));document.head.append(s);});}
 $('#scPdf').onclick=async()=>{const prev=sw.sel;sw.sel=-1;swRender();try{await swLoadJsPDF();const sv=$('#scSvg'),vb=sv.viewBox.baseVal,xml=new XMLSerializer().serializeToString(sv).replace('<svg','<svg width="'+vb.width+'" height="'+vb.height+'"');
  const img=new Image();await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(xml);});const c=document.createElement('canvas');c.width=vb.width*2;c.height=vb.height*2;const cx=c.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,c.width,c.height);cx.drawImage(img,0,0,c.width,c.height);
  const doc=new window.jspdf.jsPDF({unit:'pt',format:'a4'}),pw=doc.internal.pageSize.getWidth()-60,ph=pw*vb.height/vb.width;doc.addImage(c.toDataURL('image/png'),'PNG',30,30,pw,ph);const blob=doc.output('blob');await saveFile(($('#scTitle').value.trim()||'Untitled').replace(/[^\w \-]+/g,'').trim()+'.pdf',blob);}
@@ -7833,7 +7832,7 @@ hooks.negharm={};
 /* ================= helpers for 91–100 ================= */
 const FLAT_KEYS=new Set([5,10,3,8,1]);
 const nmPc=(pc,flat)=>pretty((flat?FL:SH)[mod12(pc)]);
-function loadJsPdf(){return window.jspdf?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=()=>res();s.onerror=()=>rej(new Error('load'));document.head.append(s);});}
+function loadJsPdf(){return window.jspdf?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src='../hub/vendor/jspdf.umd.min.js';s.onload=()=>res();s.onerror=()=>rej(new Error('load'));document.head.append(s);});}
 const fmtTime=s=>{s=Math.max(0,Math.round(s));return`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;};
 
 /* ================= 91 FAMOUS PROGRESSIONS ================= */

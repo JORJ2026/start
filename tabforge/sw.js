@@ -3,7 +3,7 @@
 const CACHE = 'tabforge-x-9';
 const FILES = ['./', 'index.html', 'TimGM6mb.sf2.js', 'TabForgeNAM.js', 'TabForgeNAMWorklet.js', 'ScaleApp.html', 'library/index.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => Promise.all(FILES.map((f) => c.add(f).catch(() => null)))).then(() => self.skipWaiting())); });
-self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('tabforge-x-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('tabforge-x-') && k !== CACHE && k !== 'tabforge-x-songs').map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   // network first so updates arrive; the saved copy is used when offline

@@ -3204,7 +3204,16 @@ return { panel, fxRedraw: () => { if (fxDraw) fxDraw(); }, nameChord, INSTR, QUA
 const LIB = { index: null, parts: {}, cache: new Map(), kind: 'gp', auto: false, cur: null, coll: -1, grp: -1, q: '' };
 window.TF_LIB_INDEX = (ix) => { LIB.index = ix; };
 window.TF_LIB_PART = (id, kind, rawLen, b64) => { LIB.parts[id + '|' + kind] = { rawLen, b64 }; };
-function libScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; const tm = setTimeout(() => { s.remove(); rej(new Error('timed out loading ' + src)); }, 60000); s.onload = () => { clearTimeout(tm); s.remove(); res(); }; s.onerror = () => { clearTimeout(tm); s.remove(); rej(new Error(src + ' is missing')); }; document.head.appendChild(s); }); }
+// song packs live on this repository's app-data branch (the website has a size limit); each one is kept on the device after its first download
+const LIB_REMOTE = 'https://raw.githubusercontent.com/jackrose2029/bk/app-data/tabforge/';
+async function libScript(src) {
+  if (!/^library\/(?!index\.js)/.test(src)) return libTag(src);
+  const url = LIB_REMOTE + src; let r = null, c = null;
+  try { c = await caches.open('tabforge-x-songs'); r = await c.match(url); } catch (e) { /* no storage */ }
+  if (!r) { r = await fetch(url); if (!r.ok) throw new Error(src + ' could not be downloaded'); if (c) c.put(url, r.clone()).catch(() => { }); }
+  const u = URL.createObjectURL(new Blob([await r.blob()], { type: 'text/javascript' })); try { await libTag(u); } finally { URL.revokeObjectURL(u); }
+}
+function libTag(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; const tm = setTimeout(() => { s.remove(); rej(new Error('timed out loading ' + src)); }, 60000); s.onload = () => { clearTimeout(tm); s.remove(); res(); }; s.onerror = () => { clearTimeout(tm); s.remove(); rej(new Error(src + ' is missing')); }; document.head.appendChild(s); }); }
 async function libIndex() { if (!LIB.index) { setStatusMsg('Loading the song library…'); try { await libScript('library/index.js'); } finally { setStatusMsg(''); } } if (!LIB.index) throw new Error('the library index did not load'); return LIB.index; }
 // one collection's files of one kind, unpacked (the four most recently used are kept)
 async function libBlob(id, kind) { const key = id + '|' + kind; if (LIB.cache.has(key)) { const v = LIB.cache.get(key); LIB.cache.delete(key); LIB.cache.set(key, v); return v; }
