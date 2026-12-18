@@ -1,5 +1,5 @@
-// Windows packages: parts stored on the windows-downloads branch (n = file, b = bytes, h = SHA-256).
-window.WINDOWS_APPS = {
+// Downloads stored in parts on the windows-downloads branch (n = file, b = bytes, h = SHA-256).
+window.PACKAGES = {
  "EasyMix-Studio-2.11-Windows": [
   {
    "n": "EasyMix-Studio-2.11-Windows.zip.00.part",
@@ -37,6 +37,27 @@ window.WINDOWS_APPS = {
    "h": "293664ba4e5e249565b0a2aa7d0b0e95f52b9e508d9ea7e0d6afb44cb4dbecd5"
   }
  ],
+ "Fretboard-Android-Project": [
+  {
+   "n": "Fretboard-Android-Project.zip.00.part",
+   "b": 3151093,
+   "h": "a7cbf724659c39bdf365bb4e7636afc901154f12821b0f9b161dc2243ba1d66a"
+  }
+ ],
+ "Fretboard-Windows": [
+  {
+   "n": "Fretboard-Windows.zip.00.part",
+   "b": 8704826,
+   "h": "6345e61ae713d5e54074082c05ce553a168e97ce70c89fcbf4e8bf41f08a5eab"
+  }
+ ],
+ "Fretboard-iPhone-Project": [
+  {
+   "n": "Fretboard-iPhone-Project.zip.00.part",
+   "b": 3311355,
+   "h": "94b77b7f551d559a6bc4bb29ef550218afd832e12d370132b061c7f0cd1f7318"
+  }
+ ],
  "GrooveForge-Guitar-Studio-1.4-Windows": [
   {
    "n": "GrooveForge-Guitar-Studio-1.4-Windows.zip.00.part",
@@ -52,6 +73,44 @@ window.WINDOWS_APPS = {
    "n": "GrooveForge-Guitar-Studio-1.4-Windows.zip.02.part",
    "b": 27897941,
    "h": "80521e4c3d1807b551e96158ba14ffe6d8ac81fffe3fdbfde77a99416dc732eb"
+  }
+ ],
+ "ManicRules-FretLab-3.1-Android-Project": [
+  {
+   "n": "ManicRules-FretLab-3.1-Android-Project.zip.00.part",
+   "b": 15353832,
+   "h": "ddc544e86b8fe792fc0c22b993580366621a4e09b4ab5c66f4341574ede6697f"
+  }
+ ],
+ "ManicRules-FretLab-3.1-Windows": [
+  {
+   "n": "ManicRules-FretLab-3.1-Windows.zip.00.part",
+   "b": 33405929,
+   "h": "44310017934a530bd472926c6a5becc8e84b9c5879fc632090cb3e4e83a25396"
+  }
+ ],
+ "ManicRules-FretLab-3.1-iPhone-Project": [
+  {
+   "n": "ManicRules-FretLab-3.1-iPhone-Project.zip.00.part",
+   "b": 15400763,
+   "h": "7fb275c649b826b016f849617d46972e433ee6e31c74bea075c1a4eed5c04e53"
+  }
+ ],
+ "ManicRulesGuitar-1.0-iPhone-Project": [
+  {
+   "n": "ManicRulesGuitar-1.0-iPhone-Project.zip.00.part",
+   "b": 45000000,
+   "h": "e56d56b91b4964eb357877cd9c31e0e4d10ca62a23b8b1a2de45ea157b00fedf"
+  },
+  {
+   "n": "ManicRulesGuitar-1.0-iPhone-Project.zip.01.part",
+   "b": 45000000,
+   "h": "421a8fc403d484409caa982f34c714e1bea38c4b175cc8779c1921bb8fe08f80"
+  },
+  {
+   "n": "ManicRulesGuitar-1.0-iPhone-Project.zip.02.part",
+   "b": 6385845,
+   "h": "4e37f816e018d18670e61df9ffb8dc0dfa3aa09da254a184e507368b43ec43e8"
   }
  ],
  "RiffBacker-Studio-1.3.0-Windows": [
@@ -74,6 +133,27 @@ window.WINDOWS_APPS = {
    "n": "RiffBacker-Studio-1.3.0-Windows.zip.03.part",
    "b": 11021394,
    "h": "bb2308fc8e1f120f78e19d14942f51bf546f4a61b2a4e556904617f76ec8b44c"
+  }
+ ],
+ "String-Shapes-Android-Project": [
+  {
+   "n": "String-Shapes-Android-Project.zip.00.part",
+   "b": 136448,
+   "h": "cae7c972b18fe9f8c089559e6158d9f0c04a2d767f77a5ef094560660e0021a5"
+  }
+ ],
+ "String-Shapes-Windows": [
+  {
+   "n": "String-Shapes-Windows.zip.00.part",
+   "b": 5125063,
+   "h": "ae0be6277d8e33f34d2ff505e81a76dc6436d47049384588178c3a4ff171d541"
+  }
+ ],
+ "String-Shapes-iPhone-Project": [
+  {
+   "n": "String-Shapes-iPhone-Project.zip.00.part",
+   "b": 235329,
+   "h": "e8c8876f37819c24b59e89322dc351715252369c2ff4e27f62583349d44a68c2"
   }
  ],
  "StrumDrum-Studio-1.4.0-Windows": [

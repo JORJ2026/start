@@ -1,6 +1,5 @@
-// 1. The six strings: click one (or drag across them) to hear the open note.
+// 1. Tune up: each button plays its open string.
 (() => {
-  const NS = 'http://www.w3.org/2000/svg', calm = matchMedia('(prefers-reduced-motion: reduce)');
   const cache = {};
   let ctx = null;
 
@@ -21,24 +20,77 @@
     const s = ctx.createBufferSource(); s.buffer = cache[midi]; s.connect(ctx.destination); s.start();
   }
 
-  document.querySelectorAll('.strings button').forEach(b => {
-    const midi = +b.dataset.midi, gauge = +b.dataset.gauge;
-    const svg = document.createElementNS(NS, 'svg'), line = document.createElementNS(NS, 'path');
-    svg.setAttribute('viewBox', '0 0 1000 60'); svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('aria-hidden', 'true');
-    line.style.strokeWidth = gauge; if (gauge > 4) line.setAttribute('class', 'wound');
-    svg.append(line); b.prepend(svg);
-    const draw = y => line.setAttribute('d', `M0 30Q500 ${30 + y} 1000 30`);
-    draw(0);
-    let t0 = 0, amp = 0, on = false, downAt = -1e9;
-    const tick = t => { const s = Math.max(0, t - t0) / 1000, e = amp * Math.exp(-s * 2.6); if (e < 0.3) { draw(0); on = false; return; } draw(e * Math.cos(s * (60 + midi))); requestAnimationFrame(tick); };
-    const pluck = () => { note(midi); if (calm.matches) return; amp = 26; t0 = performance.now(); if (!on) { on = true; requestAnimationFrame(tick); } };
-    b.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button === 0) { downAt = performance.now(); pluck(); } });
-    b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && e.buttons & 1) pluck(); });
-    b.addEventListener('click', () => { if (performance.now() - downAt > 1500) pluck(); downAt = -1e9; });   // touch and keyboard
-  });
+  document.querySelectorAll('.tune button').forEach(b => b.addEventListener('click', () => note(+b.dataset.midi)));
 })();
 
-// 2. Windows downloads: fetch the parts, check each one, join them and save the zip.
+const SHOT = n => `hub/shots/${n}.webp`;
+const items = [...document.querySelectorAll('.item')];
+const tagsOf = it => [...it.querySelectorAll('.tags span')].map(t => { const s = document.createElement('span'); s.textContent = t.textContent; return s; });
+const picture = n => { const i = new Image(800, 450); i.src = SHOT(n); i.alt = ''; return i; };
+
+// 2. Featured: built from the list items marked data-feature.
+(() => {
+  const box = document.getElementById('featured'), list = items.filter(i => i.hasAttribute('data-feature')), slide = box.querySelector('.slide');
+  const big = slide.querySelector('.big'), thumbs = slide.querySelector('.thumbs'), dots = box.querySelector('.dots');
+  let at = 0;
+  const show = n => {
+    at = (n + list.length) % list.length;
+    const it = list[at], link = it.querySelector('h3 a'), shots = it.dataset.shots.split(' ');
+    slide.href = link.getAttribute('href');
+    slide.querySelector('strong').textContent = link.textContent;
+    slide.querySelector('.txt').textContent = it.querySelector('.desc').textContent;
+    slide.querySelector('.tags').replaceChildren(...tagsOf(it).slice(0, 2));
+    big.src = SHOT(shots[0]);
+    thumbs.replaceChildren(...shots.slice(0, 4).map((s, i) => {
+      const t = picture(s); if (!i) t.className = 'on';
+      t.addEventListener('pointerenter', () => { big.src = SHOT(s); thumbs.querySelectorAll('img').forEach(x => x.classList.toggle('on', x === t)); });
+      return t;
+    }));
+    [...dots.children].forEach((d, i) => d.toggleAttribute('aria-current', i === at));
+  };
+  list.forEach((it, i) => { const d = document.createElement('button'); d.type = 'button'; d.setAttribute('aria-label', 'Show ' + it.querySelector('h3').textContent); d.addEventListener('click', () => show(i)); dots.append(d); });
+  box.querySelector('.prev').addEventListener('click', () => show(at - 1));
+  box.querySelector('.next').addEventListener('click', () => show(at + 1));
+  show(0); box.hidden = false;
+})();
+
+// 3. The list: category tabs, search, and a preview of the item you point at.
+(() => {
+  const q = document.getElementById('q'), none = document.getElementById('none'), pane = document.querySelector('.pane'), cmp = document.querySelector('.compare');
+  const tabs = [...document.querySelectorAll('nav a')], secs = [...document.querySelectorAll('.list section')];
+  let cat = 'all';
+  const preview = it => {
+    items.forEach(i => i.classList.toggle('on', i === it));
+    if (!it) { pane.replaceChildren(); return; }
+    const t = document.createElement('strong'), g = document.createElement('div'), p = document.createElement('p');
+    t.textContent = it.querySelector('h3').textContent; g.className = 'tags'; g.append(...tagsOf(it)); p.textContent = it.querySelector('.desc').textContent;
+    pane.replaceChildren(t, g, p, ...it.dataset.shots.split(' ').slice(0, 3).map(picture));
+  };
+  const apply = () => {
+    const words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
+    let first = null;
+    secs.forEach(s => {
+      const inCat = words.length || cat === 'all' || s.dataset.cat === cat;      // a search looks through every category
+      let any = false;
+      s.querySelectorAll('.item').forEach(it => {
+        const text = (it.textContent + ' ' + s.querySelector('h2').textContent).toLowerCase(), ok = inCat && words.every(w => text.includes(w));
+        it.hidden = !ok; if (ok) { any = true; first = first || it; }
+      });
+      s.hidden = !any;
+    });
+    tabs.forEach(a => a.toggleAttribute('aria-current', a.hash === '#' + (words.length ? 'all' : cat)));
+    none.hidden = !!first; cmp.hidden = !!words.length || !(cat === 'all' || cat === 'videos');
+    preview(first);
+  };
+  const route = () => { const h = location.hash.slice(1); cat = secs.some(s => s.dataset.cat === h) ? h : 'all'; if (h) q.value = ''; apply(); };
+  tabs.forEach(a => a.addEventListener('click', () => { q.value = ''; if (a.hash === location.hash) apply(); }));
+  addEventListener('hashchange', route);
+  q.addEventListener('input', apply);
+  items.forEach(it => { it.addEventListener('pointerenter', () => preview(it)); it.addEventListener('focusin', () => preview(it)); });
+  route();
+})();
+
+// 4. Downloads: fetch the parts, check each one, join them and save the zip.
 (() => {
   const BASE = 'https://raw.githubusercontent.com/jackrose2029/bk/windows-downloads/';
   const msg = document.getElementById('dlmsg');
@@ -58,12 +110,12 @@
   }
 
   document.querySelectorAll('button[data-app]').forEach(b => {
-    const app = b.dataset.app, parts = window.WINDOWS_APPS[app], label = b.textContent, total = parts.reduce((s, p) => s + p.b, 0), name = b.closest('li').querySelector('h3').textContent;
+    const app = b.dataset.app, parts = window.PACKAGES[app], label = b.textContent, total = parts.reduce((s, p) => s + p.b, 0), name = b.closest('li').querySelector('h3').textContent + (/Android/.test(app) ? ' for Android' : /iPhone/.test(app) ? ' for iPhone' : '');
     let ctl = null;
     b.addEventListener('click', async () => {
       if (ctl) { ctl.abort(); return; }
       ctl = new AbortController(); b.classList.add('busy'); msg.textContent = '';
-      const show = n => { const pc = Math.floor(n / total * 100); b.style.setProperty('--p', pc + '%'); b.textContent = `${pc}% (click to cancel)`; };
+      const show = n => { const pc = Math.floor(n / total * 100); b.style.setProperty('--p', pc + '%'); b.textContent = `${pc}%, cancel`; };
       show(0);
       try {
         const blobs = []; let done = 0;
@@ -77,16 +129,4 @@
       ctl = null; b.classList.remove('busy'); b.textContent = label;
     });
   });
-})();
-
-// 3. White by default; the button switches to dark and remembers the choice.
-(() => {
-  const root = document.documentElement, b = document.getElementById('theme');
-  const show = () => { b.textContent = root.dataset.theme === 'dark' ? 'Light mode' : 'Dark mode'; };
-  b.addEventListener('click', () => {
-    if (root.dataset.theme === 'dark') delete root.dataset.theme; else root.dataset.theme = 'dark';
-    try { localStorage.setItem('hub-theme', root.dataset.theme || 'light'); } catch (e) { }
-    show();
-  });
-  show();
 })();
