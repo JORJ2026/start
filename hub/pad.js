@@ -134,6 +134,8 @@
     // View: hold to change mode; View + Menu: back to the library
     if (b[8] && !isHome) { if (!viewT) { viewT = t; viewDone = false; } if (b[9] && !viewDone && t - viewT > 350) { viewDone = true; letGo(); location.href = HOME + '#' + app; } else if (!b[9] && !viewDone && t - viewT > 800) { viewDone = true; letGo(); const o = (window.PAD_GAME ? ['game'] : builtIn ? ['built-in'] : []).concat('menus', 'pointer', 'keys'), n = o[(o.indexOf(m) + 1) % o.length]; chosen = n; try { localStorage.setItem(KEY, n); } catch (e) { } say(NAMES[n]); } } else { if (viewT && !viewDone && m === 'game' && t - viewT < 500) acts ? closeActs() : openActs(); viewT = 0; }
     const x = b[15] || ax(0) > .5 ? 1 : b[14] || ax(0) < -.5 ? -1 : 0, y = b[13] || ax(1) > .5 ? 1 : b[12] || ax(1) < -.5 ? -1 : 0;
+    // Start is the Esc key on a pad. A real Esc also lets go of the mouse in games that lock it, and those games pause when that happens, so do the same here.
+    if (hitb(9) && !isHome && m !== 'built-in') for (const v of views()) { try { if (v.d.pointerLockElement) v.d.exitPointerLock(); } catch (e) { } }
     let now = mode(); ring.style.display = cur.style.display = 'none';
     if (now === 'game') {
       const G = window.PAD_GAME; let st = 'menus'; try { st = acts ? 'menus' : G.state(); } catch (e) { }
