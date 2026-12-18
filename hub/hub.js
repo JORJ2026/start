@@ -78,3 +78,11 @@
     });
   });
 })();
+
+// 3. Dark by default; the button switches to light and remembers the choice.
+(() => {
+  const root = document.documentElement, b = document.getElementById('theme'), bar = document.querySelector('meta[name=theme-color]');
+  const show = () => { const light = root.dataset.theme === 'light'; b.textContent = light ? 'Dark mode' : 'Light mode'; bar.content = light ? '#fbfdfb' : '#0a1614'; };
+  b.addEventListener('click', () => { root.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light'; try { localStorage.setItem('hub-theme', root.dataset.theme); } catch (e) { } show(); });
+  show();
+})();

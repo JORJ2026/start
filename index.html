@@ -1,12 +1,13 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Music Hub: apps for playing, learning, writing and filming music</title>
 <meta name="description" content="Ten free music apps that run in your browser, plus Windows programs to download, by Jack Orville Rose Jr. Fretboard and theory, practice drills, a tab editor, and studios that turn MIDI and Guitar Pro files into play-along videos.">
 <meta name="author" content="Jack Orville Rose Jr.">
-<meta name="theme-color" content="#fbfdfb">
+<meta name="theme-color" content="#0a1614">
+<script>try{if(localStorage.getItem("hub-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
 <meta property="og:title" content="Music Hub">
 <meta property="og:description" content="Ten free music apps that run in your browser, plus Windows programs to download.">
 <meta property="og:type" content="website">
@@ -19,7 +20,7 @@
   <div class="intro">
     <h1>Music Hub</h1>
     <p>Ten apps for playing, learning, writing and filming music, free in your browser. There are Windows programs to download too. Need to tune up? Click a string.</p>
-    <nav aria-label="Sections"><a href="#practice">Learn and practice</a> <a href="#videos">Make play-along videos</a> <a href="#windows">Windows programs</a></nav>
+    <nav aria-label="Sections"><a href="#practice">Learn and practice</a> <a href="#videos">Make play-along videos</a> <a href="#windows">Windows programs</a> <button id="theme" type="button">Light mode</button></nav>
   </div>
   <div class="strings" role="group" aria-label="Open strings for tuning">
     <button data-midi="40" data-gauge="6.5" aria-label="Play low E string"><span>E</span></button>
