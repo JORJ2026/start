@@ -23,7 +23,7 @@
   const QSYM = { maj: '', min: 'm', dim: 'dim', aug: 'aug' };
   const strumChord = (pc, q) => { const v = ChordGen.best(pc, q); if (v) Audio2.strum(Chords.midi(v)); };
   const TABS = [
-    { id: 'circle', label: '⭕ Circle of fifths' }, { id: 'harmony', label: 'Chords from scales' }, { id: 'triads', label: 'Triads' },
+    { id: 'circle', label: 'Circle of fifths' }, { id: 'harmony', label: 'Chords from scales' }, { id: 'triads', label: 'Triads' },
     { id: 'caged', label: 'CAGED' }, { id: 'intervals', label: 'Interval map' },
   ];
 
