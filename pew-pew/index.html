@@ -2347,7 +2347,7 @@ class MatchScene {
       }
     } else if (this.kind === 'koth') { v.respawnT = CFG.kothRespawn; }
     else if (this.kind === 'survival') {
-      if (v.human) { this.finalKill(v, killer, 1); } else { this.survKills++; this.score += 10 + this.waveN * 2; this.texts.add(v.x, v.y - 20, '+' + (10 + this.waveN * 2), '#ffd23f', 20); }
+      if (v.human) { if (this.humans.some(h => h !== v && !h.dead)) this.say_(v.name + ' IS DOWN', 'Back with the next wave', '#ff9f43'); else this.finalKill(v, killer, 1); } else { this.survKills++; this.score += 10 + this.waveN * 2; this.texts.add(v.x, v.y - 20, '+' + (10 + this.waveN * 2), '#ffd23f', 20); }
     } else if (this.kind === 'training') { if (v.targetDummy) { v.respawnT = 1.2; } }
   }
   respawn(f) {
@@ -2585,12 +2585,13 @@ class MatchScene {
   spawnWave() {
     this.waveN++; const w = this.waveN, n = Math.min(6, 1 + Math.ceil(w * 0.8)), dk = 'd' + Math.min(10, 1 + Math.ceil(w * 0.9)), per = ['rusher', 'trickster', 'sniper'];
     this.fighters = this.fighters.filter(f => !f.dead || f.human);
+    for (const h of this.humans) if (h.dead) this.respawn(h);
     const pl = this.p1, spawns = this.arena.spawns.slice(1).concat([{ x: 1170, y: 110 }, { x: 110, y: 610 }]).sort((a, b) => hyp(b.x - pl.x, b.y - pl.y) - hyp(a.x - pl.x, a.y - pl.y));
     for (let i = 0; i < n; i++) {
       const b = this.makeFighter({ fid: BATTLERS[(w * 7 + i * 13) % BATTLERS.length].id, team: 1, diff: dk, persona: per[(w + i) % 3], hpMul: 0.7 + 0.04 * w, speedMul: 1 + Math.min(0.2, w * 0.015), spawnIdx: i }, 20 + i);
       const sp = spawns[i % spawns.length]; b.reset(sp.x, sp.y, Math.PI); b.invuln = 1.2; this.fx.ring(sp.x, sp.y, TEAM_COL[1], 14, 0.6); this.fx.burst(sp.x, sp.y, 14, TEAM_COL[1], 180, 0.5, 3, { add: true });
     }
-    if (pl) { pl.hp = Math.min(pl.maxHp, pl.hp + 30); } this.say_('WAVE ' + w, n + (n > 1 ? ' BOTS' : ' BOT') + ' - ' + DIFFS[dk].name.toUpperCase(), '#ff5a6a'); Sound.sfx('start'); this.waveBreak = 2.6; this.bus.emit('wave', { w });
+    for (const h of this.humans) h.hp = Math.min(h.maxHp, h.hp + 30); this.say_('WAVE ' + w, n + (n > 1 ? ' BOTS' : ' BOT') + ' - ' + DIFFS[dk].name.toUpperCase(), '#ff5a6a'); Sound.sfx('start'); this.waveBreak = 2.6; this.bus.emit('wave', { w });
     if (this.pickups_on) { const pt = this.arena.pick[w % this.arena.pick.length]; this.addPickup('health', pt.x, pt.y, true); }
   }
   spawnTarget() { const a = rnd(TAU), s = rnd(60, 140); this.targets.push({ x: rnd(120, WW - 120), y: rnd(120, WH - 120), vx: Math.cos(a) * s, vy: Math.sin(a) * s, r: rnd(18, 30), hit: 0, t: 0 }); }
@@ -3237,6 +3238,7 @@ class TitleScene {
     this.menu = new TileMenu([
       { big: true, icon: 'play', label: 'CONTINUE', sub: () => 'Tournament round ' + (Save.data.tourney.round + 1) + ' of 5', action: () => Game.tourneyContinue(), hidden: () => !Save.data.tourney.active, col: '#4cf29a' },
       { big: true, icon: 'play', label: 'PLAY', sub: 'Quick match', action: () => Game.startQuick(), col: '#ffd23f' },
+      { big: true, icon: 'person', label: '2 PLAYERS', sub: 'Two controllers connected', action: () => Game.go('two'), hidden: () => Input.connectedPads().length < 2, col: '#ff5a6a' },
       { icon: 'target', label: 'Training', action: () => Game.launch('training'), hidden: () => Save.data.tutorialDone, badge: 'NEW!', col: '#4cf29a' },
       { icon: 'trophy', label: 'Tournament', action: () => Game.tourneyStart(), col: '#ffd23f' },
       { icon: 'grid', label: 'Modes', action: () => Game.go('modes'), col: '#5fd0ff' },
@@ -3261,6 +3263,8 @@ class TitleScene {
   exit() { this.bg = null; }
   tick(dt) { if (!this.bg) return; Sound.quiet = true; try { this.bg.tick(dt); } finally { Sound.quiet = false; } }
   frame(dt) {
+    // a second controller: point it out, and move the highlight to 2 PLAYERS
+    const two = Input.connectedPads().length > 1; if (two && !this.two) { const i = this.menu.vis().findIndex(it => it.label === '2 PLAYERS'); if (i >= 0) this.menu.i = i; Game.toast('2 controllers connected', 'Pick 2 PLAYERS to play together', '#ff5a6a'); } this.two = two;
     this.t += dt; this.menu.frame(dt, this.layoutTop());
     const ly = this.logoY();
     for (const ev of Input.ptr) if (ev.type === 'down' && Math.abs(ev.x - L.w / 2) < 260 && Math.abs(ev.y - ly) < 70) { this.logoTaps++; this.pews.push({ x: ev.x, y: ev.y, t: 0, txt: 'PEW!', col: pick(['#5fd0ff', '#ff5a6a', '#ffd23f']), r: rnd(-0.4, 0.4) }); Sound.sfx('shot', 1.2); if (this.logoTaps >= 7) { this.logoTaps = 0; Game.toggleSqueak(); } }
@@ -3531,6 +3535,48 @@ class CreditsScene {
   }
 }
 
+/* ---------------- TWO PLAYERS: opens from the title when two controllers are connected ---------------- */
+const TWO_MODES = [
+  { name: 'Face off', desc: 'Player 1 against Player 2. First to 5.', cfg: () => ({ kind: 'rounds', limit: 5 }), teams: [0, 1], bots: 0 },
+  { name: 'Team up', desc: 'Both of you against two bots. First team to 8.', cfg: () => ({ kind: 'rounds', limit: 8, teams2v2: true }), teams: [0, 0], bots: 2 },
+  { name: 'King of the Hill', desc: 'Hold the hill together against two bots.', cfg: () => ({ kind: 'koth', limit: CFG.kothLimit, pickups: true }), teams: [0, 0], bots: 2 },
+  { name: 'Survival', desc: 'Endless waves. A knocked-out player comes back with the next wave.', cfg: () => ({ kind: 'survival', limit: 9999, pickups: true }), teams: [0, 0], bots: 0 }
+];
+class TwoScene {
+  constructor() {
+    this.mode = 0; this.f = [0, 4];
+    const bat = k => ({ type: 'choice', label: 'Player ' + (k + 1), options: BATTLERS.map(b => b.name), get: () => this.f[k], set: v => { this.f[k] = v; Sound.pew(BATTLERS[v].pew, true); } });
+    this.menu = new Menu([
+      { type: 'btn', label: 'START', action: () => this.start(), col: '#4cf29a' },
+      { type: 'choice', label: 'Game', options: TWO_MODES.map(m => m.name), get: () => this.mode, set: v => { this.mode = v; } }, bat(0), bat(1),
+      { type: 'choice', label: 'Bot difficulty', options: DIFF_ORDER.map(d => DIFFS[d].lvl + ' - ' + DIFFS[d].name), get: () => Math.max(0, DIFF_ORDER.indexOf(diffNorm(Save.data.diff))), set: v => { Save.data.diff = DIFF_ORDER[v]; Save.save(); }, hidden: () => !TWO_MODES[this.mode].bots },
+      backItem(() => Game.go('title'))
+    ], { top: () => L.h - 350, w: 520, h: 46, gap: 6, onBack: () => Game.go('title') });
+  }
+  enter() { this.t = 0; this.f[0] = Math.max(0, BATTLERS.findIndex(b => b.id === Save.data.equip.fighter)); this.menu.i = 0; this.menu.enter(); }
+  frame(dt) {
+    this.t += dt; this.menu.frame(dt);
+    // either player can also change their own battler with LB and RB
+    Input.connectedPads().slice(0, 2).forEach((i, k) => { const d = (Input.padEdge(i, 5) ? 1 : 0) - (Input.padEdge(i, 4) ? 1 : 0); if (d) { const n = BATTLERS.length; this.f[k] = (this.f[k] + d + n) % n; Sound.pew(BATTLERS[this.f[k]].pew, true); } });
+  }
+  start() {
+    const pads = Input.connectedPads(); if (pads.length < 2) { Sound.sfx('back'); Game.toast('Need 2 controllers', 'Press a button on the second controller', '#ff9f43'); return; }
+    const M = TWO_MODES[this.mode], e = Save.data.equip, d = diffNorm(Save.data.diff);
+    const players = [0, 1].map(k => ({ human: true, dev: { t: 'pad', i: pads[k] }, fid: BATTLERS[this.f[k]].id, variant: k ? 1 : e.variant, team: M.teams[k], name: 'P' + (k + 1), hat: k ? 'none' : e.hat, trail: k ? 'none' : e.trail }));
+    for (let i = 0; i < M.bots; i++) players.push(Game.bot(1, d, { name: 'BOT ' + (i + 1) }));
+    Game.go('match', Object.assign({ mode: 'two', arena: Game.arenaPref(), players }, M.cfg()));
+  }
+  render(c) {
+    const M = TWO_MODES[this.mode]; sceneBg(c, this.t); sceneTitle(c, '2 PLAYERS', this.t); label(c, M.desc, L.w / 2, 124, 15, '#8fd8ff');
+    for (const k of [0, 1]) {
+      const b = BATTLERS[this.f[k]], x = L.w / 2 + (k ? 1 : -1) * Math.min(190, L.w * 0.24), y = 240, col = M.teams[0] === M.teams[1] ? TEAM_COL[0] : TEAM_COL[k], w = Math.min(300, L.w * 0.45);
+      panel(c, x - w / 2, y - 92, w, 200, 0.8); c.fillStyle = col; rr(c, x - w / 2 + 6, y - 86, w - 12, 8, 4); c.fill();
+      label(c, 'PLAYER ' + (k + 1), x, y - 62, 16, '#fff'); previewChar(c, b, k, x, y, 36, this.t + k, { col, aim: k ? Math.PI : 0 }); label(c, b.name, x, y + 60, 16, '#ffd23f'); label(c, b.wkName + '   LB / RB to change', x, y + 84, 11, '#8fa3d6');
+    }
+    this.menu.render(c); drawFxStage(c);
+  }
+}
+
 /* ---------------- VERSUS LOBBY ---------------- */
 class LobbyScene {
   constructor() {
@@ -3690,7 +3736,7 @@ const Game = {
   init() {
     Save.load(); Input.init(); BulletPool.init(); Sound.vol = { m: Save.data.settings.music, s: Save.data.settings.sfx };
     this.scenes = { boot: new BootScene(), title: new TitleScene(), modes: new ModesScene(), arenas: new ArenaScene(), levels: new LevelSelectScene(), fighters: new BattlerScene(), paint: new FighterScene(), wardrobe: new WardrobeScene(), profile: new ProfileScene(), settings: new SettingsScene(),
-      controls: new ControlsScene(), howto: new HowToScene(), credits: new CreditsScene(), lobby: new LobbyScene(), custom: new CustomScene(), cutscene: new CutsceneScene(), results: new ResultsScene(), match: new MatchScene() };
+      controls: new ControlsScene(), howto: new HowToScene(), credits: new CreditsScene(), lobby: new LobbyScene(), two: new TwoScene(), custom: new CustomScene(), cutscene: new CutsceneScene(), results: new ResultsScene(), match: new MatchScene() };
     this.applyQuality(true); this.resize(); window.addEventListener('resize', () => this.resize()); window.addEventListener('orientationchange', () => setTimeout(() => this.resize(), 150));
     const autoPause = () => { if (this.scene && this.scene.pause && !this.scene.attract && this.scene === this.scenes.match) this.scene.pause(true); Input.clearAll(); };
     window.addEventListener('blur', autoPause); document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
