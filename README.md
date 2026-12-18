@@ -9,6 +9,7 @@ Browser music apps on one site, with a hub page (`index.html`) that links to all
 | Folder | App | What it is for |
 |---|---|---|
 | [`fretlab/`](fretlab/) | ManicRules FretLab (ManicRulesGuitar 3.1) | Fretboard, theory, lessons, games, jam band and song library. Includes the 3D fretboard (`theta/`) and the Original site (`original/`) |
+| [`fretly/`](fretly/) | Fretly | Interactive guitar classroom: a 20-lesson course, chords, scales, theory, rhythm, jam station and ear training |
 | [`guitar/`](guitar/) | ManicRulesGuitar 1.0 | The earlier release, with its Windows and Android packages and PDF guide |
 | [`fretboard/`](fretboard/) | Fretboard | Scales, chords, intervals, lessons, drills and quizzes in one packed file |
 | [`tabforge/`](tabforge/) | TabForge X | Guitar tab editor and player with 7,721 songs |
