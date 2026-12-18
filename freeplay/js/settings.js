@@ -20,6 +20,7 @@ const SETS = [ // id, tab, label, kind, options, default, what it does
   ['show', 'Laser tag', 'Laser light show', 'on', 0, true, 'Beams move with the beat. They sweep and fade, and never strobe'],
   ['cvol', 'Movies', 'Movie volume', 'slide', [0, 100, 5, '%'], 80, ''],
   ['toons', 'Movies', 'House cartoons', 'on', null, true, 'A funny cartoon plays in every theater until you put on something else'],
+  ['hall', 'Movies', 'Movie theater sound', 'on', 0, true, 'Deep bass, speakers down the sides and the echo of a big room. YouTube plays its own sound'],
   ['clook', 'Movies', 'Projector look', 'pick', [['clean', 'Digital'], ['film', 'Film'], ['old', 'Old film']], 'film', 'Film adds light grain. Old film is worn and brown'],
   ['cfit', 'Movies', 'Picture size', 'pick', [['fit', 'Whole picture'], ['fill', 'Fill the screen']], 'fit', ''],
   ['lead', 'Movies', 'Countdown before a film', 'on', 0, true, ''],
