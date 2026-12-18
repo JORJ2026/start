@@ -40,7 +40,7 @@ const R3 = {
   /* o: t, F, mine, people, cos, me, extra, cx, cy, Z, night, hr, shut, own, doorsOpen, spills, focus */
   draw(ctx, o) {
     if (!this.init()) return false;
-    const q = this.q(), S = Render.S * (q === 'low' ? 0.62 : q === 'medium' ? 0.85 : 1), w = Math.max(2, Math.round(W * S)), h = Math.max(2, Math.round(H * S)), sc = this.sc, F = o.F, tm = Game.time; this.size(w, h);
+    const q = this.q(), S0 = Render.S * (q === 'low' ? 0.62 : q === 'medium' ? 0.85 : 1.3), S = Math.min(S0, 2560 / W), w = Math.max(2, Math.round(W * S)), h = Math.max(2, Math.round(H * S)), sc = this.sc, F = o.F, tm = Game.time; this.size(w, h);
     const vw = W / o.Z, vh = H / o.Z, mx = o.cx + vw / 2, my = o.cy + vh / 2, K = DTV.K, L = Math.sqrt(1 + K * K), c = this.cam;
     c.left = -vw / 2; c.right = vw / 2; c.top = vh / 2 / L; c.bottom = -vh / 2 / L; c.position.set(mx, 1000 / L, my + 1000 * K / L); c.up.set(0, 1, 0); c.lookAt(mx, 0, my); c.updateProjectionMatrix();
     const T = this.tier(o.t, F, o.mine); if (this.cur !== T) { if (this.cur) sc.remove(this.cur.g); sc.add(T.g); this.cur = T; this.doorK = []; }
@@ -63,7 +63,7 @@ const R3 = {
     for (const n of o.people) if (vis(n)) C.person(n, F, {}); for (const n of o.cos || []) if (vis(n)) C.person(n, F, { co: true }); for (const n of o.extra || []) C.person(n, F, n.opt || {}); if (o.me) C.person(o.me, F, { me: true });
     if (o.below && q !== 'low') for (const n of o.below) if (n.x > 290 && n.x < 1150 && n.y > 130 && n.y < 560) C.person(n, F, { y: T.drop, dim: 0.5 });
     C.end(); this.r.setScissorTest(false); this.r.setViewport(0, 0, w, h); this.r.setClearColor('#07080a', 1); this.r.render(sc, c);
-    ctx.imageSmoothingEnabled = true; ctx.drawImage(this.r.domElement, 0, 0, w, h, 0, 0, W, H); return true;
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(this.r.domElement, 0, 0, w, h, 0, 0, W, H); return true;
   },
   portrait(ctx, who, x, y, w, h, o) {
     if (!this.on() || !this.init()) return false; o = o || {}; const S = Render.S, pw = Math.min(900, Math.round(w * S)), ph = Math.min(900, Math.round(h * S)); if (!this.w || this.w < pw || this.h < ph) this.size(Math.max(this.w || 0, pw), Math.max(this.h || 0, ph));

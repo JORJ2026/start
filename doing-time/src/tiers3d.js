@@ -16,7 +16,7 @@ function wallTex3(F) {
 }
 /* the floor of a whole tier, painted once, with the shade that gathers along every wall */
 function floorTex3(t, F, mine, lo) {
-  const S = lo ? 1 : 2, c = document.createElement('canvas'); c.width = POD.MW * S; c.height = POD.MH * S; const x = c.getContext('2d'); x.scale(S, S); const T = PodMap.tiers[t], R = Art.rng(hashStr('f3' + F.id + t)), MW = POD.MW, MH = POD.MH, b = t === 1 ? F.base : F.up, rgb = (q, d) => 'rgb(' + q.map(v => clamp(v + d, 0, 255) | 0).join(',') + ')';
+  const mt = (R3.r && R3.r.capabilities && R3.r.capabilities.maxTextureSize) || 4096, S = lo ? 1 : Math.max(1, Math.min(Save.s.quality === 'high' ? 3 : 2, Math.floor(mt / POD.MW))), c = document.createElement('canvas'); c.width = POD.MW * S; c.height = POD.MH * S; const x = c.getContext('2d'); x.scale(S, S); const T = PodMap.tiers[t], R = Art.rng(hashStr('f3' + F.id + t)), MW = POD.MW, MH = POD.MH, b = t === 1 ? F.base : F.up, rgb = (q, d) => 'rgb(' + q.map(v => clamp(v + d, 0, 255) | 0).join(',') + ')';
   const rect = (a, X, Y, w, h) => { x.fillStyle = a; x.fillRect(X, Y, w, h); }, text = (s, X, Y, px, col, rot) => { x.save(); x.translate(X, Y); if (rot) x.rotate(rot); x.font = 'bold ' + px + 'px ' + CFG.fonts.type; x.textAlign = 'center'; x.fillStyle = col; x.fillText(s, 0, 0); x.restore(); };
   const speck = (n, a) => { for (let i = 0; i < n; i++) rect('rgba(' + (R() < 0.5 ? '0,0,0,' : '255,255,255,') + R() * a + ')', R() * MW, R() * MH, 1 + R() * 2, 1 + R() * 2); };
   const tiles = (s, X, Y, w, h, base, v, gap) => { for (let j = Y; j < Y + h; j += s) for (let i = X; i < X + w; i += s) { rect(rgb(base, (((i + j) / s) % 2 ? v : -v) * 0.6 + R() * v - v / 2), i, j, s, s); rect('rgba(255,255,255,0.07)', i, j, s, 1); rect('rgba(0,0,0,' + (gap || 0.22) + ')', i + s - 0.8, j, 0.8, s); rect('rgba(0,0,0,' + (gap || 0.22) + ')', i, j + s - 0.8, s, 0.8); } };
@@ -170,3 +170,6 @@ function buildTier3(t, F, mine, lo) {
     this.hud(ctx, st, ph, ck);
   };
 })();
+
+/* Sharper picture: the 3D bloom pass only smears an already lit scene, so it stays off while the 3D art is on. */
+(() => { const b = Look.bloom; Look.bloom = function (ctx) { if (R3.on && R3.on()) return; return b.apply(this, arguments); }; })();
