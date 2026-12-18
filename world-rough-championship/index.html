@@ -47,6 +47,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;border
 .screen.show{display:block}
 .screen.clear{background:linear-gradient(90deg,rgba(5,12,8,.92),rgba(5,12,8,.55) 60%,rgba(5,12,8,.2));display:none}
 .screen.clear.show{display:flex;align-items:center}
+.m-panel.kit{width:min(900px,96vw)}.m-two{display:flex;gap:26px;flex-wrap:wrap;align-items:flex-start;margin-top:10px}.m-two>div,.m-two>nav{flex:1 1 320px}.m-nav.kit{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.m-nav.kit .btn{flex:1 1 46%;margin:0;min-width:0;background-color:rgba(5,12,8,.82)}.m-nav.kit .btn.big{background-color:#ffd400}.m-panel.kit .logo-tag{font-family:inherit}.m-nav.kit .btn.big{flex-basis:100%}.m-stats{max-width:470px}.m-stats small{display:block;margin-top:6px;color:#c9d4cd}.m-stats .stat{display:grid;grid-template-columns:100px 1fr;gap:10px;align-items:center;font-size:14px;margin:4px 0}.m-stats .stat i{height:8px;background:rgba(255,255,255,.14);border-radius:4px;overflow:hidden;display:block}.m-stats .stat b{display:block;height:100%;background:#ffd400}.kgv{display:flex;gap:12px;align-items:center;margin:0 0 10px}.h-notes{display:none!important}.rk-home .rk-c .tx b{color:#fff}
 #menu{background:linear-gradient(90deg,rgba(5,12,8,.95) 0,rgba(5,12,8,.75) 36%,rgba(5,12,8,0) 62%)}
 .m-panel{width:min(420px,100%);min-height:100%;display:flex;flex-direction:column;justify-content:center;padding:10px 6px}
 .m-nav{margin:26px 0 14px}
@@ -288,7 +289,12 @@ body.tm-tilt #tc-steer{display:none}
 <div class="rp-tag">REPLAY</div>
 <div id="toast"></div>
 <script src="three.min.js"></script>
-<script src="stage-maps.js?v=1.4"></script>
-<script src="game.js?v=1.4"></script>
+<script src="stage-maps.js?v=2.0"></script>
+<script src="routes.js?v=2.0"></script>
+<script src="../rally-kit/rich.js?v=2"></script>
+<script src="../rally-kit/classics.js?v=2"></script>
+<script src="../rally-kit/military.js?v=2"></script>
+<script src="../rally-kit/kit.js?v=2"></script>
+<script src="game.js?v=2.0"></script>
 </body>
 </html>

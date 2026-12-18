@@ -153,7 +153,7 @@ const TOD = {
   day:     { label: 'Midday', skyTop: '#3f86d8', horizon: '#c4dcf0', sun: '#fff2dc', sunInt: 2.7, hemiSky: '#d4e8ff', hemiGround: '#6b5a40', hemiInt: 1.15, elev: 52, fog: 1.0, night: false },
   morning: { label: 'Morning', skyTop: '#5f9be0', horizon: '#f2dcc0', sun: '#ffe0b0', sunInt: 2.2, hemiSky: '#e8e4ff', hemiGround: '#6b5a40', hemiInt: 1.0, elev: 20, fog: 0.9, night: false },
   dusk:    { label: 'Golden hour', skyTop: '#41558f', horizon: '#f6a465', sun: '#ffb26e', sunInt: 1.9, hemiSky: '#ffd4b0', hemiGround: '#5a4030', hemiInt: 0.85, elev: 8, fog: 0.85, night: false },
-  night:   { label: 'Night', skyTop: '#03060f', horizon: '#131c33', sun: '#a9bcff', sunInt: 0.32, hemiSky: '#3a4a78', hemiGround: '#141018', hemiInt: 0.32, elev: 35, fog: 0.7, night: true },
+  night:   { label: 'Night', skyTop: '#03060f', horizon: '#131c33', sun: '#a9bcff', sunInt: 0.75, hemiSky: '#4a5c90', hemiGround: '#1c1a24', hemiInt: 0.8, elev: 35, fog: 0.7, night: true },
 };
 const WEATHER = {
   clear:    { label: 'Clear', grip: 1.0, tarmacGrip: 1.0, sunMul: 1.0, fogFar: 1.0, tint: null, precip: null },
@@ -1045,7 +1045,7 @@ function tryBuildStage(W, C, seed) {
   const cl = buildCenterline(W, C, rng, totalLen);
   if (!cl) return null;
   const st = new Stage();
-  st.world = W; st.course = C; st.seed = seed;
+  st.world = W; st.course = C; st.seed = seed; st.bump = W.bump || 0;
   const N = Math.floor((cl.X.length - 1) / DS) + 1;
   st.N = N;
   st.x = new Float32Array(N); st.z = new Float32Array(N); st.hd = new Float32Array(N); st.k = new Float32Array(N);
@@ -1073,6 +1073,7 @@ function tryBuildStage(W, C, seed) {
   for (let i = 1; i < N; i++) y[i] = clamp(y[i], y[i - 1] - gmax, y[i - 1] + gmax);
   for (let i = N - 2; i >= 0; i--) y[i] = clamp(y[i], y[i + 1] - gmax, y[i + 1] + gmax);
   y = smoothArr(y, 4, 2);
+  if (W.bump) { const bn = new Noise2(seed + 991); for (let i = 0; i < N; i++) y[i] += (bn.noise(i * DS / 7.5, 3.1) + 0.6 * bn.noise(i * DS / 3.4, 9.7)) * W.bump; }
   // keep the start and finish areas level-ish
   st.features = [];
   // crests / jumps
@@ -1712,7 +1713,7 @@ class PaceCaller {
   constructor(notes, opts) {
     this.notes = notes; this.ptr = 0; this.opts = opts || {};
     this.voice = null; this.enabled = !!this.opts.voice;
-    this.lead = this.opts.lead || 3.2;
+    this.lead = (this.opts.lead || 3.2) * 1.45;
     this.lastSpoken = '';
     this.pickVoice();
   }
@@ -1738,7 +1739,7 @@ class PaceCaller {
   }
   // returns notes newly called this frame (for HUD)
   update(s, speed) {
-    const ahead = Math.max(55, speed * this.lead);
+    const ahead = Math.max(75, speed * this.lead);
     let called = null;
     while (this.ptr < this.notes.length && this.notes[this.ptr].s - s < ahead) {
       // gather a chunk of linked notes
@@ -1779,7 +1780,7 @@ function makeCarParams(veh, opt) {
   P.mass = veh.mass * (1 - 0.04 * lv('weight')) * (1 + 0.02 * lv('armor'));
   P.power = veh.kw * 1000 * (1 + [0, 0.07, 0.14, 0.22][lv('engine')]) * (1 + [0, 0.08, 0.16, 0.25][lv('turbo')]) * ((opt.crew && opt.crew.power) || 1);
   // engine character
-  P.electric = veh.engine === 'electric'; P.diesel = veh.engine === 'diesel';
+  P.electric = veh.engine === 'electric' || veh.engine === 'hover'; P.diesel = veh.engine === 'diesel';
   P.twoStroke = ['kart2', 'tuk2', 'sled2'].includes(veh.engine);
   P.gb = gearboxOf(veh);
   if (P.gb.type === 'manual') P.power *= 1.04;            // compensates for the time spent off the power band
@@ -2201,7 +2202,7 @@ class Car {
   }
 
   hurt(part, amt) {
-    amt = amt / this.P.dur;
+    amt = amt / this.P.dur * (this.soften || 1);
     if (amt <= 0) return;
     const D = this.damage;
     if (part === 'tires') { const w = (Math.random() * 4) | 0; D.tires[w] = Math.min(1, D.tires[w] + amt); return; }
@@ -2219,7 +2220,7 @@ class Car {
         let nx, nz, pen, px, pz;
         if (o.c === 1) {
           const dx = cx - o.x, dz = cz - o.z, d = Math.hypot(dx, dz);
-          pen = cr + o.r - d; if (pen <= 0) return;
+          pen = cr + o.r - d; if (pen <= 0 || o.dead) return;
           nx = d > 1e-4 ? dx / d : 1; nz = d > 1e-4 ? dz / d : 0;
           px = o.x + nx * o.r; pz = o.z + nz * o.r;
         } else {
@@ -2234,7 +2235,8 @@ class Car {
         const ox = px - this.x, oz = pz - this.z;
         const vcx = this.vx + this.yawRate * oz, vcz = this.vz - this.yawRate * ox;
         const vn = vcx * nx + vcz * nz;
-        if (vn >= 0) return;
+        if (vn >= 0 || o.dead) return;
+        const v0 = Math.hypot(this.vx, this.vz), vx0 = this.vx, vz0 = this.vz;
         const rn = oz * nx - ox * nz;
         const e = o.soft ? 0.08 : 0.3;
         const J = (-(1 + e) * vn) / (1 / P.mass + (rn * rn) / P.Iz);
@@ -2246,6 +2248,9 @@ class Car {
         this.vx += (Jt * tx) / P.mass; this.vz += (Jt * tz) / P.mass; this.yawRate += (Jt * rt) / P.Iz;
         if (o.kind === 'snowbank') { this.vx *= 0.995; this.vz *= 0.995; }
         const imp = -vn;
+        // glance off trees and posts: one hit costs about half the speed, not all of it
+        if (o.c === 1 && !o.soft && o.kind !== 'pillar') { const v1 = Math.hypot(this.vx, this.vz), keep = v0 * (o.r > 1.2 ? 0.3 : 0.5); if (v1 < keep) { const sg = (vx0 * tx + vz0 * tz) >= 0 ? 1 : -1; this.vx = tx * sg * keep + nx * 1.4; this.vz = tz * sg * keep + nz * 1.4; } this.yawRate *= 0.5; }
+        this.soften = this.grace > 0 ? 0 : 0.5; if (!o.soft && imp > 3.5) this.grace = 1.3;
         if (imp > 1.2) this.events.push({ type: 'hit', v: imp, kind: o.kind, x: px, z: pz, front: c.o > 0.1, rear: c.o < -0.1, soft: o.soft });
         if (imp > 3.5) {
           const k = o.soft ? 0.12 : o.kind === 'rail' ? 0.55 : 1;
@@ -2256,6 +2261,7 @@ class Car {
           if (!o.soft && Math.random() < dmg * 0.8 * this.P.punctureRes) this.hurt('tires', 1);
           this.pull = Math.random() < 0.5 ? -1 : 1;
         }
+        this.soften = 1;
       });
     }
   }
@@ -2379,7 +2385,7 @@ class Autopilot {
 // ============================================================================
 const QUALITY_VERTS = { potato: 30000, low: 50000, medium: 85000, high: 130000, ultra: 190000 };
 
-function buildStageFull(wi, ci, quality) {
+let buildStageFull = function (wi, ci, quality) {
   const W = WORLDS[wi], C = W.courses[ci];
   const t0 = (typeof performance !== 'undefined' ? performance : Date).now();
   const st = generateStage(W, C);
@@ -2392,7 +2398,7 @@ function buildStageFull(wi, ci, quality) {
   st.notes = buildPaceNotes(st, st.refProfile);
   st.buildMs = (typeof performance !== 'undefined' ? performance : Date).now() - t0;
   return st;
-}
+};
 
 // reference time for a given car params on this stage (ideal line, ideal braking)
 function stageRefTime(st, P) {
@@ -2813,6 +2819,7 @@ class StageView {
       col[v * 3] = tmp.r * f; col[v * 3 + 1] = tmp.g * f; col[v * 3 + 2] = tmp.b * f;
     }
     const mat = this.track(new THREE.MeshLambertMaterial({ vertexColors: true, map: detailTexture(), bumpMap: this.settings.quality === 'potato' ? null : detailTexture(), bumpScale: 2.2 }));
+    if (richQ(this.settings)) RICH.ground(mat, { q: richQ(this.settings), soil: Cc.verge, rock: Cc.rock, soilAmt: snowCover > 0.5 ? 0 : 0.5 });
     const tile = 48;
     for (let tz = 0; tz < nz - 1; tz += tile) for (let tx = 0; tx < nx - 1; tx += tile) {
       const w = Math.min(tile, nx - 1 - tx), d = Math.min(tile, nz - 1 - tz);
@@ -2918,6 +2925,7 @@ class StageView {
     g.computeBoundingSphere();
     const key = 'roadmat' + surf;
     if (!this[key]) this[key] = this.track(new THREE.MeshLambertMaterial({ map: roadTexture(surf, W), bumpMap: this.settings.quality === 'potato' ? null : roadTexture(surf, W), bumpScale: surf === SURF.TARMAC || surf === SURF.ICE ? 0.6 : 2.0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    if (richQ(this.settings)) RICH.road(this[key], surf === SURF.TARMAC ? 'tarmac' : surf === SURF.SNOW || surf === SURF.ICE ? 'snow' : surf === SURF.SAND ? 'sand' : 'gravel', { q: richQ(this.settings) });
     const m = new THREE.Mesh(g, this[key]);
     m.receiveShadow = true;
     this.root.add(m);
@@ -2981,7 +2989,7 @@ class StageView {
           if (t === 'rock') col.copy(rockTint).multiplyScalar(0.85 + it.v * 0.35);
           else if (geo.userData && geo.userData.veg) col.setRGB(0.8 + it.v * 0.3, 0.82 + ((it.v * 7.3) % 1) * 0.28, 0.78 + ((it.v * 3.1) % 1) * 0.3);
           else col.setScalar(0.88 + it.v * 0.2);
-          im.setColorAt(k, col);
+          im.setColorAt(k, col); it._im = im; it._i = k;
         });
         im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
         im.computeBoundingSphere();
@@ -3179,7 +3187,7 @@ class StageView {
         top: { value: top }, horizon: { value: hor }, bottom: { value: hor.clone().multiplyScalar(0.75) },
         sunDir: { value: this.sunDir }, sunColor: { value: new THREE.Color(tod.sun).multiplyScalar(tod.night ? 0.6 : wx.sunMul) },
         night: { value: tod.night ? 1 : 0 }, aurora: { value: tod.night && W.props.special === 'aurora' ? 1 : 0 }, time: { value: 0 },
-        clouds: { value: { clear: 0.32, overcast: 0.86, rain: 0.95, snow: 0.9, fog: 0.6, dust: 0.2 }[this.settings.weatherOverride || st.course.weather] || 0.3 },
+        clouds: { value: { clear: 0.32, overcast: 0.86, rain: 0.95, snow: 0.9, fog: 0.6, dust: 0.2, intervals: 0.6, drizzle: 0.9, storm: 1, sleet: 0.95, gale: 0.7, gusts: 0.45, flurries: 0.8, blizzard: 1, mist: 0.55, thickfog: 0.7, heat: 0.12, sandstorm: 0.3 }[this.settings.weatherOverride || st.course.weather] || 0.3 },
         cloudCol: { value: new THREE.Color(tod.night ? '#151a26' : tod.elev < 12 ? '#ffd9bf' : wx.tint ? '#b9c1c9' : '#ffffff') },
       },
       vertexShader: `varying vec3 vDir; void main(){ vec4 wp = modelMatrix*vec4(position,1.0); vDir = wp.xyz - cameraPosition; gl_Position = projectionMatrix*viewMatrix*wp; gl_Position.z = gl_Position.w; }`,
@@ -3213,24 +3221,23 @@ class StageView {
     // far mountain ring
     const fm = W.farMountains;
     if (fm) {
-      const seg = 160, R = 2300, n = new Noise2(st.seed + 3);
-      const pos = [], cols = [], idx = [];
-      const base = new THREE.Color(fm.color).lerp(hor, tod.night ? 0.6 : 0.45), snow = new THREE.Color('#f4f7fa').lerp(hor, 0.35);
-      if (tod.night) base.multiplyScalar(0.35);
-      for (let k = 0; k <= seg; k++) {
-        const a = (k / seg) * TAU, hgt = fm.h * (0.35 + 0.65 * (n.fbm(Math.cos(a) * 3 + 5, Math.sin(a) * 3 + 5, 4) * 0.5 + 0.5)) * (0.6 + 0.4 * Math.abs(Math.sin(a * 1.5 + 1)));
-        const x = this.center.x + Math.sin(a) * R, z = this.center.z + Math.cos(a) * R;
-        pos.push(x, this.center.y - 60, z, x, this.center.y + hgt, z);
-        cols.push(base.r, base.g, base.b);
-        const sc = fm.snow && hgt > fm.h * 0.62 ? snow : base;
-        cols.push(sc.r, sc.g, sc.b);
-        if (k < seg) { const a0 = k * 2; idx.push(a0, a0 + 2, a0 + 1, a0 + 1, a0 + 2, a0 + 3); }
+      // two ridges with slopes, gullies, a snow line and haze at the foot
+      const n = new Noise2(st.seed + 3), dim = tod.night ? 0.1 : 1, SEG = 300, ROWS = 7, lx = Math.sin(0.9), tmpC = new THREE.Color();
+      for (const [R, hs, hz, off] of [[2450, 1, 0.5, 5], [2150, 0.5, 0.3, 17]]) {
+        const pos = [], cols = [], idx = [], base = new THREE.Color(fm.color).multiplyScalar(0.8 * dim), snow = new THREE.Color('#f4f7fa').multiplyScalar(0.92 * dim), H = [];
+        for (let k = 0; k <= SEG; k++) { const a = (k / SEG) * TAU, c = Math.cos(a), q = Math.sin(a); const rg = 1 - Math.abs(n.fbm(c * 5 + off, q * 5 - off, 4)) * 2.2; H.push(fm.h * hs * Math.max(0.16, 0.22 + 0.42 * n.fbm(c * 2 + off, q * 2 + off, 3) + 0.72 * Math.pow(Math.max(0, rg), 2.2))); }
+        for (let k = 0; k <= SEG; k++) for (let j = 0; j <= ROWS; j++) {
+          const a = (k / SEG) * TAU, f = j / ROWS, g = n.fbm(Math.cos(a) * 22 + f * 2.2, Math.sin(a) * 22 + off, 2), rr = R + f * 260 + g * 60 * f, y = H[k] * Math.pow(f, 1.15) * (1 + g * 0.1 * (1 - f));
+          pos.push(this.center.x + Math.sin(a) * rr, this.center.y - 60 + y * 1.1, this.center.z + Math.cos(a) * rr);
+          const sl = (H[Math.min(SEG, k + 1)] - H[Math.max(0, k - 1)]) / (R * TAU / SEG * 2), sh = clamp(0.86 - sl * lx * 0.7 + g * 0.35, 0.55, 1.2), white = fm.snow ? smoothstep(fm.h * 0.4, fm.h * 0.58, y + g * fm.h * 0.14) : 0;
+          tmpC.copy(base).lerp(snow, white).multiplyScalar(sh).lerp(hor, clamp(hz + (1 - f) * 0.45, 0, 0.94)); cols.push(tmpC.r, tmpC.g, tmpC.b);
+          if (k < SEG && j < ROWS) { const i0 = k * (ROWS + 1) + j, i1 = i0 + ROWS + 1; idx.push(i0, i1, i0 + 1, i0 + 1, i1, i1 + 1); }
+        }
+        const g = this.track(new THREE.BufferGeometry());
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); g.setIndex(idx);
+        const m = new THREE.Mesh(g, this.track(new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide })));
+        m.renderOrder = R > 2300 ? -6 : -5; m.frustumCulled = false; this.root.add(m);
       }
-      const g = this.track(new THREE.BufferGeometry());
-      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); g.setIndex(idx);
-      const m = new THREE.Mesh(g, this.track(new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide })));
-      m.renderOrder = -5; m.frustumCulled = false;
-      this.root.add(m);
     }
     // lights + fog
     const hemiSky = new THREE.Color(tod.hemiSky), hemiGround = new THREE.Color(tod.hemiGround);
@@ -3322,7 +3329,9 @@ function makeWheel(r, w, opts) {
   return g;
 }
 
-function makePerson(colors, opts) {
+// nobody rides in any vehicle: they drive themselves. The seats stay empty.
+function makePerson() { const g = new THREE.Group(), h = new THREE.Group(); g.add(h); g.userData.head = h; return g; }
+function makePersonOld(colors, opts) {
   opts = opts || {};
   const g = new THREE.Group();
   const suit = stdMat(colors.suit, 0.8), helmet = stdMat(colors.helmet, 0.3, 0.2), visor = stdMat('#111418', 0.1, 0.6), skin = stdMat('#d6a27c', 0.8);
@@ -3412,7 +3421,7 @@ function addCrew(M, seats, crewColors) {
     const c = makePerson(cc2, { standing: seats.codriverStanding }); c.position.set(...seats.codriver);
     if (seats.codriverRot) c.rotation.y = seats.codriverRot;
     M.B.add(c); M.codriverHead = c.userData.head;
-    // pace-note book
+    if (c) return; // no people, so no pace-note book
     const book = vbox(c, 0.22, 0.02, 0.16, 0, seats.codriverStanding ? 1.12 : 0.42, seats.codriverStanding ? 0.22 : 0.26, MATS.page || (MATS.page = stdMat('#f5f5f0', 0.9)), -0.5);
   }
 }
@@ -3592,7 +3601,7 @@ function buildVehicleModel(veh, livery, crewColors) {
 
 // per-frame pose update from the physics car
 const _wv = new THREE.Vector3();
-function poseVehicle(M, car, dt) {
+let poseVehicle = function (M, car, dt) {
   const P = car.P, v = P.veh;
   M.root.position.set(car.x, car.y - v.cg, car.z);
   // terrain pitch/roll when grounded, follow velocity in the air
@@ -3649,7 +3658,7 @@ function poseVehicle(M, car, dt) {
   // wheel blur
   if (M.blurMat) M.blurMat.opacity = clamp((Math.abs(car.u || 0) / Math.max(0.15, P.wr[1]) - 14) / 40, 0, 0.6);
   if (M.codriverHead) M.codriverHead.rotation.x = 0.35 + Math.sin(performance.now() * 0.004) * 0.05;
-}
+};
 
 function setVehicleLights(M, on) {
   M.lightsOn = !!on;
@@ -3882,7 +3891,7 @@ const CAMERAS = [
   { id: 'bumper', name: 'Bumper', type: 'mount', at: 'bumper', fov: 74 },
   { id: 'cockpit', name: 'Cockpit', type: 'mount', at: 'cockpit', fov: 72 },
   { id: 'helmet', name: 'Helmet cam', type: 'mount', at: 'cockpit', head: true, fov: 76 },
-  { id: 'codriver', name: 'Co-driver seat', type: 'mount', at: 'codriver', fov: 72 },
+  { id: 'codriver', name: 'Passenger seat', type: 'mount', at: 'codriver', fov: 72 },
   { id: 'roof', name: 'Roof cam', type: 'mount', at: 'roof', fov: 68 },
   { id: 'wheel_fl', name: 'Front wheel cam', type: 'mount', at: 'wheelFL', fov: 76, aim: [0.05, 0.05] },
   { id: 'wheel_rr', name: 'Rear wheel cam', type: 'mount', at: 'wheelRR', fov: 76, aim: [-0.05, 0.05] },
@@ -3929,7 +3938,7 @@ class CameraRig {
 
     switch (view.type) {
       case 'chase': {
-        let d = view.dist + speed * 0.02, h = view.h;
+        const big = Math.max(0, M.veh.dims[0] - 2.8); let d = view.dist + speed * 0.02 + big * 0.95, h = view.h + big * 0.28;
         // keep the car in view: pull in and lift when a bank blocks the line of sight
         if (st) {
           for (let k = 1; k <= 8; k++) {
@@ -3937,8 +3946,8 @@ class CameraRig {
             const gy = ground(px, pz) + 0.5;
             if (gy > py) { h += (gy - py) / f * 0.8; d *= 0.92; }
           }
-          this.occl = lerp(this.occl || 0, h - view.h, 1 - Math.exp(-4 * dt));
-          h = view.h + Math.max(this.occl, h - view.h);
+          this.occl = lerp(this.occl || 0, h - view.h - big * 0.28, 1 - Math.exp(-4 * dt));
+          h = view.h + big * 0.28 + Math.max(this.occl, h - view.h - big * 0.28);
         }
         const tx = cx - fx * d, tz = cz - fz * d;
         let ty = cy + h - 0.5;
@@ -4436,7 +4445,7 @@ function liveryTexture(pattern, primary, secondary) {
   return TEX[key];
 }
 
-function addAccessories(M, acc, livery) {
+let addAccessories = function (M, acc, livery) {
   if (!acc) return;
   const v = M.veh, B = M.B, a = v.wb * (1 - v.fw), b = v.wb * v.fw;
   const zf = a + 0.38, zr = -b - 0.45, W = v.dims[1];
@@ -4524,7 +4533,7 @@ function addAccessories(M, acc, livery) {
     const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(livery.secondary).multiplyScalar(2.2), transparent: true, opacity: 0.85 });
     const p = new THREE.Mesh(new THREE.PlaneGeometry(W * 0.95, v.dims[0] * 0.8), m); p.rotation.x = -Math.PI / 2; p.position.set(0, 0.06, (a - b) / 2); B.add(p);
   }
-}
+};
 
 // ---- 28_gfx_vehicles2.js
 // ============================================================================
@@ -4532,6 +4541,7 @@ function addAccessories(M, acc, livery) {
 //  tuk-tuks, snowmobiles, compact tractors.  Local frame: +z fwd, +x LEFT.
 // ============================================================================
 function addRider(M, x, y, z, colors, opts) {
+  { const g = new THREE.Group(), h = new THREE.Group(); g.position.set(x, y, z); g.add(h); M.B.add(g); if (!M.driverBody) M.driverBody = g; return h; } // no riders
   // astride rider (quads, sleds, tuk-tuk): legs splayed to footpegs
   opts = opts || {};
   const g = new THREE.Group(); g.position.set(x, y, z); M.B.add(g);
@@ -4560,7 +4570,7 @@ function stdMounts(M, o) {
   setMounts(M, Object.assign({ wheelFL: [v.tr / 2 + 0.35, 0.42, a - 0.5], wheelRR: [-v.tr / 2 - 0.35, 0.48, -b + 0.55], door: [v.dims[1] * 0.62, 0.75, -0.2] }, o));
 }
 
-function buildExtraModel(M) {
+let buildExtraModel = function (M) {
   const v = M.veh, B = M.B, a = v.wb * (1 - v.fw), b = v.wb * v.fw, W = v.dims[1], cc = M.crewColors || { suit: '#123f2a', helmet: '#fff', stripe: '#ffd400' };
   const cc2 = Object.assign({}, cc, { helmet: cc.helmet2 || cc.helmet });
   switch (v.model) {
@@ -4826,7 +4836,7 @@ function buildExtraModel(M) {
     }
   }
   return false;
-}
+};
 
 // ---- 29_gfx_look.js
 // ============================================================================
@@ -5163,10 +5173,9 @@ class Input {
         thr = Math.max(thr, rt); brk = Math.max(brk, lt);
         if (p.buttons[0] && p.buttons[0].pressed) hb = 1;
         const btn = (i, act) => { const pr = !!(p.buttons[i] && p.buttons[i].pressed); if (pr && !this.padPrev[p.index + ':' + i]) this.edges.push(act); this.padPrev[p.index + ':' + i] = pr; };
-        btn(3, 'camera'); btn(2, 'reset'); btn(9, 'pause'); btn(1, 'horn'); btn(8, 'reset');
+        btn(3, 'camera'); btn(2, 'reset'); btn(9, 'pause'); btn(1, this.armed ? 'none' : 'horn'); btn(10, 'horn'); btn(12, 'lights'); if (!(p.buttons[9] && p.buttons[9].pressed)) btn(8, 'camera');
         if (this.manualPad) { btn(5, 'shiftUp'); btn(4, 'shiftDown'); } else { btn(5, 'camera'); btn(4, 'cameraPrev'); }
-        if (p.buttons[12] && p.buttons[12].pressed) thr = Math.max(thr, 1);
-        if (p.buttons[13] && p.buttons[13].pressed) brk = Math.max(brk, 1);
+        if (p.buttons[14] && p.buttons[14].pressed) { steer = -1; analog = false; } else if (p.buttons[15] && p.buttons[15].pressed) { steer = 1; analog = false; }
       }
     } catch (e) {}
     // touch
@@ -5457,8 +5466,8 @@ class UI {
         <label>Crowd</label>${vol('vol_ambient')}
         <label>Crashes, horn, lights</label>${vol('vol_effects')}
         <label>Menu sounds</label>${vol('vol_menu')}
-        <label>Co-driver voice</label>${onoff('voice')}
-        <label>Co-driver volume</label>${opt('voiceVol', [0.2, 0.4, 0.6, 0.8, 1], ['20%', '40%', '60%', '80%', '100%'])}`
+        <label>Spoken corner calls</label>${onoff('voice')}
+        <label>Corner call volume</label>${opt('voiceVol', [0.2, 0.4, 0.6, 0.8, 1], ['20%', '40%', '60%', '80%', '100%'])}`
       : tab === 'picture' ? `
         <label>Graphics</label>${opt('quality', ['potato', 'low', 'medium', 'high', 'ultra'], ['Potato', 'Low', 'Medium', 'High', 'Ultra'])}
         ${live ? '<span></span><p class="dim s-hint">Scenery, grass and shadow detail change on the next stage. The rest changes right away.</p>' : ''}
@@ -5479,6 +5488,7 @@ class UI {
         <label>Default camera</label><div class="seg wrap">${CAMERAS.map((c, i) => `<button class="${s.camera === i ? 'on' : ''}" data-act="set" data-key="camera" data-val="${i}">${escHtml(c.name)}</button>`).join('')}</div>
         <label>Touch steering</label>${opt('touch', ['slide', 'buttons', 'tilt'], ['Slide', 'Buttons', 'Tilt'])}
         <label>Touch controls</label>${opt('touchShow', ['auto', 'on', 'off'], ['Auto', 'Always', 'Hidden'])}
+        <label>Help with the first seconds</label>${onoff('startHelp')}
         <label>Controller rumble</label>${onoff('rumble')}
         <label>Stick response</label>${opt('stick', [1, 1.4, 2], ['Linear', 'Default', 'Smooth center'])}`;
     const top = this.root.scrollTop;
@@ -5506,11 +5516,11 @@ class UI {
   act_help() {
     this.screen(`<header class="s-head"><button class="btn back" data-act="back">‹ Back</button><h2>How to play</h2></header>
       <div class="help">
-        <section><h3>The idea</h3><p>Rallying is against the clock. Each stage is a point-to-point run from the start arch to the flying finish. Your co-driver reads pace notes aloud and the next corners appear at the bottom of the screen.</p></section>
+        <section><h3>The idea</h3><p>Rallying is against the clock. Each stage is a point-to-point run from the start arch to the flying finish. A voice calls each corner well ahead, and the strip at the top shows the next three with their distance and how many seconds you have.</p></section>
         <section><h3>Reading pace notes</h3><p>Corners are graded by how fast you can take them: <b>6</b> is nearly flat out, <b>1</b> is very slow, and <b>HP</b> is a hairpin. Modifiers warn you about corners that <b>tighten</b> or <b>open</b>, <b>crests</b>, <b>jumps</b>, <b>don't cut</b> (a rock or tree on the inside) and surface changes like ice or water. Numbers between calls are the distance to the next note in metres.</p></section>
-        <section><h3>Keyboard</h3><p><b>W / ↑</b> throttle · <b>S / ↓</b> brake and reverse · <b>A D / ← →</b> steer · <b>Space</b> handbrake · <b>C / V</b> next/previous camera (20 views) · <b>R</b> reset to road (+5 s) · <b>H</b> horn · <b>L</b> lights · <b>B</b> mower blades · <b>E / Q</b> shift up / down (manual) · <b>Esc / P</b> pause · <b>M</b> mute voice</p></section>
+        <section><h3>Keyboard</h3><p><b>W / ↑</b> throttle · <b>S / ↓</b> brake and reverse · <b>A D / ← →</b> steer · <b>Space</b> handbrake · <b>C / V</b> next/previous view (27 views) · <b>R</b> reset to road (+5 s) · <b>H</b> horn · <b>L</b> lights · <b>B</b> mower blades · <b>E / Q</b> shift up / down (manual) · <b>T</b> restart the stage · <b>F</b> fire, if a weapon is fitted · <b>Esc / P</b> pause · <b>M</b> mute voice</p></section>
         <section><h3>Driving tips</h3><p><b>Launch:</b> press the throttle in the last second of the countdown for a perfect launch; hold it longer and you will bog down in wheelspin. <b>In the air:</b> steer to turn, throttle lifts the nose and brake drops it. Land parallel to the slope for a soft landing. <b>Tyres</b> wear through a stage (the bars next to TYR), faster when you slide. <b>Temperature</b> climbs with load and damage; snowmobiles overheat away from snow. Buggies, mini trucks, tuk-tuks, tractors and the Quad Squad have real gearboxes: choose Manual in Settings to shift yourself.</p></section>
-        <section><h3>Controller</h3><p><b>RT / R2</b> throttle · <b>LT / L2</b> brake and reverse · <b>Left stick</b> steer · <b>A / ✕</b> handbrake · <b>Y / △</b> or <b>RB / R1</b> next camera · <b>LB / L1</b> previous camera (shift down/up in manual) · <b>X / □</b> reset · <b>B / ○</b> horn · <b>Start / Options</b> pause. In menus: D-pad or stick to move, <b>A / ✕</b> select, <b>B / ○</b> back, <b>LB/RB</b> switch tabs. Rumble can be turned off in Settings.</p></section>
+        <section><h3>Controller</h3><p><b>RT / R2</b> throttle · <b>LT / L2</b> brake and reverse · <b>Left stick</b> steer · <b>A / ✕</b> handbrake · <b>Select (View)</b>, <b>Y / △</b> or <b>RB / R1</b> next view · <b>LB / L1</b> previous view (shift down/up in manual) · <b>D-pad</b> steer · hold <b>D-pad down</b> to restart the stage · <b>D-pad up</b> lights · <b>X / □</b> recover to road · <b>B / ○</b> fire, or horn if unarmed · <b>Start / Options</b> pause. In menus: D-pad or stick to move, <b>A / ✕</b> select, <b>B / ○</b> back, <b>LB/RB</b> switch tabs. Rumble can be turned off in Settings.</p></section>
         <section><h3>Touch</h3><p>Slide your left thumb sideways to steer (or switch to buttons or tilt in Settings). Right side: GAS, BRK and the handbrake. Camera, reset and pause sit at the top right.</p></section>
         <section><h3>Par times</h3><p>Every stage has golf-style targets: beat <b>Par</b>, then <b>Birdie</b>, <b>Eagle</b> and the near-perfect <b>Albatross</b>. Leaving the road too far, landing in water or rolling over resets you to the road with a 5 second penalty.</p></section>
       </div>`);
@@ -5595,10 +5605,10 @@ UI.prototype.showCrew = function () {
   const cur = this.g.save.crew;
   const cards = CREWS.map((c) => `<button class="card crew ${c.id === cur ? 'on' : ''}" data-act="pickcrew" data-id="${c.id}" style="border-left-color:${c.colors.secondary}">
       <div class="cr-top"><span class="cr-flag">${c.flag}</span><div class="cr-sw" style="background:linear-gradient(90deg,${c.colors.primary} 0 50%,${c.colors.secondary} 50%)"></div></div>
-      <b>${escHtml(c.team)}</b><small>Driver <strong>${escHtml(c.driver)}</strong> · Co-driver <strong>${escHtml(c.codriver)}</strong></small>
+      <b>${escHtml(c.team)}</b><small>${c.flag} ${escHtml(c.driver)} and ${escHtml(c.codriver)} run the pit wall</small>
       <p class="cr-perk">${escHtml(c.perk)}</p></button>`).join('');
-  this.screen(`<header class="s-head"><button class="btn back" data-act="back">‹ Back</button><h2>Pick your crew</h2><button class="btn small" data-act="hearcrew">▶ Hear co-driver</button></header>
-    <p class="blurb">Your crew is a driver and co-driver pair. Each one has a perk, its own colours and a co-driver voice. The other eleven crews are your rivals.</p>
+  this.screen(`<header class="s-head"><button class="btn back" data-act="back">‹ Back</button><h2>Pick your team</h2><button class="btn small" data-act="hearcrew">▶ Hear the voice</button></header>
+    <p class="blurb">Each team has a perk, its own colours and its own voice for the corner calls. The vehicles drive themselves, so nobody sits in them. The other eleven teams are your rivals.</p>
     <div class="grid crews">${cards}</div>`);
 };
 UI.prototype.act_pickcrew = function (d) { this.g.save.crew = d.id; this.g.persist(); this.showCrew(); };
@@ -5918,7 +5928,7 @@ class MenuNav {
     this.g = game; this.prev = {}; this.rep = 0; this.dirHeld = null;
     window.addEventListener('gamepadconnected', (e) => { this.g.toast('Controller connected: ' + (e.gamepad.id || 'gamepad').split('(')[0].trim().slice(0, 40)); this.g.input.usingPad = true; });
     window.addEventListener('keydown', (e) => {
-      if (!this.active()) return;
+      if (this.g.knav || !this.active()) return;
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
       const k = e.key;
       const dir = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[k];
@@ -5933,7 +5943,7 @@ class MenuNav {
     if (menu.classList.contains('show')) return menu;
     return null;
   }
-  active() { return !!this.root() && !$('#loading').classList.contains('show'); }
+  active() { return !!this.root() && !$('#loading').classList.contains('show'); } // the shared rally kit does the moving and pressing
   focusables() {
     const r = this.root(); if (!r) return [];
     return $$('button:not([disabled]), [data-act]:not([disabled])', r).filter((el) => el.offsetParent !== null);
@@ -6000,7 +6010,7 @@ class MenuNav {
 //  Game: renderer, save data, stage sessions, main loop
 // ============================================================================
 const SAVE_KEY = 'wrc_rough_v1';
-const DEFAULT_SETTINGS = { trans: 'auto', quality: 'medium', units: 'kmh', voice: true, assist: 0.6, camera: 0, touch: 'slide', touchShow: 'auto', minimap: true, shake: true, rumble: true, stick: 1.4, volume: 0.8,
+const DEFAULT_SETTINGS = { trans: 'auto', quality: 'medium', units: 'kmh', voice: true, assist: 0.6, camera: 0, touch: 'slide', touchShow: 'auto', minimap: true, shake: true, rumble: true, startHelp: true, stick: 1.4, volume: 0.8,
   vol_engine: 0.6, vol_road: 0.8, vol_ambient: 0.8, vol_effects: 0.8, vol_menu: 0.6, voiceVol: 1, scale: 1, shadows: true, glow: 'auto', brightness: 1, fovAdd: 0, fpsCap: 0, showFps: false };
 const PEN_RESET = 5;
 
@@ -6044,7 +6054,7 @@ class Game {
     window.addEventListener('resize', () => this.resize());
     this.resize();
     this.input.bindTouch($('#touch'));
-    this.applySettings();
+    this.applySettings(); this.kitInit();
   }
   load() {
     const def = { records: {}, vehicle: 'fairway_flyer', settings: {}, crew: 'fairway', credits: 3000, diff: 1, champ: null, garage: {} };
@@ -6093,7 +6103,7 @@ class Game {
   // ---- sessions -------------------------------------------------------------
   buildSession(wi, ci, vehicleId, mode, extra) {
     extra = extra || {};
-    const st = buildStageFull(wi, ci, this.settings.quality);
+    const st = buildStageFull(wi, ci, this.settings.quality, this._stageOpts);
     const veh = VEHICLE_BY_ID[vehicleId] || VEHICLES[0];
     const W = st.world, C = st.course;
     const crew = mode === 'attract' ? CREWS[(Math.random() * CREWS.length) | 0] : this.playerCrew();
@@ -6286,7 +6296,7 @@ class Game {
       if (e.type === 'land' && e.v > 2) this.rumble(clamp(e.v / 10, 0.1, 1), 0.3, 120);
       if (e.type === 'hit' && e.v > 4) {
         if (this.settings.shake) this.rig.addShake(clamp(e.v / 18, 0, 1));
-        if (!e.soft && e.v > 17 && !s.crashCooldown) { s.crashCooldown = 2; this.hud.message('Big crash!', 'warn', 1.5); car.hurt('susp', 0.25); car.hurt('engine', 0.2); }
+        if (!e.soft && e.v > 17 && !s.crashCooldown) { s.crashCooldown = 2; this.hud.message('Big crash!', 'warn', 1.5); car.hurt('susp', 0.12); car.hurt('engine', 0.08); }
       }
       if (e.type === 'land' && e.v > 3 && this.settings.shake) this.rig.addShake(clamp(e.v / 12, 0, 0.8));
       if (e.type === 'tip') { this.resetCar(s, 'Rolled it!'); return; }
@@ -6349,7 +6359,7 @@ class Game {
     const dt = Math.min(0.05, (now - this.last) / 1000); this.last = now;
     this.clock += dt;
     const s = this.session;
-    this.nav.update(dt);
+    if (!this.knav) this.nav.update(dt); this.input.armed = !!(s && s.guns);
     // surface rumble while driving
     if (s && s.mode !== 'attract' && s.phase === 'run' && !this.paused) {
       this.rumT = (this.rumT || 0) - dt;
@@ -6376,10 +6386,11 @@ class Game {
       else if (e === 'shiftUp' && s && s.car.manual && !this.paused) s.car.shiftUp();
       else if (e === 'shiftDown' && s && s.car.manual && !this.paused) s.car.shiftDown();
       else if ((e === 'shiftUp' || e === 'shiftDown') && s && s.mode !== 'attract' && !s.car.manual && s.car.P.gb.type === 'manual' && !this.shiftHint) { this.shiftHint = true; this.toast('Switch Transmission to Manual in Settings to change gear yourself'); }
-      else if (e === 'mute') { this.settings.voice = !this.settings.voice; if (s && s.caller) s.caller.enabled = this.settings.voice; this.toast('Co-driver voice ' + (this.settings.voice ? 'on' : 'off')); this.persist(); }
+      else if (e === 'mute') { this.settings.voice = !this.settings.voice; if (s && s.caller) s.caller.enabled = this.settings.voice; this.toast('Corner calls ' + (this.settings.voice ? 'on' : 'off')); this.persist(); }
     }
     if (s) {
       const inp = this.input.poll();
+      if (this.kitFrame(s, dt, inp)) { if (this.session === s && s.fly) { s.view.update(dt, this.clock, null, this.camera.position); if (s.weather) s.weather.update(dt, this.camera.position, { x: 0, z: 0 }); } this.post.render(this.scene, this.camera); requestAnimationFrame((t) => this.frame(t)); return; }
       if (!this.paused && s.phase !== 'intro' && s.phase !== 'done') {
         if (s.phase === 'countdown') {
           s.cd -= dt;
@@ -6519,7 +6530,7 @@ Game.prototype.onStageDone = function (s, res) {
 // ---- championship -------------------------------------------------------------
 Game.prototype.champNew = function (o) {
   const order = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
-  const worlds = o.rallies === 5 ? [0, 2, 3, 5, 9] : o.rallies === 20 ? WORLDS.map((w, i) => i) : o.rallies === 'new' ? WORLDS.map((w, i) => i).slice(10) : order;
+  const worlds = o.rallies === 5 ? [0, 2, 3, 5, 9] : o.rallies === 20 ? WORLDS.map((w, i) => i).slice(0, 20) : o.rallies === 'new' ? WORLDS.map((w, i) => i).slice(10, 20) : order;
   this.save.champ = {
     cls: o.cls, diff: o.diff, len: o.len, worlds, ri: 0, si: 0, seed: 's' + Date.now(),
     points: {}, wins: {}, history: [], rally: null, damage: null, tires: 'all', vehicle: o.vehicle, done: false,
@@ -6820,7 +6831,7 @@ Game.prototype.startReplay = function () {
 };
 Game.prototype.stopReplay = function () {
   const s = this.session; if (!s || !s.replay) return;
-  s.replay = null;
+  s.replay = null; this.repEnd = performance.now();
   $('#replay').classList.remove('show');
   if (this.audio) this.audio.stopEngine();
   this.ui.root.className = this.resultsCls || 'screen show clear';
@@ -7009,6 +7020,218 @@ Game.prototype.testDress = function (o) {
   return true;
 };
 Game.prototype.testRender = function () { this.post.render(this.scene, this.camera); return this.renderer.info.render; };
+
+// ---- 60_rally_kit.js
+// ============================================================================
+//  Links to the shared rally kit (../rally-kit): more vehicles, off-road maps, detailed
+//  scenery, selection screens, weapons, tutorial, engine sounds and film views
+// ============================================================================
+const Kit = window.RallyKit, RICH = Kit.makeRich(THREE);
+
+// ---- weather and light, sorted for the race set-up screen
+Object.assign(WEATHER, {
+  intervals: { label: 'Sunny intervals', grip: 1, tarmacGrip: 1, sunMul: 0.8, fogFar: 0.95, tint: null, precip: null }, drizzle: { label: 'Drizzle', grip: 0.95, tarmacGrip: 0.86, sunMul: 0.42, fogFar: 0.75, tint: '#8f9aa4', precip: 'rain' },
+  storm: { label: 'Storm', grip: 0.85, tarmacGrip: 0.7, sunMul: 0.2, fogFar: 0.45, tint: '#5f6872', precip: 'rain', wind: 2.2 }, gale: { label: 'Gale', grip: 0.99, tarmacGrip: 0.98, sunMul: 0.8, fogFar: 0.9, tint: '#a9b4be', precip: null, wind: 3 }, gusts: { label: 'Gusty', grip: 1, tarmacGrip: 1, sunMul: 0.95, fogFar: 1, tint: null, precip: null, wind: 1.6 },
+  flurries: { label: 'Snow flurries', grip: 0.98, tarmacGrip: 0.92, sunMul: 0.6, fogFar: 0.8, tint: '#cdd6df', precip: 'snow' }, blizzard: { label: 'Blizzard', grip: 0.9, tarmacGrip: 0.78, sunMul: 0.3, fogFar: 0.26, tint: '#d4dce4', precip: 'snow', wind: 2 }, sleet: { label: 'Sleet', grip: 0.88, tarmacGrip: 0.72, sunMul: 0.3, fogFar: 0.5, tint: '#8c98a4', precip: 'rain' },
+  mist: { label: 'Mist', grip: 0.98, tarmacGrip: 0.95, sunMul: 0.6, fogFar: 0.5, tint: '#ccd4da', precip: null }, thickfog: { label: 'Thick fog', grip: 0.96, tarmacGrip: 0.9, sunMul: 0.3, fogFar: 0.16, tint: '#bfc6cc', precip: null },
+  heat: { label: 'Heat haze', grip: 0.97, tarmacGrip: 1.02, sunMul: 1.1, fogFar: 0.75, tint: null, precip: null }, sandstorm: { label: 'Sandstorm', grip: 0.94, tarmacGrip: 0.92, sunMul: 0.5, fogFar: 0.24, tint: '#c8985c', precip: null, wind: 2 },
+});
+const WX_GROUPS = [['Dry', ['clear', 'intervals', 'overcast']], ['Wet', ['drizzle', 'rain', 'storm', 'sleet']], ['Snow', ['flurries', 'snow', 'blizzard']], ['Wind', ['gusts', 'gale']], ['Heat and dust', ['heat', 'dust', 'sandstorm']], ['Fog', ['mist', 'fog', 'thickfog']]];
+const lightOf = (b, o) => Object.assign({}, TOD[b], o); Object.assign(TOD, { dawn: lightOf('morning', { label: 'Dawn', elev: 9, sunInt: 1.7, sun: '#ffc896', horizon: '#f0c0a0', skyTop: '#5a78b8' }), afternoon: lightOf('day', { label: 'Afternoon', elev: 34, sunInt: 2.6, sun: '#fff0d4' }), sunset: lightOf('dusk', { label: 'Sunset', elev: 6, sunInt: 1.5, sun: '#ff9a5a' }) });
+const TODS = ['dawn', 'morning', 'day', 'afternoon', 'dusk', 'sunset', 'night'].map((k) => [k, TOD[k].label]);
+
+// ---- off-road maps: each borrows a country's land and roughens the road
+// name | country | km | character | time | weather | surface | hills | bumps (cm) | jumps per km | fords per km | description
+const OFFROAD_ROWS = `Bunker Quarry|montana|2.4|technical|day|clear|ROCKY|1.3|11|1.2|0|Benches of broken stone and no two of them level.
+Bog Road Nine|scotland|2.2|twisty|morning|overcast|MUD|0.9|8|0.6|1.2|Peat, puddles and a road that was never really finished.
+Moose Wallow|canada|2.6|mixed|day|clear|MUD|1.1|9|1|1.4|The wallow is in the road. So, sometimes, is the moose.
+Great Sand Trap|morocco|3.0|jumps|dusk|clear|SAND|1.8|7|2.6|0|The biggest bunker in golf.
+Cinder Cone Climb|iceland|2.3|technical|day|overcast|ROCKY|1.5|12|1|0.5|Black gravel, sharp edges, long views.
+Red Dust Ridge|australia|2.8|jumps|dusk|dust|DIRT|1.7|9|2.4|0|Over the ridge, into the dust, over the ridge again.
+Wadi Hook|morocco|2.5|twisty|morning|clear|SAND|1.1|9|1.2|1|A dry river with a memory of being wet.
+Cloud Forest Slice|wales|2.2|twisty|morning|fog|MUD|1.4|9|0.8|1.2|You hear the trees before you see them.
+Frozen Marsh|sweden|2.4|fast|night|snow|SNOW|0.7|6|0.8|0|Flat, white and full of tussocks.
+Goat Track Gimme|greece|2.3|hairpins|day|clear|ROCKY|1.6|11|0.6|0|The goats use a different road.
+Cactus Needle|mexico|2.6|mixed|day|clear|DIRT|1.3|9|1.6|0.6|Spines on both sides and ruts down the middle.
+Elephant Walk|kenya|3.1|fast|morning|dust|DIRT|0.9|10|2|1|Follow the big footprints.
+Logger's Lie|finland|2.5|jumps|day|overcast|GRAVEL|1.2|10|2.6|0.6|Ruts, stumps and brows.
+Salt Crust|chile|3.0|fast|day|clear|ROCKY|0.7|7|1|0|Crunchy on top, uncertain below.
+Andes Scree|argentina|2.7|technical|dusk|clear|ROCKY|1.9|11|1|0.8|Loose stones all the way up and all the way down.
+Paddock to Peak|newzealand|2.6|mixed|morning|clear|GRASS|1.6|7|1.6|0.6|Starts in a field and ends in the sky.
+Billabong Splash|australia|2.4|twisty|day|clear|MUD|0.8|8|1|2|More water than road for the middle mile.
+Fjellvidde Trail|norway|2.5|mixed|day|snow|SNOW|1.5|9|1.2|0|High ground, deep snow, no barriers.
+Karst Maze|croatia|2.2|technical|day|clear|ROCKY|1.2|12|0.6|0|White rock with a path scratched across it.
+Last Rough|portugal|3.4|jumps|dusk|clear|DIRT|1.5|10|2.4|1.2|The long one. Everything the others have, twice.`;
+(() => {
+  const courses = OFFROAD_ROWS.split('\n').map((l, i) => { const a = l.split('|'); return { name: a[0], base: a[1], km: +a[2], char: a[3], tod: a[4], weather: a[5], surf: SURF[a[6]], hills: +a[7], bump: +a[8] / 100, jumps: +a[9], fords: +a[10], blurb: a[11], index: i, world: WORLDS.length, id: 'offroad-' + (i + 1), off: true }; });
+  const W0 = WORLDS.find((w) => w.id === 'kenya'), off = Object.assign({}, W0, { id: 'offroad', name: 'Off-road', country: 'Off-road', flag: '⛰️', code: 'OFF', blurb: 'Quarries, bogs, dunes and goat tracks. Rougher, narrower and steeper than the rally stages.', index: WORLDS.length, courses, off: true });
+  for (const c of courses) { const b = WORLDS.find((w) => w.id === c.base) || W0, R = b.road; c.land = Object.assign({}, b, { name: 'Off-road', country: b.country, flag: b.flag, courses, surface: c.surf, surfaceWas: b.surface, offroad: b.offroad, mix: [{ s: c.surf === SURF.MUD ? SURF.DIRT : SURF.MUD, perKm: 1.6, len: [25, 70] }, { s: c.surf === SURF.ROCKY ? SURF.GRAVEL : SURF.ROCKY, perKm: 1.2, len: [25, 80] }], road: Object.assign({}, R, { hw: [2.3, 2.7], maxGrade: 0.19, minSep: Math.max(28, R.minSep * 0.85), boundR: R.boundR }), terrain: Object.assign({}, b.terrain, { amp: b.terrain.amp * (0.8 + c.hills * 0.25) }), jumps: { perKm: c.jumps, h: [0.7, 1.7], w: [8, 14] }, fords: c.fords, bump: c.bump, props: Object.assign({}, b.props, { guardrail: 0, hay: 0.25, chevron: 0.3, stonewall: 0 }) }); }
+  WORLDS.push(off); ALL_COURSES.push(...courses);
+})();
+
+// ---- vehicles from the shared garage
+const KIT_CLASSES = [['early', 'Cars 1900 to 1929', 'Early car', 'Tall, thin-tyred and full of character.'], ['midcar', 'Cars 1930 to 1954', 'Classic car', 'Long wings, big lamps, proper springs at last.'], ['latecar', 'Cars 1955 to 1970', 'Sixties car', 'Chrome, fins and then a great deal of power.'], ['moto', 'Motorbikes', 'Motorbike', 'Two wheels, no rider, plenty of lean.'], ['pedal', 'Pedal bikes', 'Pedal bike', 'Light, quiet and better on the rough than you would think.'], ['balance', 'Balancers', 'Balancer', 'Two wheels side by side. Turns on the spot.'], ['hoverb', 'Hoverboards', 'Hoverboard', 'Some have wheels. The best ones do not.'], ['tank', 'Tanks', 'Tank', 'Tracks, turret, no hurry about anything.'], ['armour', 'Carriers and scouts', 'Carrier', 'Wheels or tracks, and usually something on the roof.'], ['bigrig', 'Artillery and support', 'Heavy', 'Long guns, rockets, cranes and lorries.']];
+for (const [id, name, one, desc] of KIT_CLASSES) { const c = { id, name, one, desc, kit: true, surf: [1, 0.96, 0.86, 0.8, 0.9, 0.88, 0.94, 0.96, 0.92, 0.5], crr: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1] }; CLASSES.push(c); CLASS_BY_ID[id] = c; READY_CLASSES.push(id); CLASS_CHAMP_NAME[id] = name + ' Cup'; }
+const KSND = { flat4: 'flat6', kei3: 'four', tuk2: 'moto2', sled2: 'moto2', kart2: 'moto2' };
+(() => {
+  const ex = (v, k) => 1 - Math.exp(-v / k), r2 = (v) => +v.toFixed(2);
+  const add = (s, cls, o) => { const v = Object.assign({ id: s.id, cls, name: s.name, model: 'kit', kit: s, year: s.year, desc: s.desc, group: s.group, kind: s.kind.replace(/^\d+ /, ''), fw: 0.46, paint: [s.c1, s.c2], engine: s.sound, dims: [s.L, s.W, s.H], ww: [0.18, 0.2] }, o); VEHICLES.push(v); VEHICLE_BY_ID[v.id] = v; };
+  for (const s of Kit.CLASSIC_LIST.all) { const bike = s.body === 'moto' || s.body === 'bike', bal = s.body === 'segway', hov = s.body === 'hover', flt = s.f.includes('float'), pw = s.hp / (s.small ? s.kg + 40 : s.kg) * 1000, mass = Math.round(Math.max(90, s.kg + (s.small ? 40 : 0))), g = s.grip / 0.98, adj = {}; for (let k = 0; k < 10; k++) adj[k] = r2(flt ? 0.82 / SURFACES[k].grip / [1, 0.96, 0.86, 0.8, 0.9, 0.88, 0.94, 0.96, 0.92, 0.5][k] : g * (k === 0 ? 1.02 : 0.92 + s.offroad * 0.2));
+    add(s, s.body === 'moto' ? 'moto' : s.body === 'bike' ? 'pedal' : bal ? 'balance' : hov ? 'hoverb' : s.year < 1930 ? 'early' : s.year < 1955 ? 'midcar' : 'latecar', { mass, kw: r2(mass * (24 + 62 * ex(pw, 95)) / 1000), top: Math.round(66 + 70 * ex(s.kmh, 115)), wb: r2(Math.max(0.95, s.WB || 1)), tr: r2(Math.max(0.62, s.W * 0.84)), cg: s.small ? 0.42 : r2(Math.min(0.68, s.H * 0.36)), lock: bal || hov ? 46 : bike ? 34 : r2(30 + Math.max(0, 2.6 - s.WB) * 3), drive: s.drive === '4wd' ? 'AWD' : 'RWD', front: 0.45, dur: r2(0.5 + s.tough * 0.55), rough: r2(0.15 + s.offroad * 0.75), susp: [0.07, 0.15, 0.13, 0.45], wr: [s.wheelR || 0.15, s.wheelR || 0.15], surfAdj: adj, pivot: bal || hov, crrAdj: flt ? 0.35 : 1, gearbox: s.gears > 1 ? { type: 'manual', n: Math.max(2, s.gears), shift: s.year < 1940 ? 0.3 : 0.2 } : { type: 'single', name: flt ? 'No gears' : 'Single speed' } }); }
+  for (const s of Kit.HEAVY_LIST) { const mass = Math.round(Math.min(3800, 600 + s.kg * 0.055 + (s.tons < 10 ? s.kg * 0.2 : 0))); add(s, /tanks/.test(s.group) ? 'tank' : /carriers|vehicles|Scouts/.test(s.group) ? 'armour' : 'bigrig', { mass, kw: r2(mass * (30 + Math.min(34, s.hp / s.tons * 0.6)) / 1000), top: Math.round(60 + 62 * ex(s.kmh, 90)), wb: r2(Math.max(1.4, s.WB)), tr: r2(s.W * 0.84), cg: r2(Math.min(0.85, s.H * 0.36)), lock: s.tracked ? 44 : 33, drive: 'AWD', front: 0.48, dur: r2(0.8 + s.tough * 0.62), rough: r2(0.3 + s.offroad * 0.68), susp: [0.08, 0.18, 0.15, 0.48], wr: [Math.max(0.2, s.wheelR), Math.max(0.2, s.wheelR)], pivot: s.tracked, surfAdj: { 1: 1.04, 2: 1.06, 4: 1.14, 5: 1.1, 7: 1.04, 8: 1.06 }, crrAdj: 0.75, weapon: s.weapon, gearbox: { type: 'manual', n: s.gears, shift: 0.26 }, gripR: 1 }); }
+})();
+let TREAD = null; const treadTex = () => { if (!TREAD) { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#2b2d30'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#15171a'; g.fillRect(0, 0, 64, 14); g.fillStyle = '#4a4d52'; g.fillRect(4, 20, 24, 26); g.fillRect(36, 20, 24, 26); TREAD = new THREE.CanvasTexture(c); TREAD.wrapS = TREAD.wrapT = THREE.RepeatWrapping; TREAD.colorSpace = THREE.SRGBColorSpace; } const t = TREAD.clone(); t.needsUpdate = true; return t; };
+function buildKitModel(M) {
+  const v = M.veh, s = v.kit, mats = { paint: M.paint, trim: M.sec, chrome: M.chrome, black: M.black, rubber: M.tireMat, glass: MATS.kglass || (MATS.kglass = stdMat('#22323c', 0.06, 0.2, { transparent: true, opacity: 0.66, side: THREE.DoubleSide })), head: M.head, tail: M.tail, dark: MATS.kdark || (MATS.kdark = stdMat('#33363a', 0.5, 0.5)), brass: MATS.brass || (MATS.brass = stdMat('#d2a544', 0.25, 1)), seat: MATS.kseat || (MATS.kseat = stdMat('#6b3a22', 0.65)), wood: MATS.kwood || (MATS.kwood = stdMat('#9a6a3a', 0.7)), white: MATS.kwhite || (MATS.kwhite = stdMat('#f2f2ee', 0.8)), glow: MATS.kglow || (MATS.kglow = new THREE.MeshBasicMaterial({ color: '#35e0ff' })) };
+  M.paint.side = M.sec.side = THREE.DoubleSide; if (s.tracked) { M.trackTex = treadTex(); mats.track = new THREE.MeshStandardMaterial({ map: M.trackTex, roughness: 0.8, metalness: 0.3, side: THREE.DoubleSide }); } if (s.heavy && M.paint.clearcoat) { M.paint.clearcoat = 0; M.paint.roughness = 0.8; M.base.rough = 0.8; M.base.cc = 0; }
+  const b = (s.heavy ? Kit.buildHeavy : Kit.buildClassic)(THREE, s, (n) => mats[n] || M.black), a = v.wb * (1 - v.fw), zc = a - v.wb / 2, K = new THREE.Group(); K.position.z = zc; M.B.add(K); K.add(b.body); M.kit = b; M.kitGroup = K; M.lean = b.lean || 0; M.balance = !!b.balance || s.body === 'segway'; const four = !s.small && !s.heavy && b.wheels.length >= 4;
+  if (four) { const ord = (w) => (w.front ? 0 : 2) + (w.side > 0 ? 0 : 1); for (const w of b.wheels) { const k = ord(w); if (M.wheels[k]) { K.add(w.group); continue; } w.group.position.z += zc; M.root.add(w.group); M.wheels[k] = { pivot: w.group, spin: w.spin, front: w.front, side: w.side, r: w.r, x: w.x, z: w.z + zc, restY: w.group.position.y }; } }
+  else { M.freeWheels = b.wheels; for (const w of b.wheels) if (!w.group.parent) K.add(w.group); if (b.fork && !b.fork.parent) K.add(b.fork); }
+  for (const l of b.lights) M.lights.push(new THREE.Vector3(l[0], l[1], l[2] + zc)); const sy = b.seatY || s.H, hL = s.L / 2, W = s.W, rf = Math.max(0.6, s.small ? sy + 0.2 : s.H);
+  Object.assign(M.mounts, { hood: [0, Math.max(0.5, s.small ? sy : s.H * 0.86), zc + hL * (s.small ? 0.1 : 0.42)], bumper: [0, Math.min(0.5, s.H * 0.4), zc + hL + 0.1], cockpit: [W * 0.18, Math.max(0.7, s.small ? sy + 0.1 : s.H * 0.8), zc + (s.heavy ? hL * 0.5 : hL * 0.12)], codriver: [-W * 0.18, Math.max(0.7, s.small ? sy + 0.1 : s.H * 0.8), zc + (s.heavy ? hL * 0.5 : hL * 0.12)], roof: [0, rf + 0.35, zc - hL * 0.2], rearlook: [0, rf * 0.8, zc - hL - 0.1], door: [W * 0.5 + 0.25, rf * 0.6, zc], wheelFL: [W * 0.5 + 0.4, 0.42, zc + hL * 0.6 - 0.7], wheelRR: [-W * 0.5 - 0.4, 0.46, zc - hL * 0.6 - 0.9] }); M.mounts.gun = [0, b.hoodY || s.H * 0.8, zc + hL * 0.45]; return true;
+}
+const k0_buildExtra = buildExtraModel; buildExtraModel = function (M) { return M.veh.kit ? buildKitModel(M) : k0_buildExtra(M); };
+const k0_addAcc = addAccessories; addAccessories = function (M, acc, livery) { if (!M.veh.kit) k0_addAcc(M, acc, livery); };
+const k0_pose = poseVehicle; poseVehicle = function (M, car, dt) {
+  k0_pose(M, car, dt); if (!M.kit) return; const u = car.u || 0, k = 1 - Math.exp(-7 * dt), K = M.kitGroup, s = M.veh.kit; M.travel = (M.travel || 0) + u * dt;
+  if (M.lean) { const t = clamp(Math.atan(car.aLat / 9.81) * M.lean, -0.85, 0.85); K.rotation.z += (t - K.rotation.z) * k; M.body.rotation.z *= 1 - k; } if (M.balance) K.rotation.x += (clamp(car.aLong * 0.035, -0.28, 0.28) - K.rotation.x) * k; if (M.kit.hover) K.position.y = 0.03 + Math.sin(performance.now() * 0.004) * 0.02;
+  if (M.freeWheels) for (const w of M.freeWheels) { w.spin.rotation.x = M.travel / w.r; if (w.front && !M.kit.fork && !s.tracked) w.group.rotation.y = -car.steer; } if (M.kit.fork) M.kit.fork.rotation.y = -car.steer * 1.1; if (M.kit.crank && car.thr > 0.1) M.kit.crank.rotation.x += Math.min(Math.abs(u) / 3.2, 11) * dt; if (M.kit.steering) M.kit.steering.rotation.z = car.steer * 4; if (M.trackTex) M.trackTex.offset.y = (M.trackTex.offset.y + u * dt * 5) % 1; if (M.kit.radar) M.kit.radar.rotation.y += dt * 1.6;
+};
+
+// ---- build a stage in either direction, with its own weather and light
+function flipStage(st) {
+  const N = st.N, len = st.length, km = st.finishS - st.startS; for (const k of ['x', 'z', 'y', 'surf', 'hd', 'k', 'kv']) st[k].reverse(); for (let i = 0; i < N; i++) { st.hd[i] += Math.PI; st.k[i] = -st.k[i]; }
+  for (const f of [...st.features, ...st.fords]) { f.i = N - 1 - f.i; f.s = f.i * DS; } st.startS = Math.max(50, len - st.finishS - 100); st.finishS = st.startS + km; st.stopS = Math.min(st.length - 25, st.finishS + 90); st.startIdx = st.idxAtS(st.startS); st.finishIdx = st.idxAtS(st.finishS); st.splits = [0.25, 0.5, 0.75].map((f) => st.startS + km * f);
+  for (let i = 0; i < st.startIdx + 8; i++) if (st.surf[i] !== SURF.WATER) st.surf[i] = st.world.surface; st.hash = new SpatialHash(16); for (let i = 0; i < N - 1; i++) st.hash.insertBox(st.x[i], st.z[i], st.x[i + 1], st.z[i + 1], i); return st;
+}
+const TUTOR = { name: 'Tutorial Lane', km: 1.1, char: 'fast', tod: 'morning', weather: 'clear', index: 0, id: 'tutorial', off: false };
+const variantOf = (C, o) => { const V = Object.assign({}, C, { src: C }); if (o.wx && o.wx !== 'default') { V.weather = o.wx; V.id += '~' + o.wx; } if (o.tod && o.tod !== 'default') { V.tod = o.tod; V.id += '~' + o.tod; } if (o.rev) V.id = V.id.replace(C.id, C.id + '-r'); return V; };
+buildStageFull = function (wi, ci, quality, o) {
+  o = o || {}; const W0 = o.tutorial ? Object.assign({}, WORLDS[0], WORLDS.find((w) => w.id === 'portugal'), { road: Object.assign({}, WORLDS[0].road, { hw: [3.4, 3.4], pStraight: 0.8, straight: [60, 160], grades: [0, 0, 0.02, 0.14, 0.26, 0.28, 0.2, 0.1], minSep: 40, boundR: 1400 }), jumps: { perKm: 0, h: [0.5, 0.6], w: [12, 14] }, fords: 0, mix: [] }) : WORLDS[wi], C0 = o.tutorial ? TUTOR : W0.courses[ci], W = C0.land || W0, t0 = performance.now();
+  const st = generateStage(W, C0); if (o.rev) flipStage(st); st.course = variantOf(C0, o); st.world = W; st.terrain = new Terrain(st, QUALITY_VERTS[quality] || QUALITY_VERTS.medium); scatterStage(st); st.line = computeRacingLine(st, 0.9); st.refProfile = speedProfile(st, st.line, makeCarParams(VEHICLE_BY_ID.fairway_flyer, { weather: st.course.weather }), 0.92); st.notes = buildPaceNotes(st, st.refProfile); st.buildMs = performance.now() - t0; return st;
+};
+
+// ---- detailed scenery
+const KTREE = { pine: 'pine', larch: 'larch', spruce: 'spruce', snowpine: 'snowpine', cedar: 'cedar', birch: 'birch', eucalyptus: 'eucalyptus', gum: 'gum', cypress: 'cypress', olive: 'olive', acacia: 'acacia', saguaro: 'saguaro', cherry: 'cherry', maple: 'maple', bamboo: 'bamboo' };
+const KBUILD = { adobe: 'adobe', chalet: 'chalet', farmhouse: 'farmhouse', hut: 'hut', redcottage: 'redcottage', shed: 'shed', villa: 'villa', pagoda: 'jhouse', cabin: 'cabin' };
+const KBIO = { monaco: 'alpine', sweden: 'snow', mexico: 'desert', portugal: 'med', kenya: 'savanna', finland: 'forest', greece: 'med', wales: 'forest', japan: 'forest', australia: 'desert', scotland: 'links', montana: 'meadow', iceland: 'volcanic', chile: 'desert', norway: 'snow', croatia: 'med', argentina: 'savanna', newzealand: 'meadow', morocco: 'desert', canada: 'forest' };
+const richQ = (s) => ({ potato: 0, low: 0, medium: 1, high: 2, ultra: 3 }[s.quality] || 0);
+StageView.prototype.dressStage = function () {
+  const q = richQ(this.settings); if (!q) return; const st = this.st, W = st.world, T = st.terrain, sc = st.scatter, Cc = W.colors, tmp = {}, bio = KBIO[W.id] || 'meadow', snow = bio === 'snow' || (W.terrain.snowCover || 0) > 0.8, wl = W.terrain.water, big = [];
+  for (const t in sc.inst) if (KBUILD[t] || t === 'windmill' || t === 'chapel') for (const it of sc.inst[t]) big.push([it.x, it.z, 5 * (it.s || 1)]); for (const c of sc.crowds) for (const p of c.people) big.push([p.x, p.z, 0.8]);
+  const SN = ['tarmac', 'gravel', 'snow', 'ice', 'mud', 'sand', 'grass', 'dirt', 'rocky', 'mud'], G1 = new THREE.Color(Cc.ground);
+  this.rich = RICH.dress({ n: st.N, ds: DS, x: (i) => st.x[i], y: (i) => st.y[i], z: (i) => st.z[i], tx: (i) => Math.sin(st.hd[i]), tz: (i) => Math.cos(st.hd[i]), hw: () => st.hw, height: (x, z) => T.heightAt(x, z), dist: (x, z) => { const r = st.nearest(x, z, 14, tmp); return r ? r.dist : Math.min(90, Math.max(14, T.distAt(x, z))); }, water: wl != null ? wl : null, biome: bio, surf: (i) => SN[st.surf[i]] || 'gravel', start: st.startIdx, finish: st.finishIdx, seed: st.seed + 77, q, night: this.tod.night, snow, grassCol: G1.clone().multiplyScalar(1.15).getHex(), dryCol: '#b0a050', rockCol: Cc.rock, soilCol: Cc.verge, edgeCol: Cc.verge, trees: [], collide: (x, z, r, soft) => addCircle(sc, x, z, r, soft ? 'hay' : 'rock', soft), free: (x, z, r) => !big.some((b) => Math.hypot(b[0] - x, b[1] - z) < b[2] + r) && !this.hitsCollider(x, z, r), shadows: q > 1, roadY: (i) => st.y[i] + 0.03, petals: W.id === 'japan', dryBush: bio === 'desert' || bio === 'savanna' });
+  this.root.add(this.rich.group);
+};
+StageView.prototype.hitsCollider = function (x, z, r) { let h = false; this.st.scatter.colliders.query(x, z, r + 1, (o) => { if (o.c === 1 && Math.hypot(o.x - x, o.z - z) < o.r + r) h = true; }); return h; };
+const k0_buildScatter = StageView.prototype.buildScatter; StageView.prototype.buildScatter = function () {
+  const q = richQ(this.settings), sc = this.st.scatter, keep = {}; if (!q) return k0_buildScatter.call(this); const near = [0, 26, 48, 85][q], dummy = new THREE.Object3D(), col = new THREE.Color(), rock = new THREE.Color(this.st.world.colors.rock), mat = this.track(new THREE.MeshLambertMaterial({ vertexColors: true })), veg = this.track(addWind(new THREE.MeshLambertMaterial({ vertexColors: true }), 1.0)), snow = (this.st.world.terrain.snowCover || 0) > 0.8;
+  for (const t in sc.inst) { const tr = KTREE[t], bd = KBUILD[t]; if (!tr && !bd && t !== 'rock') continue; const list = sc.inst[t]; keep[t] = list; const a = bd ? list : list.filter((it) => it.d == null || it.d < near); sc.inst[t] = bd ? [] : list.filter((it) => !(it.d == null || it.d < near)); const cells = new Map(); for (const it of a) { const va = Math.floor((it.v || 0) * 97) % (bd ? 1 : tr ? 3 : 4), k = va + '|' + Math.floor(it.x / 170) + '|' + Math.floor(it.z / 170); let c = cells.get(k); if (!c) cells.set(k, (c = [])); c.push(it); }
+    for (const [k, arr] of cells) { const va = +k.split('|')[0], geo = bd ? RICH.building(bd) : tr ? RICH.tree(tr, va, snow && tr !== 'snowpine') : RICH.rock(va, snow ? 'snow' : ''); if (!geo) continue; const im = new THREE.InstancedMesh(geo, tr ? veg : mat, arr.length); arr.forEach((it, i) => { dummy.position.set(it.x, it.y - 0.08, it.z); dummy.rotation.set(0, it.ry, 0); dummy.scale.setScalar(it.s || 1); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); if (t === 'rock') col.copy(rock).multiplyScalar(0.95 + it.v * 0.4); else col.setRGB(0.84 + it.v * 0.28, 0.85 + ((it.v * 7.3) % 1) * 0.26, 0.82 + ((it.v * 3.1) % 1) * 0.28); im.setColorAt(i, col); it._im = im; it._i = i; }); im.computeBoundingSphere(); im.castShadow = q > 1; this.root.add(im); } }
+  k0_buildScatter.call(this); for (const t in keep) sc.inst[t] = keep[t]; this.dressStage();
+};
+const k0_buildGrass = StageView.prototype.buildGrass; StageView.prototype.buildGrass = function (q) { if (!richQ(this.settings)) k0_buildGrass.call(this, q); };
+const k0_viewUpdate = StageView.prototype.update; StageView.prototype.update = function (dt, t, car, cam) { k0_viewUpdate.call(this, dt, t, car, cam); if (this.rich) this.rich.update(t, cam); };
+const k0_viewDispose = StageView.prototype.dispose; StageView.prototype.dispose = function () { if (this.rich) { this.root.remove(this.rich.group); this.rich.dispose(); this.rich = null; } k0_viewDispose.call(this); };
+
+// ---- engine sounds
+const k0_startEngine = AudioFX.prototype.startEngine; AudioFX.prototype.startEngine = function (type) { k0_startEngine.call(this, type); const e = this.eng; if (!e) return; try { e.lp.disconnect(); } catch (x) { /* silent */ } if (e.kit) e.kit.stop(); e.kit = Kit.engine(this.ctx, this.bus.engine, KSND[type] || (Kit.SOUNDS.includes(type) ? type : 'single')); };
+const k0_stopEngine = AudioFX.prototype.stopEngine; AudioFX.prototype.stopEngine = function () { if (this.eng && this.eng.kit) this.eng.kit.stop(); k0_stopEngine.call(this); };
+const k0_updEngine = AudioFX.prototype.updateEngine; AudioFX.prototype.updateEngine = function (car, near, dt) { k0_updEngine.call(this, car, near, dt); const e = this.eng; if (e && e.kit) e.kit.set({ dt, rev: clamp(car.rpm, 0, 1.05) * (car.misT > 0 ? 0.8 : 1), load: car.shiftT > 0 ? 0.1 : car.thr, speed: car.u, boost: car.P.turbo && car.boost > 0.6, vol: 0.6 * (1 - 0.35 * car.damage.engine) }); };
+
+// ---- film views
+for (const n of Kit.CAMS) CAMERAS.push({ id: 'kit_' + n.toLowerCase().replace(/[^a-z]+/g, '_'), name: n, type: 'kit', fov: 60 });
+const k0_rigUpdate = CameraRig.prototype.update; CameraRig.prototype.update = function (dt, car, M, st, view) {
+  const v = view || this.view; if (v.type !== 'kit' || !st) return k0_rigUpdate.call(this, dt, car, M, st, view); const d = M.veh.dims, f = Kit.camera(v.name, this.cam, { x: car.x, y: car.y - M.veh.cg, z: car.z, yaw: car.yaw, v: car.speed, L: d[0], W: d[1] }, this.first ? 1 : dt, (x, z) => st.terrain.heightAt(x, z), (m, lat) => { const p = st.posAt(clamp(car.q.s + m, 0, st.length - 2), lat); return [p.x, Math.max(st.terrain.heightAt(p.x, p.z), Math.abs(lat) < st.hw ? p.y : -1e9), p.z]; }); this.shake = Math.max(0, this.shake - dt * 2.5); this.cam.fov = lerp(this.cam.fov, f, this.first ? 1 : 1 - Math.exp(-5 * dt)); this.cam.updateProjectionMatrix(); this.first = false; this.pos.copy(this.cam.position);
+};
+
+// ---- selection screens
+const TRACKS = window.RALLY_ROUTES || {}, kph = (g, v) => g.settings.units === 'mph' ? Math.round(v / 1.609) + ' mph' : Math.round(v) + ' km/h', dist = (g, km) => g.settings.units === 'mph' ? (km / 1.609).toFixed(1) + ' mi' : km.toFixed(1) + ' km';
+Game.prototype.kitInit = function () {
+  this.kit = { ALL_COURSES, WORLDS, VEHICLES, VEHICLE_BY_ID, SURFACES, CAMERAS, TOD, WEATHER, Autopilot, Car, makeCarParams, speedProfile, gearboxOf, vehicleRatings, DS, build: (...a) => buildStageFull(...a) };
+  const g = this, s0 = g.save.pick || {}; const S = this.pick = Object.assign({ veh: g.save.vehicle, map: ALL_COURSES[0].id, rev: false, wx: 'default', tod: 'default', mode: 'quick', diff: g.save.diff == null ? 1 : g.save.diff, practice: false, weapon: 'fitted' }, s0); S.veh = VEHICLE_BY_ID[g.save.vehicle] ? g.save.vehicle : 'fairway_flyer'; Kit.theme('#ffd400', '#111', getComputedStyle(document.body).fontFamily);
+  const vlist = () => VEHICLES.map((v) => { const R = vehicleRatings(v); return { id: v.id, name: v.name, year: v.year || '', kind: v.kind || CLASS_BY_ID[v.cls].one, cls: v.group || CLASS_BY_ID[v.cls].name, desc: v.desc, stats: { 'Top speed': R.speed, Accel: R.accel, Handling: R.handling, Toughness: R.tough, 'Rough ground': R.rough }, facts: [['Top speed', kph(g, v.top)], ['Power', v.kw + ' kW'], ['Weight', v.mass + ' kg in the game'], ['Drive', v.kit && v.kit.f.includes('float') ? 'floats, no wheels' : v.kit && v.kit.tracked ? 'tracks' : v.drive === 'AWD' ? 'all wheels' : 'rear'], ['Gears', gearboxOf(v).name || (gearboxOf(v).n || 1) + '-speed'], ['Weapon', v.weapon && v.weapon !== 'none' ? v.weapon : 'none fitted, add one before the race']] }; });
+  const order = [WORLDS[WORLDS.length - 1], ...WORLDS.slice(0, -1)], maps = order.flatMap((w) => w.courses.map((c) => { const W = c.land || w, t = () => (TRACKS[c.id] || {}).d || {}; return { id: c.id, name: c.name, place: w.country, photo: 'stages/' + c.id + '.webp', get info() { return dist(g, c.km) + ' · ' + SURF_ICON[W.surface] + ' · ' + CHAR_LABEL[c.char]; }, blurb: c.off ? W.country + '. ' + c.blurb : w.name + '. ' + w.blurb, wxName: WEATHER[c.weather].label, get tag() { const r = g.save.records[c.id]; return r ? fmtTime(r.t) + (r.medal ? ' ' + r.medal : '') : ''; }, get facts() { const r = g.save.records[c.id], r2 = g.save.records[c.id + '-r'], d = t(); return [['Length', dist(g, c.km)], ['Surface', d.sf || SURF_ICON[W.surface]], ['Corners', d.c ? `${d.c}, ${d.tight} of them tight` : CHAR_LABEL[c.char]], ['Climb and drop', d.up != null ? `${d.up} m up, ${d.dn} m down` : ''], ['Jumps', String(d.j || 0)], ['Width', d.w ? d.w + ' m' : ''], ['Weather', WEATHER[c.weather].label + ', ' + TOD[c.tod].label.toLowerCase()], ['Best from A', r ? fmtTime(r.t) : 'not set'], ['Best from B', r2 ? fmtTime(r2.t) : 'not set']].filter((q) => q[1]); } }; }));
+  const model = (id) => { const v = VEHICLE_BY_ID[id], gar = garageOf(g.save, id), p = gar.paint || {}, M = buildVehicleModel(v, { primary: p.primary || v.paint[0], secondary: p.secondary || v.paint[1], number: p.number || 7, rim: p.rim || '#c9ccd1', pattern: p.pattern || 'solid', finish: p.finish, acc: gar.acc }, g.playerCrew().colors); M.tireMat.color.set('#1b1b1b'); return M.root; };
+  this.thumbs = new Kit.Thumbs(THREE, model, { exp: 1.0, env: (sc, r) => { const pm = new THREE.PMREMGenerator(r), t = new THREE.Scene(); t.background = new THREE.Color('#9fb4c4'); const m = new THREE.Mesh(new THREE.BoxGeometry(6, 1, 6), new THREE.MeshBasicMaterial({ color: '#ffffff' })); m.position.y = 6; t.add(m); sc.environment = pm.fromScene(t, 0.03).texture; } });
+  this.kmenu = new Kit.Menu({ state: S, thumbs: this.thumbs, click: () => g.audio.ui(), save: () => { g.save.vehicle = S.veh; g.save.diff = +S.diff; g.save.pick = Object.assign({}, S); g.persist(); }, opened: () => g.ui.hideAll(), vehicles: vlist, maps: () => maps,
+    route: (id) => { const r = TRACKS[id]; return r && { p: r.p, h: r.h, ends: [0, 1].map((e) => { const a = r.h[0], b = r.h[r.h.length - 1], d = e ? a - b : b - a; return `Sets off on ${r.e[e].toLowerCase()}, ${Math.abs(d) < 3 ? 'much the same height at both ends' : d > 0 ? 'finishes ' + Math.round(d) + ' m higher' : 'finishes ' + Math.round(-d) + ' m lower'}`; }) }; },
+    weather: () => WX_GROUPS.map(([n, l]) => [n, l.map((k) => [k, WEATHER[k].label])]), wxFor: (m) => { const c = courseById(m.id), W = c.land || WORLDS[c.world], cold = (W.terrain.snowCover || 0) > 0.3, dry = ['desert', 'savanna'].includes(KBIO[W.id]); return cold ? ['clear', 'overcast', 'flurries', 'snow', 'blizzard', 'mist', 'gusts'] : dry ? ['clear', 'clear', 'intervals', 'dust', 'heat', 'sandstorm', 'gusts', 'storm'] : ['clear', 'clear', 'intervals', 'overcast', 'drizzle', 'rain', 'storm', 'mist', 'fog', 'gale', 'gusts']; },
+    tods: TODS, modes: [['quick', 'Quick race, eleven rivals'], ['tt', 'Time trial, your own ghost']], diffs: DIFFICULTY.map((d, i) => [i, d.name]),
+    extra: (Q) => { const gar = garageOf(g.save, Q.veh); return `<h4>Tyres</h4><div class="rk-row">${Object.keys(TIRES).map((k) => `<button class="rk-b ${(gar.tires || 'all') === k ? 'on' : ''}" data-a="tyre" data-v="${k}">${TIRES[k].name}</button>`).join('')}</div>`; }, extraActs: (Q, again) => ({ tyre: (k) => { garageOf(g.save, Q.veh).tires = k; again(); } }),
+    tune: (id, back) => { g.kmenu.close(); g.save.vehicle = S.veh = id; g.garageBack = back; g.ui.gsel = { vid: id, tab: 'setup' }; g.openShowroom(id); g.ui.showGarage(); }, race: (Q) => g.kitRace(Q), fly: (Q, back) => g.kitFly(Q, back) });
+  const key = { go: ['W or ↑', 'RT'], brake: ['S or ↓', 'LT'], steer: ['A and D or ← →', 'the left stick'], hand: ['Space', 'A'], view: ['C', 'Select'], rec: ['R', 'X'] };
+  this.coach = new Kit.Coach({ go: key.go, rec: key.rec, lessons: key, top: '76px', units: () => g.settings.units, rumble: (a, b, ms) => g.rumble(a, b, ms), recover: () => { const s = g.session; if (s && s.phase === 'run' && !g.paused) g.resetCar(s, 'Back on the road'); }, restart: () => { const s = g.session; if (s && s.opts) g.startStage(s.opts); }, rows: [['Go', 'W', 'RT'], ['Brake / reverse', 'S', 'LT'], ['Steer', 'A D', 'L-stick'], ['Slide', 'Space', 'A'], ['Recover', 'R', 'X'], ['Next view', 'C', 'Select'], ['Pause', 'Esc', 'Menu']] });
+  this.knav = new Kit.Nav({ root: () => !g.kmenu.on && g.nav.active() && !(g.session && g.session.replay) ? g.nav.root() : g.session && g.session.replay && $('#replay') ? $('#replay') : null, keys: true, cls: 'rk-focus', tabs: '.tabs,.gtabs', sel: 'button:not([disabled]),[data-act]:not([disabled])', back: () => { if (g.session && g.session.replay) g.stopReplay(); else if (performance.now() - (g.repEnd || 0) > 500) g.nav.back(); }, start: () => { const r = g.nav.root(), b = r && (r.querySelector('.btn.go') || r.querySelector('[data-act=resume]')); if (b) b.click(); }, sound: () => g.audio.ui() });
+  document.addEventListener('mouseover', (e) => { const r = g.nav.root(), b = r && e.target.closest && e.target.closest('button,[data-act]'); if (b && r.contains(b)) g.knav.set(b, true); });
+};
+Game.prototype.kitRace = function (Q) { const c = courseById(Q.map); this.startStage({ wi: c.world, ci: c.index, mode: Q.mode, vehicle: Q.veh, rev: !!Q.rev, wx: Q.wx, tod: Q.tod, practice: !!Q.practice, weapon: Q.weapon, quickStart: true }); };
+Game.prototype.kitFly = function (Q, back) {
+  const g = this, c = courseById(Q.map); this.closeShowroom(); this.loading(true, 'Building ' + c.name + '…'); setTimeout(() => { const old = g.session; g.session = null; g.disposeSession(old); try { const s = g.buildSession(c.world, c.index, Q.veh, 'attract', { rev: !!Q.rev, wx: Q.wx === 'random' ? 'default' : Q.wx, tod: Q.tod === 'random' ? 'default' : Q.tod }); s.fly = { t: 0, back }; s.M.root.visible = false; g.session = s; g.input.takeEdges(); } catch (e) { console.error(e); g.toMenuQuiet(); back(); } g.loading(false); }, 40);
+};
+Game.prototype.tutorial = function () { this.startStage({ wi: 0, ci: 0, mode: 'tt', vehicle: this.pick.veh, practice: true, tutorial: true, quickStart: true, weapon: 'none' }); };
+
+// ---- title screen
+UI.prototype.showMenu = function () {
+  this.root.classList.remove('show'); this.root.innerHTML = ''; const g = this.g, ch = g.save.champ, crew = g.playerCrew(), v = VEHICLE_BY_ID[g.save.vehicle] || VEHICLES[0], R = vehicleRatings(v); g.pick.veh = v.id; const bar = (n, f) => `<div class="stat"><span>${n}</span><i><b style="width:${Math.round(f * 100)}%"></b></i></div>`;
+  this.menu.innerHTML = `<div class="m-panel kit"><div class="logo"><div class="logo-twr">Turf<i>War</i>Rally</div><div class="logo-tag">${VEHICLES.length} vehicles · ${ALL_COURSES.length} maps · ${WORLDS.length - 1} countries and an off-road category</div></div>
+    <div class="m-two"><div>${g.kmenu.cards()}<div class="m-stats">${bar('Top speed', R.speed)}${bar('Accel', R.accel)}${bar('Handling', R.handling)}${bar('Toughness', R.tough)}${bar('Rough ground', R.rough)}<small>${kph(g, v.top)} · ${v.kw} kW · ${v.mass} kg · ${v.drive === 'AWD' ? 'all-wheel drive' : 'rear-wheel drive'}</small></div></div>
+    <nav class="m-nav kit"><button class="btn big" data-act="krace">Quick race</button><button class="btn" data-act="krnd">Surprise me: go now</button><button class="btn" data-act="kchamp">${ch && !ch.done ? 'Continue championship' : 'Championship'}</button><button class="btn" data-act="kteach">Tutorial, two minutes</button><button class="btn" data-act="garage">Garage and tuning</button><button class="btn" data-act="crew">Team</button><button class="btn" data-act="records">Records</button><button class="btn" data-act="settings">Settings</button><button class="btn" data-act="help">How to play</button></nav></div>
+    <div class="m-foot">${crew.flag} ${escHtml(crew.team)} · ${fmtNum(g.save.credits || 0)} credits · Release 2.0 · Produced by Jack Orville Rose Jr</div></div>`;
+  this.menu.classList.add('show'); g.kmenu.paint(this.menu); for (const b of this.menu.querySelectorAll('[data-rk]')) b.addEventListener('click', () => { this.click(); g.kmenu.home(b.dataset.rk, () => this.showMenu()); });
+};
+UI.prototype.act_krace = function () { this.g.kmenu.home('race', () => this.showMenu()); };
+UI.prototype.act_krnd = function () { this.g.kmenu.surprise(); };
+UI.prototype.act_kteach = function () { this.g.tutorial(); };
+UI.prototype.act_kchamp = function () { if (this.g.save.taught || (this.g.save.champ && !this.g.save.champ.done)) return this.act_champ(); this.screen(`<div class="pause"><h2>New here?</h2><p>The championship runs over many stages and damage carries on between them. The tutorial takes about two minutes and covers the controls, the corner calls and how to get back on the road.</p><button class="btn big go" data-act="kteach">Do the tutorial first</button><button class="btn" data-act="kskip">Go straight to the championship</button><button class="btn" data-act="back">Back</button></div>`, 'clear'); };
+UI.prototype.act_kskip = function () { this.g.save.taught = true; this.g.persist(); this.act_champ(); };
+UI.prototype.act_pick = function (d) { if (d && d.mode) this.g.pick.mode = d.mode; this.act_krace(); };
+UI.prototype.act_restart = function () { const s = this.g.session; if (s) this.g.startStage(s.opts || { wi: s.wi, ci: s.ci, mode: s.mode, vehicle: s.veh.id }); };
+UI.prototype.act_next = function () { const s = this.g.session; this.g.startStage(Object.assign({}, s.opts, { ci: s.ci + 1 })); };
+UI.prototype.act_krec = function () { const s = this.g.session; this.act_resume(); if (s && s.phase === 'run') this.g.resetCar(s, 'Back on the road'); };
+const k0_showPause = UI.prototype.showPause; UI.prototype.showPause = function () { k0_showPause.call(this); const b = this.root.querySelector('[data-act=restart]'); if (b) { if (b.textContent.trim() === 'Restart stage') b.textContent = 'Restart stage (T)'; b.insertAdjacentHTML('afterend', '<button class="btn" data-act="krec">Recover to road (R)</button>'); } };
+const k0_gback = UI.prototype.act_gback; UI.prototype.act_gback = function () { const b = this.g.garageBack; if (b) { this.g.garageBack = null; this.g.closeShowroom(); this.g.toMenuQuiet(); this.hideAll(); this.g.thumbs.forget(this.gsel.vid); b(); return; } this.g.thumbs.forget(this.gsel.vid); k0_gback.call(this); };
+const k0_guse = UI.prototype.act_guse; UI.prototype.act_guse = function (d, e) { this.g.pick.veh = this.gsel.vid; this.g.save.vehicle = this.gsel.vid; this.g.persist(); if (this.g.garageBack) return this.act_gback(); k0_guse.call(this, d, e); };
+const k0_showGarage = UI.prototype.showGarage; UI.prototype.showGarage = function () { k0_showGarage.call(this); const t = this.root.querySelector('.tabs'); if (t) { const cls = this.gcls && vehiclesOfClass(this.gcls).some((v) => v.id === this.gsel.vid) ? this.gcls : VEHICLE_BY_ID[this.gsel.vid].cls; t.outerHTML = `<div class="kgv"><button class="btn small" data-act="gpick">Change vehicle</button><small>${escHtml(CLASS_BY_ID[cls].name)}</small></div>`; } };
+UI.prototype.act_gpick = function () { const g = this.g, back = () => { g.openShowroom(this.gsel.vid); this.showGarage(); }; g.closeShowroom(); g.kmenu.vehicles(back, (id) => { g.kmenu.close(); this.gsel.vid = id; back(); }); };
+
+// ---- a race: options, helper, weapons, practice
+const k0_buildSession = Game.prototype.buildSession; Game.prototype.buildSession = function (wi, ci, vid, mode, extra) {
+  this._stageOpts = extra || {}; const s = k0_buildSession.call(this, wi, ci, vid, mode, extra); this._stageOpts = null; const o = extra || {}, st = s.st, car = s.car, M = s.M; if (o.practice) car.hurt = function () {}; if (mode === 'attract') return s;
+  const own = s.veh.weapon && s.veh.weapon !== 'none' ? s.veh.weapon : null, type = mode === 'champ' || o.weapon === 'none' ? null : !o.weapon || o.weapon === 'fitted' ? own : o.weapon;
+  if (type) { let gn = own && M.kit && M.kit.turret && M.kit.muzzles.length ? M.kit : null; if (!gn) { const k = Kit.gunMount(THREE, type, (n) => n === 'dark' ? M.dark : M.chrome), p = M.mounts.gun || (['cart', 'cart_lifted', 'kei', 'kei_lifted', 'utv_util', 'tractor_loader'].includes(s.veh.model) ? [0, M.mounts.roof[1] - 0.28, 0] : [0, M.mounts.hood[1] * 0.8, M.mounts.hood[2]]); k.group.position.set(p[0], p[1], p[2]); (M.kitGroup && !M.mounts.gun ? M.kitGroup : M.B).add(k.group); gn = k; }
+    const sc = st.scatter, f = s.fx, E = (x, y, z, vx, vy, vz, hex, size, life, a) => f.emit(x, y, z, vx, vy, vz, hex, size, life, 2, 1.2, 1.4, a), R = Math.random, KEEP = { pillar: 1, building: 1, house: 1, wall: 1 };
+    s.guns = new Kit.Weapons(THREE, this.scene, { type, turret: gn.turret, gun: gn.gun, muzzles: gn.muzzles, len: st.finishS - st.startS, hw: st.hw, ground: (x, z) => st.terrain.heightAt(x, z), near: (x, z, cb) => sc.colliders.query(x, z, 3, (c) => { if (c.dead || c.c !== 1 || c.kind === 'person' || c.kind === 'crowd') return; c.keep = KEEP[c.kind] || c.r > 1.6; cb(c); }), road: (m, lat) => { const p = st.posAt(clamp(st.startS + m, 0, st.length - 3), lat); return [p.x, st.terrain.heightAt(p.x, p.z), p.z]; },
+      boom: (x, y, z, a) => { const n = Math.round(5 + a * 6); for (let i = 0; i < n; i++) { E(x, y + 0.2, z, (R() - 0.5) * 5 * a, 1 + R() * 3 * a, (R() - 0.5) * 5 * a, i % 3 ? '#6a5a48' : '#3a3a3a', 0.4 + a * 0.3, 1.1, 0.5); E(x, y + 0.3, z, (R() - 0.5) * 7 * a, R() * 5 * a, (R() - 0.5) * 7 * a, i % 2 ? '#ffb040' : '#ff6a20', 0.25 + a * 0.15, 0.35, 0.95); } if (a > 2 && this.settings.shake) this.rig.addShake(clamp(14 / Math.max(4, Math.hypot(x - car.x, z - car.z)), 0, 0.5)); },
+      smash: (c) => { c.dead = true; c.r = -99; s.view.knockAt(c.x, c.z); for (let i = 0; i < 8; i++) E(c.x, st.terrain.heightAt(c.x, c.z) + 0.7, c.z, (R() - 0.5) * 7, 1 + R() * 5, (R() - 0.5) * 7, '#7a6248', 0.28, 0.9, 0.9); }, flash: (x, y, z, a) => { for (let i = 0; i < 3; i++) E(x, y, z, (R() - 0.5) * 3, R() * 2, (R() - 0.5) * 3, '#ffd080', 0.2 + a * 0.5, 0.1, 0.9); }, trail: (x, y, z) => E(x, y, z, 0, 0.3, 0, '#cfcfcf', 0.3, 0.7, 0.35),
+      sound: (fr, d, v) => { this.audio.burst(d, fr * 6, 'lowpass', v * 0.8); this.audio.tone(fr, d * 0.8, 'triangle', v * 0.3, Math.max(30, fr * 0.4)); }, rumble: (a, b, ms) => this.rumble(a, b, ms), scored: (n, all) => this.hud.message(n === all ? 'Every target down!' : 'Target ' + n + ' of ' + all, 'info', 1.1) }); }
+  return s;
+};
+// trees and props that get shot lie down
+StageView.prototype.knockAt = function (x, z) { const d = new THREE.Object3D(); for (const t in this.st.scatter.inst) for (const it of this.st.scatter.inst[t]) { if (Math.abs(it.x - x) > 0.3 || Math.abs(it.z - z) > 0.3 || !it._im) continue; d.position.set(it.x, it.y, it.z); d.rotation.set(1.45, it.ry, 0, 'YXZ'); d.scale.setScalar(it.s || 1); d.updateMatrix(); it._im.setMatrixAt(it._i, d.matrix); it._im.instanceMatrix.needsUpdate = true; } };
+const k0_dispSession = Game.prototype.disposeSession; Game.prototype.disposeSession = function (s) { if (s && s.guns) { s.guns.stop(); s.guns = null; } if (s && s.mode !== 'attract' && this.coach) this.coach.stop(); if (s && s.fly) Kit.fly(null); k0_dispSession.call(this, s); };
+const k0_startStage = Game.prototype.startStage; Game.prototype.startStage = function (o) { if (this.coach) this.coach.stop(); if (this.kmenu && this.kmenu.on) this.kmenu.close(); k0_startStage.call(this, o); };
+const k0_introUI = UI.prototype.showIntro; UI.prototype.showIntro = function (s) { const o = s.opts || {}; if (o.quickStart && s.mode !== 'champ') { this.hideAll(); this.g.beginCountdown(); return; } k0_introUI.call(this, s); };
+const k0_countdown = Game.prototype.beginCountdown; Game.prototype.beginCountdown = function () { k0_countdown.call(this); const s = this.session; if (!s) return; s.cd = s.mode === 'champ' ? 3.0 : 4.0; s.cdShown = 4; const st = s.st; this.coach.begin({ notes: st.notes.map((n) => ({ s: n.s, e: n.endS, text: n.text.replace(/( into| and|, \d+)$/, ''), kind: n.kind === 'corner' ? 'turn' : n.kind, dir: n.kind === 'corner' ? (n.dir === 'L' ? 1 : -1) : 0, sev: n.kind === 'corner' ? Math.min(6, Math.max(1, n.grade)) : 7 })), tutorial: !!(s.opts && s.opts.tutorial), noRestart: s.mode === 'champ', rows: s.guns ? [['Fire', 'F', 'B']] : [] }); const sc = st.scatter.colliders; s.solid = (x, z, cb) => sc.query(x, z, 3, (c) => { if (c.soft || c.dead) return; if (c.c === 1) cb(c); else { const dx = c.x2 - c.x1, dz = c.z2 - c.z1, t = clamp(((s.car.x - c.x1) * dx + (s.car.z - c.z1) * dz) / (dx * dx + dz * dz || 1), 0, 1); cb({ x: c.x1 + dx * t, z: c.z1 + dz * t, r: 0.2 }); } }); };
+const k0_pause = Game.prototype.pause; Game.prototype.pause = function () { k0_pause.call(this); if (this.paused) { this.coach.show(false); if (this.session.guns) this.session.guns.show(false); } };
+const k0_resume = Game.prototype.resume; Game.prototype.resume = function () { k0_resume.call(this); this.coach.show(true); if (this.session && this.session.guns) this.session.guns.show(true); };
+const k0_stepSession = Game.prototype.stepSession; Game.prototype.stepSession = function (s, dt, inp) {
+  if (s.phase === 'run' && s.mode !== 'attract') { if (s.t < 4.5 && this.settings.startHelp !== false) { if (!s.ap0) s.ap0 = new Autopilot(s.st, s.st.line, s.prof, s.P, 0.8); const a = s.ap0.control(s.car, dt); inp = Object.assign({}, inp, { steer: Kit.firstAssist(s.t, inp.steer, a.steer) }); } const w = WEATHER[s.st.course.weather]; if (w && w.wind && s.car.N > 0) { const t = this.clock, k = w.wind * (0.4 + 0.35 * Math.sin(t * 0.7) + 0.5 * Math.max(0, Math.sin(t * 0.43) * Math.sin(t * 1.9))) * clamp(500 / s.P.mass, 0.25, 1.6); s.car.vx += Math.cos(t * 0.05) * k * dt; s.car.vz += Math.sin(t * 0.05) * k * dt; } }
+  k0_stepSession.call(this, s, dt, inp);
+};
+const k0_finishStage = Game.prototype.finishStage; Game.prototype.finishStage = function (s) {
+  const o = s.opts || {}; this.coach.stop(); if (s.guns) s.guns.show(false); if (!o.practice) return k0_finishStage.call(this, s); if (s.phase === 'done') return; s.phase = 'done'; this.hud.show(false); if (o.tutorial) { this.save.taught = true; this.persist(); }
+  this.ui.screen(`<div class="pause"><h2>${o.tutorial ? 'Tutorial finished' : 'Practice finished'}</h2><p>${escHtml(s.st.course.name)}: <b>${fmtTime(s.t)}</b>, top speed ${kph(this, s.vmax * 3.6)}, ${s.resets} recoveries. Practice runs take no damage and save no time.</p><button class="btn big go" data-act="${o.tutorial ? 'krace' : 'kreal'}">${o.tutorial ? 'Pick a race' : 'Race it for real'}</button><button class="btn" data-act="restart">Drive it again</button><button class="btn" data-act="back">Main menu</button></div>`, 'clear');
+};
+UI.prototype.act_kreal = function () { const s = this.g.session; this.g.startStage(Object.assign({}, s.opts, { practice: false })); };
+const k0_resetCar = Game.prototype.resetCar; Game.prototype.resetCar = function (s, why) { const p = s.penalty; k0_resetCar.call(this, s, why); if (s.opts && s.opts.practice) s.penalty = p; };
+// called once a frame from the main loop
+Game.prototype.kitFrame = function (s, dt, inp) {
+  if (s.fly) { const st = s.st, F = s.fly, e = this.input.edges.length, g = Kit.pad(), any = e || (g && g.buttons.some((b, i) => i < 10 && b.pressed)); F.t += dt; this.camera.fov = 60; this.camera.updateProjectionMatrix(); const len = st.finishS - st.startS, done = Kit.fly(this.camera, F.t, (u) => { const p = st.posAt(st.startS + u * len, 0); return [p.x, p.y, p.z]; }, len, st.course.name); if ((any && F.t > 0.5) || done || F.stop) { Kit.fly(null); const b = F.back; this.toMenuQuiet(); b(); } return true; }
+  if (s.mode === 'attract' || this.paused || s.phase === 'intro' || s.phase === 'done') return false; const c = s.car;
+  if (s.guns) s.guns.tick(dt, { x: c.x, y: c.y, z: c.z, yaw: c.yaw, vx: c.vx, vz: c.vz, live: s.phase === 'run' });
+  return this.coach.tick(dt, { phase: s.phase === 'countdown' ? 'count' : s.phase === 'run' ? 'race' : 'end', s: s.maxS, v: c.speed, onRoad: c.q.dist < s.st.hw + 1.2 || c.air > 0, x: c.x, z: c.z, vx: c.vx, vz: c.vz, r: s.P.wid * 0.5, near: c.air > 0.1 ? null : s.solid, throttle: inp.throttle, steer: -inp.steer, brake: inp.brake, hand: inp.handbrake, view: this.rig.idx, resets: s.resets }) === 'restart';
+};
 
 (function boot() {
   const test = /[?&]test/.test(location.search);

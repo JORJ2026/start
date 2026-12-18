@@ -4,6 +4,19 @@ Produced by Jack Orville Rose Jr. First released as World Rough Championship; th
 
 A 3D rally game for the browser, raced in golf carts, riding mowers, go-karts, four-wheelers, side-by-sides, dune buggies, mini trucks, tuk-tuks, snowmobiles and compact tractors. There are 22 vehicles across 10 classes, 20 countries and 150 stages (10 stages in each of the original 10 countries, 5 in each of the 10 new ones), and a co-driver who reads the pace notes aloud.
 
+## Release 2.0
+
+* **Select vehicle and Select map** on the title screen, with a picture of each of the 255 vehicles and 170 maps. Pick which end of the map you start from.
+* 100 cars in the style of 1900 to 1970, 12 motorbikes, 10 pedal bikes, 5 balancers, 6 hoverboards and 100 military machines, all original designs. Nobody rides on them. They drive themselves.
+* An **Off-road** category with 20 maps.
+* Denser trees, rocks, ground plants, road edges and buildings on every map.
+* Weapons: use the one fitted to the vehicle or add one in race set-up, then hit the target boards and clear obstacles.
+* A tutorial, practice runs, a flyover of each map, Surprise me, corner calls with distance and seconds, a crash warning, a Recover to road button and quick restart.
+* Seven more views (27 in all) and new engine sounds.
+* Every menu works with a controller. Select changes the view.
+
+`game.js` here is the built file. The shared parts are in [`../rally-kit`](../rally-kit/), and `routes.js` holds the outline and facts of every map.
+
 ## Play
 
 * **Offline:** open the single-file version (`WRC-World-Rough-Championship.html`, made under the old name) in Chrome, Edge, Safari or Firefox. It's a single self-contained file.
@@ -17,10 +30,12 @@ A 3D rally game for the browser, raced in golf carts, riding mowers, go-karts, f
 | Brake / reverse | S / ↓ | Left trigger | BRK |
 | Steer | A D / ← → | Left stick | Slide left thumb (or buttons/tilt) |
 | Handbrake | Space | A | HAND |
-| Camera (20 views) | C / V | Y / bumpers | CAM |
-| Reset to road (+5 s) | R | X | RESET |
+| Next view (27 views) | C / V | Select, Y or RB | CAM |
+| Recover to road (+5 s) | R | X | RESET |
+| Restart the stage | T | hold D-pad down |  |
+| Fire | F | B | FIRE |
 | Pause | Esc / P | Start | II |
-| Horn, lights, mower blades | H, L, B | B | HORN |
+| Horn, lights, mower blades | H, L, B | B (horn, when unarmed) | HORN |
 
 ## Build from source
 

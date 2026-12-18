@@ -38,7 +38,7 @@ The `bkbk` repository is extra storage (emulator cores, some game engines and mu
 ### Games
 
 - [OffCourseRally](turfburner/): World mower and cart rally: golf carts, riding mowers and other unlikely machines. 100 stages, five worlds and co-driver pace notes.
-- [TurfWarRally](world-rough-championship/): Rally golf carts, mowers, tuk-tuks and snowmobiles through 150 stages in 20 countries, with a co-driver reading the notes.
+- [TurfWarRally](world-rough-championship/): Rally 255 vehicles, from golf carts and 1900s cars to tanks and hoverboards, through 170 maps in 20 countries and off-road.
 - [StreetIllegalRally](turf-rally/): Race 291 vehicles, from golf carts and 1900s cars to tanks and hoverboards, on 125 maps.
 - [Ridgeline Roads](ridgeline-roads/): Drive, walk or fly across six states on real map data: West Virginia, Kentucky, Maryland, Ohio, Pennsylvania and Virginia.
 - [Sunday Driver](sunday-driver/): An open-world rideshare and racing sandbox with 115 vehicles and a real West Virginia map.
