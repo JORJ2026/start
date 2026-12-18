@@ -30,17 +30,15 @@ h1 small{display:block;font-size:.42em;font-weight:700;letter-spacing:0;margin-t
 #title{position:fixed;left:0;bottom:0;width:min(470px,100%);background:var(--paper);padding:30px 30px calc(var(--bot) + 14px) max(30px,var(--pad))}
 #title::before{content:"";position:absolute;left:0;right:0;top:-16px;height:16px;background:linear-gradient(90deg,#d9a514 0 10%,#df6a1c 0 20%,#c8322c 0 30%,#bb2f86 0 40%,#6a43b0 0 50%,#2f57c2 0 60%,#1487b8 0 70%,#128f84 0 80%,#3c8f3f 0 90%,#55575e 0)}
 h1{font-size:clamp(34px,7vw,50px);line-height:1.02;font-weight:800;letter-spacing:-.02em;text-wrap:balance}
-#title p{margin:12px 0 18px;max-width:40ch}#title .by{margin:16px 0 0;font-size:14px;color:#55524c}#enter{width:100%;min-height:54px;font-size:18px}#err{color:#a3211c;margin:10px 0 0!important}#err:empty{display:none}
+#title h1{margin-bottom:20px}#title p{margin:12px 0 18px;max-width:40ch}#enter{width:100%;min-height:54px;font-size:18px}#err{color:#a3211c;margin:10px 0 0!important}#err:empty{display:none}
 body:not([data-mode=title]) #title{display:none}@media(max-width:520px){#title{padding:24px 16px calc(var(--bot) + 8px)}}
 h1 small{display:block;font-size:.42em;font-weight:700;letter-spacing:0;margin-top:.15em}
 </style>
 <main id="title">
   <h1>FreePlay<small>ArcadeSim</small></h1>
-  <p><span id="n">359</span> consoles in rooms from their own decade, 100 arcade machines, 24 pinball tables, 256 movie theaters for your own films, laser tag in the basement, a haunted house under that, 100 midway games, 100 stop-the-light games, 120 computers you can use, a lounge with an app library, and go-kart tracks outside.</p>
-  <button id="enter" class="go" type="button" disabled>Opening the doors</button>
+  <button id="enter" class="go" type="button" disabled>Loading</button>
   <div class="tbtns"><button id="tset" type="button">Settings</button><button id="thelp" type="button">Controls</button></div>
   <p id="err" role="alert"></p>
-  <p class="by">Produced by Jack Orville Rose Jr</p>
 </main>
 
 <style>
