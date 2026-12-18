@@ -23,76 +23,70 @@
   document.querySelectorAll('.tune button').forEach(b => b.addEventListener('click', () => note(+b.dataset.midi)));
 })();
 
-const SHOT = n => `hub/shots/${n}.webp`;
-const items = [...document.querySelectorAll('.item')];
-const tagsOf = it => [...it.querySelectorAll('.tags span')].map(t => { const s = document.createElement('span'); s.textContent = t.textContent; return s; });
-const picture = n => { const i = new Image(800, 450); i.src = SHOT(n); i.alt = ''; return i; };
-
-// 2. Featured: built from the list items marked data-feature.
+// 2. The library: a list of everything, shelves of covers, and a page for each app.
 (() => {
-  const box = document.getElementById('featured'), list = items.filter(i => i.hasAttribute('data-feature')), slide = box.querySelector('.slide');
-  const big = slide.querySelector('.big'), thumbs = slide.querySelector('.thumbs'), dots = box.querySelector('.dots');
-  let at = 0;
-  const show = n => {
-    at = (n + list.length) % list.length;
-    const it = list[at], link = it.querySelector('h3 a'), shots = it.dataset.shots.split(' ');
-    slide.href = link.getAttribute('href');
-    slide.querySelector('strong').textContent = link.textContent;
-    slide.querySelector('.txt').textContent = it.querySelector('.desc').textContent;
-    slide.querySelector('.tags').replaceChildren(...tagsOf(it).slice(0, 2));
-    big.src = SHOT(shots[0]);
-    thumbs.replaceChildren(...shots.slice(0, 4).map((s, i) => {
-      const t = picture(s); if (!i) t.className = 'on';
-      t.addEventListener('pointerenter', () => { big.src = SHOT(s); thumbs.querySelectorAll('img').forEach(x => x.classList.toggle('on', x === t)); });
-      return t;
-    }));
-    [...dots.children].forEach((d, i) => d.toggleAttribute('aria-current', i === at));
+  const $ = (s, r = document) => r.querySelector(s), APPS = window.APPS, CATS = window.CATEGORIES, byId = Object.fromEntries(APPS.map(a => [a.id, a]));
+  const el = (tag, o = {}, ...kids) => { const e = document.createElement(tag); for (const k in o) if (k === 'class') e.className = o[k]; else if (k in e) e[k] = o[k]; else e.setAttribute(k, o[k]); e.append(...kids.filter(Boolean)); return e; };
+  const img = (n, lazy = true) => { const i = new Image(800, 450); i.alt = ''; if (lazy) i.loading = 'lazy'; i.src = `hub/shots/${n}.webp`; return i; };
+  const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } } };
+  const RK = 'hub-recent', CK = 'hub-closed';
+  const recent = () => (store.get(RK) || []).map(i => byId[i]).filter(Boolean).slice(0, 4);
+  const verb = a => ['games', 'pets', 'sims'].includes(a.cat) ? 'Play' : 'Open';
+  const view = $('#view'), side = $('#side'), q = $('#q'), cmp = $('#compare'), main = $('#main');
+  const closed = new Set(store.get(CK) || []);
+
+  for (const [id, name] of CATS) {
+    const list = APPS.filter(a => a.cat === id), ul = el('ul', {}, ...list.map(a => el('li', {}, el('a', { href: '#' + a.id, 'data-id': a.id }, img(a.shots[0]), a.title))));
+    const b = el('button', { type: 'button' }, name, el('span', {}, String(list.length))), s = el('section', { 'data-cat': id }, b, ul);
+    const set = () => { ul.hidden = closed.has(id); b.setAttribute('aria-expanded', !ul.hidden); }; set();
+    b.addEventListener('click', () => { closed.has(id) ? closed.delete(id) : closed.add(id); store.set(CK, [...closed]); set(); }); side.append(s);
+  }
+
+  const tile = (a, big) => el('a', { class: 'tile' + (big ? ' big' : ''), href: '#' + a.id }, img(a.shots[0], !big), el('span', {}, a.title));
+  const shelf = (id, name, list, big) => el('section', { class: 'shelf' + (big ? ' first' : ''), id: 'shelf-' + id }, el('h2', {}, name), el('div', { class: 'tiles' }, ...list.map(a => tile(a, big))));
+  const home = () => { const r = recent(); view.replaceChildren(...[r.length && shelf('recent', 'Recent', r, true), ...CATS.map(([id, n]) => shelf(id, n, APPS.filter(a => a.cat === id)))].filter(Boolean)); };
+  const links = a => (a.links || []).map(([t, h]) => el('a', { href: h }, t));
+
+  const page = a => {
+    const hero = el('div', { class: 'hero' }, img(a.shots[0], false)), big = hero.firstChild;
+    const act = el('div', { class: 'act' });
+    if (a.href) { const p = el('a', { class: 'play', href: a.href }, verb(a)); p.addEventListener('click', () => store.set(RK, [a.id, ...(store.get(RK) || []).filter(x => x !== a.id)].slice(0, 8))); act.append(p); }
+    for (const [label, k] of a.dl || []) { const mb = window.PACKAGES[k].reduce((s, p) => s + p.b, 0) / 1e6; act.append(el('button', { class: 'play dl', type: 'button', 'data-app': k }, `${label}, ${mb >= 1 ? Math.round(mb) + ' MB' : Math.round(mb * 1000) + ' KB'}`)); }
+    const info = a.href ? el('dl', {}, el('dt', {}, 'Controller'), el('dd', {}, a.pad ? 'Built in' : 'Works through menus, pointer or keys')) : null; if (info) act.append(info);
+    const shots = a.shots.length > 1 ? el('div', { class: 'shots' }, ...a.shots.map(s => { const b = el('button', { type: 'button', 'aria-label': 'Show this picture' }, img(s)); const on = () => { big.src = `hub/shots/${s}.webp`; }; b.addEventListener('click', on); b.addEventListener('focus', on); return b; })) : null;
+    const more = links(a).length ? el('p', { class: 'more' }, ...links(a)) : null;
+    const same = APPS.filter(x => x.cat === a.cat && x !== a), i = APPS.indexOf(a), near = same.filter(x => APPS.indexOf(x) > i).concat(same).slice(0, 4);
+    view.replaceChildren(el('article', {}, hero, el('div', { class: 'body' }, el('h2', { class: 'name' }, a.title), act, el('p', { class: 'desc' }, a.desc), el('p', { class: 'tags' }, ...a.tags.map(t => el('span', {}, t))), a.note && el('p', { class: 'note' }, a.note), more, shots)), shelf('near', 'More in ' + CATS.find(c => c[0] === a.cat)[1], near));
+    wireDownloads(view);
   };
-  list.forEach((it, i) => { const d = document.createElement('button'); d.type = 'button'; d.setAttribute('aria-label', 'Show ' + it.querySelector('h3').textContent); d.addEventListener('click', () => show(i)); dots.append(d); });
-  box.querySelector('.prev').addEventListener('click', () => show(at - 1));
-  box.querySelector('.next').addEventListener('click', () => show(at + 1));
-  show(0); box.hidden = false;
+
+  let first = true, from = null;
+  const show = () => {
+    const h = decodeURIComponent(location.hash.slice(1)), old = { apps: 'guitar', sims: 'sims' }, cat = old[h] || h, a = byId[h] || APPS.find(x => x.href && x.href.replace(/\/$/, '') === h); document.querySelectorAll('#side a').forEach(x => x.toggleAttribute('aria-current', !!a && x.dataset.id === a.id));
+    if (q.value) { q.value = ''; filter(); }
+    cmp.hidden = h !== 'compare';
+    if (h === 'compare') { view.replaceChildren(); main.scrollTop = 0; scrollTo(0, 0); return; }
+    if (a) { page(a); from = a.id; scrollTo(0, 0); main.scrollTop = 0; const c = $(`#side a[data-id="${a.id}"]`); if (c && c.offsetParent) { const s = $('aside'), r = c.getBoundingClientRect(), t = s.getBoundingClientRect(); if (r.top < t.top + 120 || r.bottom > t.bottom) side.scrollTop += r.top - t.top - t.height / 2; } if (!first) $('.play').focus({ preventScroll: true }); }
+    else { home(); const s = $('#shelf-' + cat); if (s) s.scrollIntoView(); else { scrollTo(0, 0); main.scrollTop = 0; if (from) { const t = $(`.tile[href="#${from}"]`); if (t) { t.scrollIntoView({ block: 'center' }); t.focus({ preventScroll: true }); } } } }
+    first = false;
+  };
+  const filter = () => {
+    const w = q.value.toLowerCase().split(/\s+/).filter(Boolean), hits = new Set(APPS.filter(a => { const t = [a.title, a.desc, ...a.tags, CATS.find(c => c[0] === a.cat)[1]].join(' ').toLowerCase(); return w.every(x => t.includes(x)); }).map(a => a.id));
+    side.querySelectorAll('section').forEach(s => { let n = 0; s.querySelectorAll('li').forEach(li => { li.hidden = !hits.has(li.firstChild.dataset.id); n += !li.hidden; }); s.hidden = !n; $('ul', s).hidden = !w.length && closed.has(s.dataset.cat); $('button span', s).textContent = n; });
+    if (w.length) { cmp.hidden = true; const L = APPS.filter(a => hits.has(a.id)); view.replaceChildren(L.length ? shelf('found', `${L.length} found`, L) : el('p', { class: 'none' }, 'Nothing matches that search. Try a word like racing, drums or kids.')); }
+  };
+  q.addEventListener('input', () => { filter(); if (!q.value) { cmp.hidden = true; show(); } });
+  addEventListener('hashchange', show); show();
+
+  // controller: shoulder buttons jump between shelves, B goes back, Y searches, Menu is full screen
+  const jump = d => { if (byId[location.hash.slice(1)]) { const a = byId[location.hash.slice(1)], i = (APPS.indexOf(a) + d + APPS.length) % APPS.length; location.hash = APPS[i].id; return; } const S = [...view.querySelectorAll('.shelf')], f = document.activeElement.closest && document.activeElement.closest('.shelf'), n = S[Math.max(0, Math.min(S.length - 1, (f ? S.indexOf(f) : -1) + d))]; if (n) { n.scrollIntoView(); $('.tile', n).focus({ preventScroll: true }); } };
+  window.PAD_START = '#view .play, #view .tile';
+  window.PAD_HOOKS = { 1: () => { if (location.hash && location.hash !== '#home') location.hash = 'home'; else if (q.value) { q.value = ''; show(); } }, 3: () => { q.focus(); q.select(); }, 4: () => jump(-1), 5: () => jump(1), 9: () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => { }); } };
+  const legend = () => { document.documentElement.classList.toggle('pad', [...navigator.getGamepads()].some(Boolean)); }; addEventListener('gamepadconnected', legend); addEventListener('gamepaddisconnected', legend); legend();
 })();
 
-// 3. The list: category tabs, search, and a preview of the item you point at.
-(() => {
-  const q = document.getElementById('q'), none = document.getElementById('none'), pane = document.querySelector('.pane'), cmp = document.querySelector('.compare');
-  const tabs = [...document.querySelectorAll('nav a')], secs = [...document.querySelectorAll('.list section')];
-  let cat = 'all';
-  const preview = it => {
-    items.forEach(i => i.classList.toggle('on', i === it));
-    if (!it) { pane.replaceChildren(); return; }
-    const t = document.createElement('strong'), g = document.createElement('div'), p = document.createElement('p');
-    t.textContent = it.querySelector('h3').textContent; g.className = 'tags'; g.append(...tagsOf(it)); p.textContent = it.querySelector('.desc').textContent;
-    pane.replaceChildren(t, g, p, ...it.dataset.shots.split(' ').slice(0, 3).map(picture));
-  };
-  const apply = () => {
-    const words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
-    let first = null;
-    secs.forEach(s => {
-      const inCat = words.length || cat === 'all' || s.dataset.cat === cat;      // a search looks through every category
-      let any = false;
-      s.querySelectorAll('.item').forEach(it => {
-        const text = (it.textContent + ' ' + s.querySelector('h2').textContent).toLowerCase(), ok = inCat && words.every(w => text.includes(w));
-        it.hidden = !ok; if (ok) { any = true; first = first || it; }
-      });
-      s.hidden = !any;
-    });
-    tabs.forEach(a => a.toggleAttribute('aria-current', a.hash === '#' + (words.length ? 'all' : cat)));
-    const cur = tabs.find(a => a.hasAttribute('aria-current')), nav = cur.parentElement; nav.scrollLeft = cur.offsetLeft - nav.offsetLeft - 40;
-    none.hidden = !!first; cmp.hidden = !!words.length || !(cat === 'all' || cat === 'videos');
-    preview(first);
-  };
-  const route = () => { const h = location.hash.slice(1); cat = secs.some(s => s.dataset.cat === h) ? h : 'all'; if (h) q.value = ''; apply(); };
-  tabs.forEach(a => a.addEventListener('click', () => { q.value = ''; if (a.hash === location.hash) apply(); }));
-  addEventListener('hashchange', route);
-  q.addEventListener('input', apply);
-  items.forEach(it => { it.addEventListener('pointerenter', () => preview(it)); it.addEventListener('focusin', () => preview(it)); });
-  route();
-})();
-
-// 4. Downloads: fetch the parts, check each one, join them and save the zip.
-(() => {
+// 3. Downloads: fetch the parts, check each one, join them and save the zip.
+function wireDownloads(root) {
   const BASE = 'https://raw.githubusercontent.com/jackrose2029/bk/windows-downloads/';
   const msg = document.getElementById('dlmsg');
   const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
@@ -110,8 +104,8 @@ const picture = n => { const i = new Image(800, 450); i.src = SHOT(n); i.alt = '
     }
   }
 
-  document.querySelectorAll('button[data-app]').forEach(b => {
-    const app = b.dataset.app, parts = window.PACKAGES[app], label = b.textContent, total = parts.reduce((s, p) => s + p.b, 0), name = b.closest('li').querySelector('h3').textContent + (/Android/.test(app) ? ' for Android' : /iPhone/.test(app) ? ' for iPhone' : '');
+  root.querySelectorAll('button[data-app]').forEach(b => {
+    const app = b.dataset.app, parts = window.PACKAGES[app], label = b.textContent, total = parts.reduce((s, p) => s + p.b, 0), name = b.closest('article').querySelector('.name').textContent + (/Android/.test(app) ? ' for Android' : /iPhone/.test(app) ? ' for iPhone' : '');
     let ctl = null;
     b.addEventListener('click', async () => {
       if (ctl) { ctl.abort(); return; }
@@ -130,4 +124,4 @@ const picture = n => { const i = new Image(800, 450); i.src = SHOT(n); i.alt = '
       ctl = null; b.classList.remove('busy'); b.textContent = label;
     });
   });
-})();
+}

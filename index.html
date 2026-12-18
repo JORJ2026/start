@@ -3,321 +3,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Jack’s Guitar Projects: apps for playing, learning, writing and filming music</title>
-<meta name="description" content="Fourteen free music apps that run in your browser, plus Windows and phone downloads, by Jack Orville Rose Jr. Fretboard and theory, practice drills, a tab editor, and studios that turn MIDI and Guitar Pro files into play-along videos.">
+<title>Jack’s Guitar Projects: music apps, games, simulators and tools</title>
+<meta name="description" content="A library of free browser apps by Jack Orville Rose Jr.: guitar and music apps, games, 3D simulators, creative studios and everyday tools. Works with mouse, keyboard, touch and game controllers.">
 <meta name="author" content="Jack Orville Rose Jr.">
 <meta name="theme-color" content="#111a24">
 <meta property="og:title" content="Jack’s Guitar Projects">
-<meta property="og:description" content="Fourteen free music apps that run in your browser, plus Windows and phone downloads.">
+<meta property="og:description" content="Guitar and music apps, games, 3D simulators and creative tools. Free, in your browser.">
 <meta property="og:type" content="website">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="hub/hub.css">
+<script src="hub/pad.js"></script>
 </head>
 <body>
 <header>
-  <div class="wrap">
-    <h1>Jack’s Guitar Projects</h1>
-    <p>Fourteen free music apps for your browser, plus downloads for Windows and phones.</p>
-    <div class="tune" role="group" aria-label="Open strings for tuning"><span>Tune up</span><button data-midi="40" aria-label="Play low E string">E</button><button data-midi="45" aria-label="Play A string">A</button><button data-midi="50" aria-label="Play D string">D</button><button data-midi="55" aria-label="Play G string">G</button><button data-midi="59" aria-label="Play B string">B</button><button data-midi="64" aria-label="Play high E string">E</button></div>
-  </div>
+  <h1><a href="#home">Jack’s Guitar Projects</a></h1>
+  <div class="tune" role="group" aria-label="Open strings for tuning"><span>Tune up</span><button data-midi="40" aria-label="Play low E string">E</button><button data-midi="45" aria-label="Play A string">A</button><button data-midi="50" aria-label="Play D string">D</button><button data-midi="55" aria-label="Play G string">G</button><button data-midi="59" aria-label="Play B string">B</button><button data-midi="64" aria-label="Play high E string">E</button></div>
 </header>
-
-<main class="wrap">
-  <section id="featured" aria-labelledby="fh" hidden>
-    <h2 id="fh">Featured</h2>
-    <div class="stage">
-      <button class="arrow prev" type="button" aria-label="Previous featured app"></button>
-      <a class="slide" href="#"><img class="big" width="800" height="450" alt=""><span class="side"><strong></strong><span class="thumbs"></span><span class="txt"></span><span class="foot"><span class="tags"></span><span class="btn">Open</span></span></span></a>
-      <button class="arrow next" type="button" aria-label="Next featured app"></button>
-    </div>
-    <div class="dots"></div>
-  </section>
-
-  <div class="bar">
-    <nav aria-label="Categories"><a href="#all" aria-current="true">All</a><a href="#apps">Learn and write</a><a href="#videos">Make videos</a><a href="#windows">Windows</a><a href="#phones">Android and iPhone</a></nav>
-    <input id="q" type="search" placeholder="Search" aria-label="Search apps and downloads" autocomplete="off">
-  </div>
-
-  <div class="store" id="all">
-    <div class="list">
-      <section data-cat="apps" aria-labelledby="apps">
-        <h2 id="apps">Learn, practice and write</h2>
-        <ul>
-        <li class="item" data-shots="fretlab-1 fretlab-2 fretlab-3 fretlab-4" data-feature>
-          <img src="hub/shots/fretlab-1.webp" width="800" height="450" loading="lazy" alt="">
-          <div class="info">
-            <h3><a href="fretlab/">ManicRules FretLab</a></h3>
-            <p class="tags"><span>Fretboard</span><span>Lessons</span><span>Games</span><span>Jam band</span></p>
-            <p class="desc">Version 3.1 of ManicRulesGuitar, the full fretboard app: scales, chords, lessons, games, a jam band and a 9,720-song library, for guitar, bass and more than fifty other instruments.</p>
-            <p class="more"><a href="fretlab/theta/">3D fretboard</a> <a href="fretlab/original/home.html">Original site</a> <a href="guitar/">Version 1.0</a> <a href="guitar/ManicRulesGuitar-Guide.pdf">Guide (PDF)</a></p>
-          </div>
-          <div class="get"><span class="price">Free</span><span class="btn">Open</span></div>
-        </li>
-        <li class="item" data-shots="fretly-1 fretly-2 fretly-3 fretly-4" data-feature>
-          <img src="hub/shots/fretly-1.webp" width="800" height="450" loading="lazy" alt="">
-          <div class="info">
-            <h3><a href="fretly/">Fretly</a></h3>
-            <p class="tags"><span>Beginner course</span><span>Lessons</span><span>Jam band</span><span>Ear training</span></p>
-            <p class="desc">An interactive guitar classroom, and a good place to start if you’re new. A 20-lesson course, chords, scales, theory, rhythm reading and a jam station, with goals and badges to keep you going.</p>
-          </div>
-          <div class="get"><span class="price">Free</span><span class="btn">Open</span></div>
-        </li>
-        <li class="item" data-shots="tabforge-1 tabforge-2 tabforge-3" data-feature>
-          <img src="hub/shots/tabforge-1.webp" width="800" height="450" loading="lazy" alt="">
-          <div class="info">
-            <h3><a href="tabforge/">TabForge X</a></h3>
-            <p class="tags"><span>Tab editor</span><span>Guitar Pro</span><span>Neural amps</span></p>
-            <p class="desc">Write, edit and play guitar tab. Opens Guitar Pro, MIDI and MusicXML files, and comes with 7,721 songs.</p>
-          </div>
-          <div class="get"><span class="price">Free</span><span class="btn">Open</span></div>
-        </li>
-        <li class="item" data-shots="music-toolkit-1 music-toolkit-2 music-toolkit-3 music-toolkit-4" data-feature>
-          <img src="hub/shots/music-toolkit-1.webp" width="800" height="450" loading="lazy" alt="">
-          <div class="info">
-            <h3><a href="music-toolkit/">Music Toolkit</a></h3>
-            <p class="tags"><span>Tuner</span><span>Drum machine</span><span>Ear training</span></p>
-            <p class="desc">157 small tools on one page: drum machine, looper, tuner, metronome, ear trainers, theory explorers and a practice log.</p>
-          </div>
-          <div class="get"><span class="price">Free</span><span class="btn">Open</span></div>
-        </li>
-        <li class="item" data-shots="fretboard-1 fretboard-2 fretboard-3">
-          <img src="hub/shots/fretboard-1.webp" width="800" height="450" loading="lazy" alt="">
-          <div class="info">
-            <h3><a href="fretboard/">Fretboard</a></h3>
-            <p class="tags"><span>Fretboard</span><span>Lessons</span><span>Drills</span></p>
-            <p class="desc">A quieter, dark fretboard explorer. Scales, chords and intervals on the neck, fifty guided lessons, drills, quizzes and an export studio.</p>
-          </div>
-          <div class="get"><span class="price">Free</span><span class="btn">Open</span></div>
-        </li>
-        <li class="item" data-shots="guitar-practice-1 guitar-practice-2 guitar-practice-3">
-          <img src="hub/shots/guitar-practice-1.webp" width="800" height="450" loading="lazy" alt="">
-          <div class="info">
-            <h3><a href="guitar-practice/">Guitar Practice Suite</a></h3>
-            <p class="tags"><span>Finger drills</span><span>Patterns</span><span>Quiz</span></p>
-            <p class="desc">Ten practice tools: finger drills, pattern generators, a song generator and a fretboard trainer with a quiz mode.</p>
-          </div>
-          <div class="get"><span class="price">Free</span><span class="btn">Open</span></div>
-        </li>
-        <li class="item" data-shots="string-shapes-1 string-shapes-2">
-          <img src="hub/shots/string-shapes-1.webp" width="800" height="450" loading="lazy" alt="">
-          <div class="info">
-            <h3><a href="string-shapes/">String Shapes</a></h3>
-            <p class="tags"><span>Finger drills</span><span>Quick practice</span></p>
-            <p class="desc">One finger pattern at a time, on every string. Tick off the ones you’ve practiced and keep notes.</p>
-          </div>
-          <div class="get"><span class="price">Free</span><span class="btn">Open</span></div>
-        </li>
-        <li class="item" data-shots="training-center-1 training-center-2">
-          <img src="hub/shots/training-center-1.webp" width="800" height="450" loading="lazy" alt="">
-          <div class="info">
-            <h3><a href="training-center/">Musician Training Center</a></h3>
-            <p class="tags"><span>Courses</span><span>Theory</span><span>Piano</span></p>
-            <p class="desc">Ten courses, from the basics of theory, piano and guitar up to composition and advanced harmony.</p>
-          </div>
-          <div class="get"><span class="price">Free</span><span class="btn">Open</span></div>
-        </li>
-        </ul>
-      </section>
-      <section data-cat="videos" aria-labelledby="videos">
-        <h2 id="videos">Make play-along videos</h2>
-        <p class="note">Six studios that turn MIDI and Guitar Pro files into videos. Each picture shows the same song, a jazz trio on the changes of Chopin’s Nocturne in E♭.</p>
-        <ul>
-        <li class="item" data-shots="play-along-2-1 play-along-2-2 play-along-2-3" data-feature>
-          <img src="hub/shots/play-along-2-1.webp" width="800" height="450" loading="lazy" alt="">
-          <div class="info">
-            <h3><a href="play-along-2/">Play-Along Studio 2</a></h3>
-            <p class="tags"><span>Song writing</span><span>Drum loops</span><span>MP4 export</span></p>
-            <p class="desc">Shows the chord now, the chord next, where both sit on the neck, and every part in the song. You can also write your own songs on a timeline, with 79 bands to choose from.</p>
-          </div>
-          <div class="get"><span class="price">Free</span><span class="btn">Open</span></div>
-        </li>
-        <li class="item" data-shots="chalktab-1 chalktab-2 chalktab-3" data-feature>
-          <img src="hub/shots/chalktab-1.webp" width="800" height="450" loading="lazy" alt="">
-          <div class="info">
-            <h3><a href="chalktab/">ChalkTab</a></h3>
-            <p class="tags"><span>Scrolling tab</span><span>Song builder</span><span>MP4 export</span></p>
-            <p class="desc">Scrolling guitar and bass tab on one board with fretboards, pianos and chord shapes. It has a song builder too, and 102 looks from chalk to clean type.</p>
-          </div>
-          <div class="get"><span class="price">Free</span><span class="btn">Open</span></div>
-        </li>
-        <li class="item" data-shots="chalk-band-1 chalk-band-2" data-feature>
-          <img src="hub/shots/chalk-band-1.webp" width="800" height="450" loading="lazy" alt="">
-          <div class="info">
-            <h3><a href="chalk-band/">Chalk Band</a></h3>
-            <p class="tags"><span>Full band</span><span>Real instruments</span><span>MP4 export</span></p>
-            <p class="desc">Draws every track as its real instrument: the bass with its strings, the piano with its keys, even trumpet valves and sax fingerings.</p>
-          </div>
-          <div class="get"><span class="price">Free</span><span class="btn">Open</span></div>
-        </li>
-        <li class="item" data-shots="backing-tracks-1 backing-tracks-2">
-          <img src="hub/shots/backing-tracks-1.webp" width="800" height="450" loading="lazy" alt="">
-          <div class="info">
-            <h3><a href="backing-tracks/">Backing Track Video Studio</a></h3>
-            <p class="tags"><span>Soloing</span><span>Scales</span><span>MP4 export</span></p>
-            <p class="desc">A theory board for soloing: the chord, its shape, the scale that fits it, and what comes next.</p>
-          </div>
-          <div class="get"><span class="price">Free</span><span class="btn">Open</span></div>
-        </li>
-        <li class="item" data-shots="chord-charts-1 chord-charts-2">
-          <img src="hub/shots/chord-charts-1.webp" width="800" height="450" loading="lazy" alt="">
-          <div class="info">
-            <h3><a href="chord-charts/">Chord Chart Studio</a></h3>
-            <p class="tags"><span>Chord charts</span><span>Progressions</span><span>MP4 export</span></p>
-            <p class="desc">A bar-by-bar chart in the style of a 1920s newsreel, with guitar voicings you can swap.</p>
-          </div>
-          <div class="get"><span class="price">Free</span><span class="btn">Open</span></div>
-        </li>
-        <li class="item" data-shots="play-along-1 play-along-2">
-          <img src="hub/shots/play-along-1.webp" width="800" height="450" loading="lazy" alt="">
-          <div class="info">
-            <h3><a href="play-along/">Play-Along Studio</a></h3>
-            <p class="tags"><span>Melody</span><span>Your recordings</span><span>MP4 export</span></p>
-            <p class="desc">Puts the melody on one big fretboard and shows the next notes before you need them. It can line the chart up with your own recording.</p>
-          </div>
-          <div class="get"><span class="price">Free</span><span class="btn">Open</span></div>
-        </li>
-        </ul>
-      </section>
-      <section data-cat="windows" aria-labelledby="windows">
-        <h2 id="windows">Windows programs</h2>
-        <p class="note">Each download is a zip. Extract the whole zip first, then follow its README. The programs aren’t code-signed, so Windows may say it protected your PC. If you want to go ahead, choose More info, then Run anyway.</p>
-        <ul>
-        <li class="item" data-shots="tabforge-1 tabforge-2">
-          <img src="hub/shots/tabforge-1.webp" width="800" height="450" loading="lazy" alt="">
-          <div class="info">
-            <h3>TabForge X</h3>
-            <p class="tags"><span>Tab editor</span><span>Windows 10 and 11</span></p>
-            <p class="desc">The desktop tab editor, with EasyMix Studio’s source files included.</p>
-          </div>
-          <div class="get"><span class="price">Free</span><button class="btn" type="button" data-app="TabForge-X-Windows">Download, 187 MB</button></div>
-        </li>
-        <li class="item" data-shots="easymix-1">
-          <img src="hub/shots/easymix-1.webp" width="800" height="450" loading="lazy" alt="">
-          <div class="info">
-            <h3>EasyMix Studio 2.11</h3>
-            <p class="tags"><span>Audio editor</span><span>Visualizers</span><span>MIDI</span></p>
-            <p class="desc">Audio editor and player with one-click fixes, 186 effects, MIDI tools and visualizers. Nothing to install.</p>
-          </div>
-          <div class="get"><span class="price">Free</span><button class="btn" type="button" data-app="EasyMix-Studio-2.11-Windows">Download, 273 MB</button></div>
-        </li>
-        <li class="item" data-shots="grooveforge-1">
-          <img src="hub/shots/grooveforge-1.webp" width="800" height="450" loading="lazy" alt="">
-          <div class="info">
-            <h3>GrooveForge Guitar Studio 1.4</h3>
-            <p class="tags"><span>Recording</span><span>Backing band</span><span>Pedals</span></p>
-            <p class="desc">Record your guitar, then add drums, bass, piano, pedals and mastering. Has a practice tab with a tuner and speed trainer.</p>
-          </div>
-          <div class="get"><span class="price">Free</span><button class="btn" type="button" data-app="GrooveForge-Guitar-Studio-1.4-Windows">Download, 118 MB</button></div>
-        </li>
-        <li class="item" data-shots="strumdrum-1">
-          <img src="hub/shots/strumdrum-1.webp" width="800" height="450" loading="lazy" alt="">
-          <div class="info">
-            <h3>StrumDrum Studio 1.4</h3>
-            <p class="tags"><span>Recording</span><span>Drums</span><span>Song starters</span></p>
-            <p class="desc">Drums, bass and keys that follow your chords, with 10,600 one-click song starters. Installer and portable version.</p>
-          </div>
-          <div class="get"><span class="price">Free</span><button class="btn" type="button" data-app="StrumDrum-Studio-1.4.0-Windows">Download, 167 MB</button></div>
-        </li>
-        <li class="item" data-shots="riffbacker-1">
-          <img src="hub/shots/riffbacker-1.webp" width="800" height="450" loading="lazy" alt="">
-          <div class="info">
-            <h3>RiffBacker Studio 1.3</h3>
-            <p class="tags"><span>Recording</span><span>Drums</span><span>Mastering</span></p>
-            <p class="desc">Finds the tempo in your playing and lines up 45,000 drum loops with it.</p>
-          </div>
-          <div class="get"><span class="price">Free</span><button class="btn" type="button" data-app="RiffBacker-Studio-1.3.0-Windows">Download, 146 MB</button></div>
-        </li>
-        <li class="item" data-shots="fretlab-1 fretlab-2 fretlab-3 fretlab-4">
-          <img src="hub/shots/fretlab-1.webp" width="800" height="450" loading="lazy" alt="">
-          <div class="info">
-            <h3>ManicRules FretLab 3.1</h3>
-            <p class="tags"><span>Fretboard</span><span>Works offline</span></p>
-            <p class="desc">The full fretboard app in its own window, with no internet needed.</p>
-          </div>
-          <div class="get"><span class="price">Free</span><button class="btn" type="button" data-app="ManicRules-FretLab-3.1-Windows">Download, 33 MB</button></div>
-        </li>
-        <li class="item" data-shots="fretlab-3 fretlab-4">
-          <img src="hub/shots/fretlab-3.webp" width="800" height="450" loading="lazy" alt="">
-          <div class="info">
-            <h3>ManicRulesGuitar 1.0</h3>
-            <p class="tags"><span>Fretboard</span><span>Works offline</span></p>
-            <p class="desc">The earlier release of the fretboard app, for use without the internet.</p>
-          </div>
-          <div class="get"><span class="price">Free</span><a class="btn" href="guitar/downloads/ManicRulesGuitar-1.0-Windows.zip" download>Download, 31 MB</a></div>
-        </li>
-        <li class="item" data-shots="fretboard-1 fretboard-2 fretboard-3">
-          <img src="hub/shots/fretboard-1.webp" width="800" height="450" loading="lazy" alt="">
-          <div class="info">
-            <h3>Fretboard</h3>
-            <p class="tags"><span>Fretboard</span><span>Works offline</span></p>
-            <p class="desc">The Fretboard explorer in its own window. Comes with an illustrated install guide.</p>
-          </div>
-          <div class="get"><span class="price">Free</span><button class="btn" type="button" data-app="Fretboard-Windows">Download, 9 MB</button></div>
-        </li>
-        <li class="item" data-shots="string-shapes-1 string-shapes-2">
-          <img src="hub/shots/string-shapes-1.webp" width="800" height="450" loading="lazy" alt="">
-          <div class="info">
-            <h3>String Shapes</h3>
-            <p class="tags"><span>Finger drills</span><span>Works offline</span></p>
-            <p class="desc">The finger-pattern trainer in its own window. Comes with an illustrated install guide.</p>
-          </div>
-          <div class="get"><span class="price">Free</span><button class="btn" type="button" data-app="String-Shapes-Windows">Download, 5 MB</button></div>
-        </li>
-        </ul>
-      </section>
-      <section data-cat="phones" aria-labelledby="phones">
-        <h2 id="phones">Android and iPhone projects</h2>
-        <p class="note">These are projects to build, not finished apps. Android needs Android Studio, and iPhone needs a Mac with Xcode. Each README also explains how to build on GitHub instead. To use an app on your phone today, open it from this page and choose Add to Home Screen in the browser’s menu.</p>
-        <ul>
-        <li class="item" data-shots="fretlab-2 fretlab-1">
-          <img src="hub/shots/fretlab-2.webp" width="800" height="450" loading="lazy" alt="">
-          <div class="info">
-            <h3>ManicRules FretLab 3.1</h3>
-            <p class="tags"><span>Android</span><span>iPhone</span></p>
-            <p class="desc">The full fretboard app as a phone project.</p>
-          </div>
-          <div class="get"><button class="btn" type="button" data-app="ManicRules-FretLab-3.1-Android-Project">Android, 15 MB</button><button class="btn" type="button" data-app="ManicRules-FretLab-3.1-iPhone-Project">iPhone, 15 MB</button></div>
-        </li>
-        <li class="item" data-shots="fretlab-4 fretlab-3">
-          <img src="hub/shots/fretlab-4.webp" width="800" height="450" loading="lazy" alt="">
-          <div class="info">
-            <h3>ManicRulesGuitar 1.0</h3>
-            <p class="tags"><span>Android</span><span>iPhone</span></p>
-            <p class="desc">The earlier release as a phone project.</p>
-          </div>
-          <div class="get"><a class="btn" href="guitar/downloads/ManicRulesGuitar-1.0-Android.zip" download>Android, 34 MB</a><button class="btn" type="button" data-app="ManicRulesGuitar-1.0-iPhone-Project">iPhone, 96 MB</button></div>
-        </li>
-        <li class="item" data-shots="fretboard-2 fretboard-1">
-          <img src="hub/shots/fretboard-2.webp" width="800" height="450" loading="lazy" alt="">
-          <div class="info">
-            <h3>Fretboard</h3>
-            <p class="tags"><span>Android</span><span>iPhone</span></p>
-            <p class="desc">The Fretboard explorer as a phone project.</p>
-          </div>
-          <div class="get"><button class="btn" type="button" data-app="Fretboard-Android-Project">Android, 3 MB</button><button class="btn" type="button" data-app="Fretboard-iPhone-Project">iPhone, 3 MB</button></div>
-        </li>
-        <li class="item" data-shots="string-shapes-1 string-shapes-2">
-          <img src="hub/shots/string-shapes-1.webp" width="800" height="450" loading="lazy" alt="">
-          <div class="info">
-            <h3>String Shapes</h3>
-            <p class="tags"><span>Android</span><span>iPhone</span></p>
-            <p class="desc">The finger-pattern trainer as a phone project.</p>
-          </div>
-          <div class="get"><button class="btn" type="button" data-app="String-Shapes-Android-Project">Android, 136 KB</button><button class="btn" type="button" data-app="String-Shapes-iPhone-Project">iPhone, 235 KB</button></div>
-        </li>
-        </ul>
-      </section>
-      <p id="none" hidden>Nothing matches that search. Try a word like tab, drums or scales.</p>
-    </div>
-    <aside class="pane" aria-hidden="true"></aside>
-  </div>
-  <p id="dlmsg" role="status"></p>
-  <noscript><p class="note">Most downloads need JavaScript. You can also <a href="https://github.com/jackrose2029/bk/tree/windows-downloads">get the files from GitHub</a>.</p></noscript>
-
-  <section class="compare" aria-labelledby="cmp">
-    <h2 id="cmp">Which video studio?</h2>
-    <div class="scroll" tabindex="0" role="region" aria-labelledby="cmp">
-    <table>
+<div class="lib">
+  <aside>
+    <a class="home" href="#home">Home</a>
+    <input id="q" type="search" placeholder="Search by name or kind" aria-label="Search the library" autocomplete="off">
+    <nav id="side" aria-label="Library"></nav>
+  </aside>
+  <main id="main" tabindex="-1">
+    <div id="view"></div>
+    <section id="compare" hidden aria-labelledby="cmp">
+      <h2 id="cmp">Which video studio?</h2>
+      <div class="scroll" tabindex="0" role="region" aria-labelledby="cmp">
+      <table>
       <thead><tr><td></td><th scope="col">Play-Along 2</th><th scope="col">ChalkTab</th><th scope="col">Chalk Band</th><th scope="col">Backing Track</th><th scope="col">Chord Chart</th><th scope="col">Play-Along</th></tr></thead>
       <tbody>
         <tr><th scope="row">Choose it for</th><td>Writing your own songs</td><td>Reading tab as it plays</td><td>Showing the whole band</td><td>Learning what to solo with</td><td>Following the changes</td><td>Learning a melody or tab</td></tr>
@@ -328,17 +41,19 @@
         <tr><th scope="row">Opens Guitar Pro 6 (.gpx)</th><td>Yes</td><td>Yes</td><td>No</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
       </tbody>
     </table>
-    </div>
-    <p class="note">All six take an MP3 or WAV as the soundtrack and export MP4. Exporting works best in Chrome or Edge on a computer.</p>
-  </section>
-</main>
-
-<footer>
-  <div class="wrap">
-    <p>The files you open stay on your device. Settings are saved in this browser, separately for each app, except that FretLab, ManicRulesGuitar 1.0 and TabForge’s ScaleApp share theirs.</p>
-    <p>Produced by Jack Orville Rose Jr. <a href="https://github.com/jackrose2029/bk">Source on GitHub</a></p>
-  </div>
-</footer>
+      </div>
+      <p>All six open MIDI and Guitar Pro files, take an MP3 or WAV as the soundtrack, and export MP4. Exporting works best in Chrome or Edge on a computer.</p>
+    </section>
+    <noscript><p>The library needs JavaScript. You can also browse the <a href="https://github.com/jackrose2029/bk">files on GitHub</a>.</p></noscript>
+    <footer>
+      <p>The files you open stay on your device. Settings and saved games are kept in this browser.</p>
+      <p>Produced by Jack Orville Rose Jr. <a href="https://github.com/jackrose2029/bk">Source on GitHub</a></p>
+    </footer>
+  </main>
+</div>
+<div id="legend" aria-hidden="true"><span><b>A</b> Select</span><span><b>B</b> Back</span><span><b>Y</b> Search</span><span><b>LB</b><b>RB</b> Category</span><span><b>Menu</b> Full screen</span></div>
+<p id="dlmsg" role="status"></p>
+<script src="hub/apps.js"></script>
 <script src="hub/packages.js"></script>
 <script src="hub/hub.js"></script>
 </body>

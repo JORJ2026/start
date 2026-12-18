@@ -18,7 +18,7 @@ if (typeof App !== 'undefined') {
                     ];
                     keysToRemove.forEach(k => localStorage.removeItem(k));
                     Object.keys(localStorage).forEach(k => {
-                        if (k && !/^(tabforge|mtk_|pas\.|ccs-|btvs\.|chalkband:|string-shapes|gps:|fbapp:|fretly\.)/.test(k) && (k.startsWith('default') || k.endsWith('Theme') || k.includes('manic_rules') || k.includes('favorite') || k.includes('lessons') || k === 'sidebarVisible' || k === 'collapsedSections')) {
+                        if (k && !/^(tabforge|mtk_|pas\.|ccs-|btvs\.|chalkband:|string-shapes|gps:|fbapp:|fretly\.|airwave:|play:)/.test(k) && (k.startsWith('default') || k.endsWith('Theme') || k.includes('manic_rules') || k.includes('favorite') || k.includes('lessons') || k === 'sidebarVisible' || k === 'collapsedSections')) {
                             try { localStorage.removeItem(k); } catch (e) { }
                         }
                     });
