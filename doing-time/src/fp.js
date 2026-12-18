@@ -15,7 +15,7 @@ const FPV = {
   id() { return Save.s.dtView || 'top'; },
   idx() { const i = FPV_VIEWS.findIndex(v => v[0] === this.id()); return i < 0 ? 0 : i; },
   want() { return this.id() !== 'top'; },
-  usable(sc) { sc = sc || Game.scene; return !!(sc && sc.st && sc.st.year && R3.on() && !DTF.on && !sc.sleeping && !(sc.curVisit && sc.curVisit() && sc.curVisit().state === 'live' && sc.curVisit().seated)); },
+  usable(sc) { sc = sc || Game.scene; return !!(sc && sc.st && sc.st.me && sc instanceof PodScene && R3.on() && !DTF.on && !sc.sleeping && !(sc.curVisit && sc.curVisit() && sc.curVisit().state === 'live' && sc.curVisit().seated)); },
   on() { return this.want() && this.usable(); },
   /* where the camera stands for each view. Walking goes the way the camera looks (my). */
   place(id, me, t) {
@@ -55,7 +55,7 @@ const FPV = {
   cycle(dir) {
     const n = FPV_VIEWS.length, i = (this.idx() + (dir || 1) + n) % n; Save.s.dtView = FPV_VIEWS[i][0]; this.active = false; Save.write();
     if (!this.want() && document.pointerLockElement) document.exitPointerLock();
-    Game.note('View ' + (i + 1) + ' of ' + n + ': ' + FPV_VIEWS[i][1] + '.  V for the next, Shift+V for the last.', 3.5);
+    Game.note('View ' + (i + 1) + '/' + n + ': ' + FPV_VIEWS[i][1], 3.5);
   },
   /* names and speech over the people you are looking at */
   overlay(ctx, sc) {
@@ -82,10 +82,10 @@ const FPV = {
   let tx = null; addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && e.clientX > innerWidth / 2) tx = [e.pointerId, e.clientX, e.clientY]; });
   addEventListener('pointermove', e => { if (tx && e.pointerId === tx[0] && FPV.on() && !Game.ov.length) { FPV.yaw += (e.clientX - tx[1]) * 0.006; FPV.pitch = clamp(FPV.pitch - (e.clientY - tx[2]) * 0.004, -0.7, 0.7); tx[1] = e.clientX; tx[2] = e.clientY; } });
   addEventListener('pointerup', e => { if (tx && e.pointerId === tx[0]) tx = null; });
-  addEventListener('keydown', e => { if (e.repeat || e.ctrlKey || e.metaKey) return; const sc = Game.scene; if (!sc || !sc.st || !sc.st.year || Game.ov.length) return; if (e.code === 'KeyV') FPV.cycle(e.shiftKey ? -1 : 1); });
+  addEventListener('keydown', e => { if (e.repeat || e.ctrlKey || e.metaKey) return; const sc = Game.scene; if (!sc || !(sc instanceof PodScene) || !sc.st || !sc.st.me || Game.ov.length) return; if (e.code === 'KeyV') FPV.cycle(e.shiftKey ? -1 : 1); });
   const P = PodScene.prototype, up = P.update;
   P.update = function (dt) {
-    if (Game.scene === this && this.st && this.st.year) {
+    if (Game.scene === this && this.st && this.st.me) {
       const on = FPV.on();
       if (!on) { FPV.active = false; if (document.pointerLockElement) document.exitPointerLock(); }
       else {
