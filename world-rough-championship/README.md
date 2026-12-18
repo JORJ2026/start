@@ -162,3 +162,8 @@ The game files are in `src/`. The numbered files are joined in order:
    50. Vehicle logbook and mastery: distance, stages, wins, top speed and airtime per vehicle, a mastery level every 15 km (up to +15% credits), a spec sheet with 0–60 km/h time and power-to-weight, and a car wash
 
    Also fixed: crowd tape, signs and guardrails that could stand on the road on hairpins (this blocked a stage in Japan), and the menu demo crashing on the new 5-stage countries.
+
+## Menu pictures
+
+* **Vehicles** are drawn live from the game's own 3D models, in the player's paint and accessories, so there are no picture files to update.
+* **Stages** use `stages/<stage id>.webp` (480 x 270, photographed in the game) and the route outlines in `stage-maps.js`. Night stages are photographed with extra light. If a stage's road or scenery changes, its picture and outline need to be made again.

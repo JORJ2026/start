@@ -5358,6 +5358,7 @@ class UI {
     this.root.className = 'screen show ' + (cls || '');
     this.root.innerHTML = html;
     this.root.scrollTop = 0;
+    showVehiclePics(this.g, this.root);
   }
   // ---- main menu
   showMenu() {
@@ -5389,8 +5390,8 @@ class UI {
     const rec = this.g.save.records;
     const cards = WORLDS.map((w, wi) => {
       const done = w.courses.filter((c) => rec[c.id]).length;
-      return `<button class="card world" data-act="world" data-wi="${wi}" style="--a:${w.colors.ground};--b:${w.colors.verge}">
-        <span class="w-flag">${w.flag}</span><b>${escHtml(w.name)}</b><small>${escHtml(w.country)} · ${SURF_ICON[w.surface]}</small><i class="w-done">${done}/${w.courses.length}</i></button>`;
+      return `<button class="card world pic" data-act="world" data-wi="${wi}" style="--a:${w.colors.ground};--b:${w.colors.verge}">
+        ${stageImg(worldPic(w))}<span class="w-flag">${w.flag}</span><b>${escHtml(w.name)}</b><small>${escHtml(w.country)} · ${SURF_ICON[w.surface]}</small><i class="w-done">${done}/${w.courses.length}</i></button>`;
     }).join('');
     this.screen(`<header class="s-head"><button class="btn back" data-act="back">‹ Back</button><h2>${this.sel.mode === 'tt' ? 'Time Trial' : 'Quick Race'} · choose a country</h2></header><div class="grid worlds">${cards}</div>`);
   }
@@ -5399,13 +5400,11 @@ class UI {
     const W = WORLDS[this.sel.wi], rec = this.g.save.records;
     const rows = W.courses.map((c, ci) => {
       const r = rec[c.id];
-      return `<button class="row course" data-act="course" data-ci="${ci}">
-        <span class="c-n">${ci + 1}</span><b>${escHtml(c.name)}</b>
-        <span class="c-tags"><i>${c.km.toFixed(1)} km</i><i>${CHAR_LABEL[c.char]}</i><i>${TOD[c.tod].label}</i><i>${WEATHER[c.weather].label}</i></span>
-        <span class="c-rec">${r ? fmtTime(r.t) + (r.medal ? ' · ' + r.medal : '') : '—'}</span></button>`;
+      return `<button class="card stage" data-act="course" data-ci="${ci}">${stageCard(c, ci + 1)}
+        <span class="c-rec">${r ? 'Best ' + fmtTime(r.t) + (r.medal ? ' · ' + r.medal : '') : 'Not driven yet'}</span></button>`;
     }).join('');
     this.screen(`<header class="s-head"><button class="btn back" data-act="pick" data-mode="${this.sel.mode}">‹ Countries</button><h2>${W.flag} ${escHtml(W.name)}</h2></header>
-      <p class="blurb">${escHtml(W.blurb)}</p><div class="list">${rows}</div>`);
+      <p class="blurb">${escHtml(W.blurb)}</p><div class="grid stages">${rows}</div>`);
   }
   act_course(d) { this.sel.ci = +d.ci; this.showVehicles(); }
   showVehicles() {
@@ -5419,6 +5418,7 @@ class UI {
       const bar = (k, n) => `<div class="stat"><span>${n}</span><i><b style="width:${Math.round(R[k] * 100)}%"></b></i></div>`;
       return `<button class="card veh ${cur === v.id ? 'on' : ''} ${ready ? '' : 'locked'}" data-act="${ready ? 'veh' : 'soon'}" data-id="${v.id}" data-what="The ${escHtml(cls.name)} class">
         <div class="v-swatch" style="background:linear-gradient(135deg,${v.paint[0]} 0 60%,${v.paint[1]} 60%)"></div>
+        ${vehPic(v)}
         <b>${escHtml(v.name)}</b><small>${escHtml(v.desc)}</small>
         ${bar('speed', 'Top speed')}${bar('accel', 'Accel')}${bar('handling', 'Handling')}${bar('tough', 'Toughness')}${bar('rough', 'Rough roads')}
         <span class="v-spec">${v.top} km/h · ${v.kw} kW · ${v.mass} kg · ${v.drive}</span></button>`;
@@ -5428,7 +5428,7 @@ class UI {
       <div class="tabs">${tabs}</div>
       <p class="blurb">${escHtml(cls.desc)}${ready ? '' : ' <b>Arrives in the final update.</b>'}</p>
       <div class="grid vehs">${list}</div>
-      <footer class="s-foot"><div><b>${W.flag} ${escHtml(C.name)}</b> · ${C.km.toFixed(1)} km · ${TOD[C.tod].label} · ${WEATHER[C.weather].label}</div>
+      <footer class="s-foot"><div class="f-stage">${stagePic(C)}<span><b>${W.flag} ${escHtml(C.name)}</b> · ${C.km.toFixed(1)} km · ${TOD[C.tod].label} · ${WEATHER[C.weather].label}</span></div>
       <button class="btn big go" data-act="start">Start stage ›</button></footer>`);
   }
   act_cls(d) { this.sel.cls = d.cls; this.showVehicles(); }
@@ -5582,7 +5582,7 @@ UI.prototype.showMenu = function () {
         <button class="btn" data-act="settings">Settings</button>
         <button class="btn" data-act="help">How to play</button>
       </nav>
-      <div class="m-foot">Release 1.2 · 22 vehicles · 20 countries · 150 stages</div>
+      <div class="m-foot">Release 1.3 · 22 vehicles · 20 countries · 150 stages</div>
     </div>`;
   this.menu.classList.add('show');
 };
@@ -5677,6 +5677,7 @@ UI.prototype.showChampNew = function () {
     ${prev && prev.done ? `<p class="blurb">Last season: <b>${prev.champion ? 'Champion!' : 'finished P' + (prev.final.indexOf(this.g.save.crew) + 1)}</b>.</p>` : ''}
     <div class="settings">
       <label>Series</label>${seg('cls', CLASSES.map((c) => [c.id, CLASS_CHAMP_NAME[c.id]]).concat([['open', 'Open (any vehicle)']]))}
+      <label></label><div class="v-strip">${(o.cls === 'open' ? CLASSES.map((c) => vehiclesOfClass(c.id)[0]) : vehiclesOfClass(o.cls)).map((v) => `<figure>${vehPic(v)}<figcaption>${escHtml(v.name)}</figcaption></figure>`).join('')}</div>
       <label>Rival pace</label>${seg('diff', DIFFICULTY.map((d, i) => [i, d.name]))}
       <label>Rally length</label>${seg('len', SEASON_LEN.map((x) => [x.id, x.name + ' · ' + x.desc]))}
       <label>Season</label>${seg('rallies', [[5, '5 rallies'], [10, 'Classic 10'], ['new', 'New World 10'], [20, 'All 20 rallies']])}
@@ -5704,7 +5705,7 @@ UI.prototype.showChampHub = function () {
   const cal = ch.worlds.map((wi, k) => {
     const W = WORLDS[wi], h = ch.history[k];
     const st = k < ch.ri ? `<span class="cal-res">P${h.pos} · +${h.pts}</span>` : k === ch.ri && !ch.done ? `<span class="cal-next">${ch.si > 0 ? 'In progress · stage ' + (ch.si + 1) : 'Next'}</span>` : '<span class="dim">—</span>';
-    return `<div class="cal ${k === ch.ri && !ch.done ? 'now' : ''} ${k < ch.ri ? 'done' : ''}"><span class="cal-n">${k + 1}</span><span class="cal-f">${W.flag}</span><b>${escHtml(W.name)}</b><small>${escHtml(W.country)}</small>${st}</div>`;
+    return `<div class="cal ${k === ch.ri && !ch.done ? 'now' : ''} ${k < ch.ri ? 'done' : ''}"><span class="cal-n">${k + 1}</span>${stageImg(worldPic(W))}<span class="cal-f">${W.flag}</span><b>${escHtml(W.name)}</b><small>${escHtml(W.country)}</small>${st}</div>`;
   }).join('');
   const next = ch.done ? '' : `<button class="btn big go" data-act="rallyintro">${ch.si > 0 ? 'Continue rally ›' : 'Go to rally ' + (ch.ri + 1) + ' ›'}</button>`;
   this.screen(`<header class="s-head"><button class="btn back" data-act="back">‹ Menu</button><h2>${escHtml(CLASS_CHAMP_NAME[ch.cls])}</h2></header>
@@ -5721,13 +5722,13 @@ UI.prototype.act_rallyintro = function () { this.showRallyIntro(); };
 UI.prototype.showRallyIntro = function () {
   const g = this.g, ch = g.save.champ, wi = ch.worlds[ch.ri], W = WORLDS[wi], picks = g.champStages();
   g.champBeginRally();
-  const stages = picks.map((ci, k) => { const C = W.courses[ci]; return `<div class="row ${k < ch.si ? 'hit' : ''}"><span class="c-n">${k + 1}</span><b>${escHtml(C.name)}${k === picks.length - 1 ? ' <i class="ps">POWER STAGE</i>' : ''}</b><span class="c-tags"><i>${C.km.toFixed(1)} km</i><i>${TOD[C.tod].label}</i><i>${WEATHER[C.weather].label}</i></span><span>${k < ch.si ? '✓' : ''}</span></div>`; }).join('');
-  const vehs = (ch.cls === 'open' ? g.availVehicles() : vehiclesOfClass(ch.cls)).map((v) => `<button class="tab ${ch.vehicle === v.id ? 'on' : ''}" data-act="champveh" data-id="${v.id}" ${ch.si > 0 ? 'disabled' : ''}>${escHtml(v.name)}</button>`).join('');
+  const stages = picks.map((ci, k) => { const C = W.courses[ci]; return `<div class="card stage ${k < ch.si ? 'done' : k === ch.si ? 'now' : ''}">${stageCard(C, k + 1, k === picks.length - 1 ? ' <i class="ps">POWER STAGE</i>' : '')}<span class="c-rec">${k < ch.si ? '✓ Done' : k === ch.si ? 'Next' : ''}</span></div>`; }).join('');
+  const vehs = (ch.cls === 'open' ? g.availVehicles() : vehiclesOfClass(ch.cls)).map((v) => `<button class="tab ${ch.vehicle === v.id ? 'on' : ''}" data-act="champveh" data-id="${v.id}" ${ch.si > 0 ? 'disabled' : ''}>${vehPic(v)}${escHtml(v.name)}</button>`).join('');
   const tyres = Object.keys(TIRES).map((k) => `<button class="${ch.tires === k ? 'on' : ''}" data-act="champtyre" data-k="${k}" ${ch.si > 0 ? 'disabled' : ''}>${TIRES[k].name}</button>`).join('');
   this.screen(`<header class="s-head"><button class="btn back" data-act="champhub">‹ Hub</button><h2>${W.flag} ${escHtml(W.name)}</h2></header>
     <p class="blurb">${escHtml(W.blurb)}</p>
-    <div class="list">${stages}</div>
-    <h3 class="sub">Vehicle${ch.si > 0 ? ' (locked during the rally)' : ''}</h3><div class="tabs">${vehs}</div>
+    <div class="grid stages">${stages}</div>
+    <h3 class="sub">Vehicle${ch.si > 0 ? ' (locked during the rally)' : ''}</h3><div class="tabs vtabs">${vehs}</div>
     <h3 class="sub">Tyres</h3><div class="seg">${tyres}</div>
     <p class="dim">Main surface: ${SURF_ICON[W.surface]}${W.mix.length ? ' with ' + W.mix.map((m) => SURF_ICON[m.s].toLowerCase()).join(' and ') : ''}. Pick tyres to suit.</p>
     <footer class="s-foot"><div><b>Stage ${ch.si + 1} of ${picks.length}</b> · ${escHtml(W.courses[picks[ch.si]].name)}</div><button class="btn big go" data-act="champgo">Start stage ›</button></footer>`);
@@ -5814,6 +5815,98 @@ UI.prototype.act_retire = function () {
   this.g.finishStage(s);
 };
 UI.prototype.act_champquitstage = function () { this.g.toMenu(); };
+
+// ---- 43_pics.js
+// ============================================================================
+//  Menu pictures: stage photos + route maps, and the real vehicle models on
+//  small turntables (drawn in the player's own paint)
+// ============================================================================
+// the stage whose photo stands for the whole country
+const WORLD_PIC = { monaco: 2, sweden: 7, mexico: 5, finland: 8, greece: 8, kenya: 3, japan: 1, portugal: 4, wales: 5, australia: 1, newzealand: 1, norway: 4, canada: 1, iceland: 3 };
+function worldPic(w) { return w.courses[(WORLD_PIC[w.id] || 1) - 1] || w.courses[0]; }
+function stageImg(c) { return `<img class="p-img" src="stages/${c.id}.webp" alt="" width="480" height="270" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">`; }
+function stageMap(c) {
+  const pts = window.STAGE_MAPS && window.STAGE_MAPS[c.id];
+  if (!pts) return '';
+  const all = pts.split(' '), a = all[0].split(','), b = all[all.length - 1].split(',');
+  return `<svg class="p-map" viewBox="0 0 100 100" aria-hidden="true"><polyline class="m-edge" points="${pts}"/><polyline class="m-road" points="${pts}"/><circle class="m-start" cx="${a[0]}" cy="${a[1]}" r="5"/><circle class="m-end" cx="${b[0]}" cy="${b[1]}" r="5"/></svg>`;
+}
+function stagePic(c) { return `<span class="p-stage">${stageImg(c)}${stageMap(c)}</span>`; }
+function stageCard(c, n, extra) {
+  return `${stagePic(c)}<b><span class="c-n">${n}</span>${escHtml(c.name)}${extra || ''}</b>
+        <span class="c-tags"><i>${c.km.toFixed(1)} km</i><i>${CHAR_LABEL[c.char]}</i><i>${TOD[c.tod].label}</i><i>${WEATHER[c.weather].label}</i></span>`;
+}
+function vehPic(v) { return `<canvas class="v-pic" data-vid="${v.id}" width="520" height="260" role="img" aria-label="${escHtml(v.name)}"></canvas>`; }
+
+class VehiclePics {
+  constructor(game) {
+    this.g = game; this.models = {}; this.list = []; this.yaw = 0.65; this.last = 0; this.running = false;
+    const r = this.r = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    r.setPixelRatio(1); r.setSize(520, 260, false); r.setClearColor(0x000000, 0);
+    r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.15;
+    const sc = this.scene = new THREE.Scene();
+    sc.add(new THREE.HemisphereLight('#e6eeff', '#4a554c', 1.8));
+    const key = new THREE.DirectionalLight('#fff4e2', 3.2); key.position.set(4, 7, 6); sc.add(key);
+    const rim = new THREE.DirectionalLight('#9fd0ff', 1.8); rim.position.set(-5, 3, -4); sc.add(rim);
+    const env = new THREE.Scene(); env.background = new THREE.Color('#39443d');
+    for (const [x, y, z, w, h] of [[0, 6, 0, 8, 4], [6, 3, 0, 3, 5], [-6, 3, 2, 3, 5]]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: '#ffffff', side: THREE.DoubleSide })); p.position.set(x, y, z); p.lookAt(0, 0, 0); env.add(p); }
+    const pm = new THREE.PMREMGenerator(r); sc.environment = pm.fromScene(env, 0.04).texture; pm.dispose();
+    // soft shadow under the vehicle
+    const c = mkCanvas(64, 64), x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 4, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(0,0,0,.6)'); gr.addColorStop(0.6, 'rgba(0,0,0,.35)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+    this.shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
+    this.shadow.rotation.x = -Math.PI / 2; this.shadow.position.y = 0.01;
+    this.pivot = new THREE.Group(); this.pivot.add(this.shadow); sc.add(this.pivot);
+    this.cam = new THREE.PerspectiveCamera(24, 2, 0.1, 100);
+  }
+  model(vid) {
+    const gar = garageOf(this.g.save, vid), crew = this.g.playerCrew(), p = gar.paint || {};
+    const key = crew.id + JSON.stringify([p, gar.acc]);
+    let m = this.models[vid];
+    if (m && m.key === key) return m;
+    if (m) disposeVehicle(m.M);
+    const veh = VEHICLE_BY_ID[vid];
+    const M = buildVehicleModel(veh, { primary: p.primary || veh.paint[0], secondary: p.secondary || veh.paint[1], number: p.number || 7, rim: p.rim || '#c9ccd1', pattern: p.pattern || 'solid', finish: p.finish, acc: gar.acc }, crew.colors);
+    updateVehicleLook(M, { damage: { engine: 0, steer: 0, susp: 0, body: 0, tires: [0, 0, 0, 0] }, wheelSurf: [0, 0, 0, 0], N: 0, speed: 0, inWater: 0, brakeLight: 0 }, 0, { paused: true });
+    // size from the solid parts only, so a light beam or antenna glow doesn't shrink the picture
+    M.root.updateMatrixWorld(true);
+    const box = new THREE.Box3(), b = new THREE.Box3();
+    M.root.traverseVisible((o) => { if (o.isMesh && !(o.material && o.material.transparent && o.material.blending === THREE.AdditiveBlending)) { b.setFromObject(o); box.union(b); } });
+    return this.models[vid] = { M, key, box, rad: Math.hypot(Math.max(-box.min.x, box.max.x), Math.max(-box.min.z, box.max.z)) };
+  }
+  draw(cv) {
+    const m = this.model(cv.dataset.vid), b = m.box, h = b.max.y - b.min.y, midY = (b.max.y + b.min.y) / 2;
+    this.pivot.add(m.M.root); this.pivot.rotation.y = this.yaw;
+    this.shadow.scale.set((b.max.x - b.min.x) * 1.5, (b.max.z - b.min.z) * 1.25, 1); this.shadow.position.set((b.max.x + b.min.x) / 2, b.min.y + 0.01, (b.max.z + b.min.z) / 2);
+    const t = Math.tan(this.cam.fov * DEG / 2), d = Math.max((h * 0.5 + m.rad * 0.14) / t, m.rad / (t * 2)) * 1.04 + m.rad * 0.3;
+    this.cam.position.set(0, midY + d * 0.26, d); this.cam.lookAt(0, midY, 0);
+    this.r.render(this.scene, this.cam);
+    this.pivot.remove(m.M.root);
+    const x = cv.getContext('2d'); x.clearRect(0, 0, cv.width, cv.height); x.drawImage(this.r.domElement, 0, 0, cv.width, cv.height);
+  }
+  show(list) {
+    this.list = list; this.next = 0;
+    const keep = new Set(list.map((c) => c.dataset.vid));
+    for (const id in this.models) if (!keep.has(id)) { disposeVehicle(this.models[id].M); delete this.models[id]; }
+    // a few vehicles turn slowly; a long list is drawn once, one picture per frame
+    this.spin = list.length <= 4 && this.g.settings.quality !== 'potato' && !matchMedia('(prefers-reduced-motion:reduce)').matches;
+    if (!this.spin) this.yaw = 0.65;
+    if (this.spin) for (const c of list) this.draw(c);
+    if (list.length && !this.running) { this.running = true; this.last = performance.now(); requestAnimationFrame((t) => this.tick(t)); }
+  }
+  tick(t) {
+    if (!this.list.length || !this.list[0].isConnected || (!this.spin && this.next >= this.list.length)) { this.running = false; return; }
+    if (!this.spin) this.draw(this.list[this.next++]);
+    else if (t - this.last >= 30) { this.yaw += Math.min(0.1, (t - this.last) / 1000) * 0.6; this.last = t; for (const c of this.list) this.draw(c); }
+    requestAnimationFrame((n) => this.tick(n));
+  }
+}
+function showVehiclePics(game, root) {
+  const list = $$('canvas[data-vid]', root);
+  if (!list.length || game.noPics) return;
+  try { (game.vehPics || (game.vehPics = new VehiclePics(game))).show(list); }
+  catch (e) { console.warn('Vehicle pictures are off:', e); game.noPics = true; for (const c of list) c.remove(); }
+}
 
 // ---- 44_nav.js
 // ============================================================================
