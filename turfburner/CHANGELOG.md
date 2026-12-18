@@ -1,5 +1,11 @@
 # TURFBURNER changelog — Produced by Jack Orville Rose Jr.
 
+## v1.5 — Settings update
+- **Settings in the pause menu**, as well as on the title screen, in three tabs: Sound, Picture and Driving
+- **Separate volumes** for the vehicle engine, tires and wind, weather, crashes and horn, menus and the co-driver, with a mute switch. Changing one plays a sample
+- **New engine sounds:** electric carts used to climb to a 1,700 Hz squeal at speed. They now hum at 60 to 210 Hz, and every gas engine is deeper and smoother
+- **Picture settings:** resolution, shadows, glow, brightness, field of view, camera shake, frame rate limit, frame rate counter and full screen. All of them work mid-stage
+
 ## v1.4 — Weather update
 - **9 new weather types:**
   - 🌨️ **Blizzard:** heavy wind-driven snow, very short visibility, low grip and strong gusts

@@ -307,3 +307,18 @@ input.txt { display: block; width: 100%; margin-top: 4px; background: #142017; c
 .hud.touchmode .hud-map, .hud.touchmode .hud-togo { display: none; }
 @media (max-height: 520px) { .hud-map { width: 100px; height: 100px; } }
 .ldmap { width: 320px; margin: 10px auto; text-align: left; }
+
+/* v1.5: settings */
+.settings { text-align: left; }
+.dialog.settings { width: min(560px, 94vw); max-height: 92vh; overflow: auto; }
+.tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
+.tab { padding: 10px 6px; font: inherit; font-weight: 800; color: var(--txt); background: rgba(255,255,255,.06); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+.tab.sel { background: var(--turf); color: var(--ink); }
+.settings label small { display: block; margin-top: 3px; color: var(--mut); }
+label.sld { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; }
+label.sld output { font-weight: 800; font-variant-numeric: tabular-nums; }
+label.sld input[type=range], label.sld small { grid-column: 1 / -1; }
+.settings input[type=range] { accent-color: var(--turf); height: 24px; }
+.settings input[type=checkbox] { accent-color: var(--turf); width: 18px; height: 18px; vertical-align: -3px; }
+button.mini.wide { display: block; width: 100%; margin-top: 12px; padding: 10px; }
+.fps { position: fixed; left: 8px; bottom: 8px; z-index: 50; padding: 2px 8px; background: rgba(0,0,0,.6); color: #fff; font: 700 13px system-ui, sans-serif; border-radius: 4px; pointer-events: none; }
