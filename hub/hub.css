@@ -1,0 +1,73 @@
+/* A surf-green guitar: white three-ply pickguard, six real strings across the front. */
+@font-face{font-family:"Titan One";src:url(titan-one-400-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Semi Condensed";font-weight:400;src:url(barlow-semi-condensed-400-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Semi Condensed";font-weight:600;src:url(barlow-semi-condensed-600-normal.woff2) format("woff2");font-display:swap}
+:root{color-scheme:light;--body:#a6d8c4;--guard:#fbfdfb;--ink:#0d2b26;--soft:#2b4d46;--shell:#8a2a16;--nickel:#5f716d;--bronze:#8f6420;--edge:clamp(18px,5vw,72px);--ply:0 0 0 3px var(--ink),0 0 0 7px var(--guard)}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:24px}
+body{margin:0;background:var(--body);color:var(--ink);font:400 18px/1.5 "Barlow Semi Condensed","Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Titan One","Arial Rounded MT Bold",system-ui,sans-serif;font-weight:400;margin:0;line-height:1.05;text-wrap:balance}
+h2{font-size:clamp(28px,3.4vw,44px)}
+p{margin:0;max-width:62ch;text-wrap:pretty}
+ul{list-style:none;margin:0;padding:0}
+a{color:var(--shell);text-underline-offset:.18em}
+:focus-visible{outline:3px solid var(--shell);outline-offset:3px}
+
+/* hero: the strings run over the pickguard and onto the body */
+.hero{position:relative;padding-top:clamp(30px,5vw,64px)}
+.hero::before{content:"";position:absolute;z-index:-1;inset:0 clamp(16px,14vw,230px) clamp(70px,9vw,110px) 0;background:var(--guard);box-shadow:var(--ply);border-bottom-right-radius:clamp(80px,17vw,240px)}
+.intro{padding:0 var(--edge)}
+h1{font-size:clamp(60px,13vw,184px);letter-spacing:-.015em;line-height:.95}
+.intro p{margin-top:18px;font-size:clamp(18px,1.7vw,21px);max-width:min(54ch,78vw)}
+nav{display:flex;flex-wrap:wrap;gap:2px 24px;margin-top:12px;max-width:78vw}
+nav a{font-weight:600;padding:6px 0}
+.strings{margin-top:clamp(18px,2.4vw,34px)}
+.strings button{position:relative;display:block;width:100%;height:clamp(34px,3.4vw,44px);padding:0 0 0 var(--edge);border:0;background:none;text-align:left;cursor:pointer;color:var(--ink);font:400 17px/1 "Titan One",system-ui,sans-serif;touch-action:manipulation}
+.strings span{position:relative;z-index:1;display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;border:3px solid var(--ink);background:var(--guard)}
+.strings button:hover span{background:var(--ink);color:var(--guard)}
+.strings button:focus-visible{outline-offset:-4px}
+.strings svg{position:absolute;left:0;top:50%;width:100%;height:60px;margin-top:-30px;pointer-events:none;overflow:visible}
+.strings path{fill:none;stroke:var(--nickel);vector-effect:non-scaling-stroke}
+.strings .wound{stroke:var(--bronze)}
+
+main>section:not(.plate){padding:clamp(52px,7vw,96px) var(--edge) 0}
+.lead{margin-top:12px}
+.apps{display:grid;gap:clamp(34px,4vw,56px) clamp(22px,3vw,44px);margin-top:30px}
+.apps li{position:relative}
+.apps img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border:3px solid var(--ink)}
+.apps h3{font-size:clamp(23px,2vw,29px);margin-top:16px}
+.apps.two h3{font-size:clamp(25px,2.6vw,36px)}
+.apps h3 a{color:var(--ink);text-decoration:none}
+.apps h3 a::after{content:"";position:absolute;inset:0}
+.apps li:hover h3 a{color:var(--shell);text-decoration:underline;text-decoration-thickness:3px}
+.apps h3 a:focus-visible{outline:0}
+.apps h3 a:focus-visible::after{outline:3px solid var(--shell);outline-offset:6px}
+.apps p{margin-top:8px}
+.more{display:flex;flex-wrap:wrap;gap:0 18px}
+.more a{position:relative;z-index:1;padding:5px 0;font-weight:600}
+@media(min-width:640px){.apps{grid-template-columns:1fr 1fr}}
+@media(min-width:1020px){.apps.three{grid-template-columns:repeat(3,1fr)}}
+
+.plate{background:var(--guard);box-shadow:var(--ply)}
+.plate.right{margin:clamp(64px,8vw,110px) 0 0 clamp(16px,5vw,72px);padding:clamp(34px,4.5vw,60px) var(--edge) clamp(30px,4vw,54px) clamp(24px,4vw,56px);border-top-left-radius:clamp(40px,8vw,110px)}
+.plate.right h2{padding-left:clamp(8px,2vw,24px)}
+.plate.left{margin:clamp(70px,8vw,120px) clamp(16px,8vw,130px) 0 0;padding:clamp(34px,4.5vw,60px) clamp(22px,5vw,72px) clamp(46px,6vw,84px) var(--edge);border-bottom-right-radius:clamp(60px,13vw,190px)}
+.plate.left>p{margin-top:14px}
+.scroll{overflow-x:auto;margin:22px 0 20px}
+table{border-collapse:collapse;width:100%;min-width:700px}
+th,td{text-align:left;vertical-align:top;padding:11px 18px 11px 0;border-bottom:1px solid #b9cac4}
+thead th,thead td{font-weight:600;border-bottom:3px solid var(--ink)}
+tbody th{font-weight:400;color:var(--soft);width:24%}
+
+.dl{margin-top:26px;border-top:3px solid var(--ink);max-width:1060px}
+.dl li{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:10px 28px;align-items:center;padding:18px 0;border-bottom:1px solid #b9cac4}
+.dl h3{font-size:22px}
+.dl p{margin-top:4px}
+.dl button,.btn{display:block;width:100%;padding:12px 10px;border:0;border-radius:8px;background:var(--ink);color:var(--guard);font:600 17px/1.25 "Barlow Semi Condensed",system-ui,sans-serif;text-align:center;text-decoration:none;cursor:pointer;font-variant-numeric:tabular-nums}
+.dl button:hover,.btn:hover{background:var(--shell)}
+.dl button.busy{background:linear-gradient(90deg,var(--shell) var(--p,0%),var(--soft) var(--p,0%))}
+#dlmsg:empty{display:none}
+@media(max-width:620px){.dl li{grid-template-columns:1fr}}
+
+footer{padding:56px var(--edge) 60px;display:grid;gap:8px}
+footer a{margin-left:.6em}
