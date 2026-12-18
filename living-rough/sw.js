@@ -1,0 +1,6 @@
+/* Offline cache for Living Rough: stores every game file the first time it is opened online, then runs without internet. */
+const C='livingrough-989592e1-m1';
+const FILES=["./", "dist/living-rough.html", "index.html", "js/audio.js", "js/backstories.js", "js/buses.js", "js/citydetail.js", "js/citygen.js", "js/core.js", "js/data.js", "js/figures.js", "js/fx3d.js", "js/icons.js", "js/interior3d.js", "js/interiors.js", "js/interiors2.js", "js/items2.js", "js/life.js", "js/main.js", "js/maps.js", "js/mapview.js", "js/minigames.js", "js/phone.js", "js/places.js", "js/player.js", "js/poses.js", "js/sim.js", "js/stage.js", "js/staging.js", "js/terrain.js", "js/ui.js", "js/world3d.js", "manifest.webmanifest", "pwa-icons/icon-192.png", "pwa-icons/icon-512.png", "vendor/three.module.min.js"];
+self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&x.startsWith('livingrough-')).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
+self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request).catch(()=>caches.match('./index.html'))))});

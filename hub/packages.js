@@ -75,6 +75,13 @@ window.PACKAGES = {
    "h": "80521e4c3d1807b551e96158ba14ffe6d8ac81fffe3fdbfde77a99416dc732eb"
   }
  ],
+ "Inkbound-3.0-Project": [
+  {
+   "n": "Inkbound-3.0-Project.zip.00.part",
+   "b": 392432,
+   "h": "9b8ba9e58f1f1ebcc47168aecd0f65f850ce322c9189a5788bc574b2de827bea"
+  }
+ ],
  "ManicRules-FretLab-3.1-Android-Project": [
   {
    "n": "ManicRules-FretLab-3.1-Android-Project.zip.00.part",
@@ -94,6 +101,20 @@ window.PACKAGES = {
    "n": "ManicRules-FretLab-3.1-iPhone-Project.zip.00.part",
    "b": 15400763,
    "h": "7fb275c649b826b016f849617d46972e433ee6e31c74bea075c1a4eed5c04e53"
+  }
+ ],
+ "ManicRulesGuitar-1.0-Android": [
+  {
+   "n": "ManicRulesGuitar-1.0-Android.zip.00.part",
+   "b": 33682186,
+   "h": "50387ca5c1cecd96becaf1b564c8bdedb8a044a79a19ec2024c41f56fc87f3ca"
+  }
+ ],
+ "ManicRulesGuitar-1.0-Windows": [
+  {
+   "n": "ManicRulesGuitar-1.0-Windows.zip.00.part",
+   "b": 31413215,
+   "h": "5371012e80c510f5e52ad561bb7c9dd7e86fe553c316246bc2a1f20450236ab6"
   }
  ],
  "ManicRulesGuitar-1.0-iPhone-Project": [

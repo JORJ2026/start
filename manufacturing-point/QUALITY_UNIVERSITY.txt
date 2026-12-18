@@ -1,0 +1,403 @@
+MANUFACTURING POINT — QUALITY UNIVERSITY
+=======================================
+39 narrated courses rewritten and expanded from the Quality Training Portal scripts (script.zip).
+Each lesson is taught at a real campus location (station id in brackets). Every course: welcome, lessons,
+summary, then a 10-question assessment (8 written + 2 on where each topic lives on campus), 80 % to pass,
+certificate (PNG) and training record (CSV).
+
+How to open: start screen > Quality University card (loads the 19-site Quality University campus),
+or in any campus: Learn & do > Quality University tab, the pause menu Quality U app, or press U.
+Links: index.html?campus=qu&qu=<course id> opens a course directly.
+
+Rewrite notes: company references now point to Manufacturing Point (the game company); DNOW branch wording
+became site; QISS became the eQMS document library; the company-specific Quality Manual (QM-001) and P-400 courses were removed and procedure numbers (P-750, P-840, WI-850) replaced with generic wording; Accuris is kept by name. ISO 9001:2026 dates were checked:
+published 16 September 2026, transition to 30 September 2029.
+
+
+FOUNDATIONS (2)
+----------------
+
+1. What Is Quality   [id: wiq]
+   Source: What Is Quality - Video Transcripts.docx
+   Teaches: what quality really means on this campus, what poor quality costs, and the part every one of us plays in it
+   1) What quality means  @ D9
+   2) What poor quality costs  @ I8
+   3) Quality is my responsibility  @ V8
+   4) How our quality system works  @ X7
+
+2. ISO 9001:2026 — What Changed   [id: upd]
+   Source: ISO 9001 2026 Update - Video Transcripts.docx
+   Teaches: why ISO 9001 was revised, what is new in the 2026 edition, the transition dates, and how Manufacturing Point will move across
+   1) Why ISO 9001 was revised  @ X1
+   2) What is changing  @ X7
+   3) The transition period  @ IS8
+   4) Impact on our quality system  @ IS2
+   5) Our transition plan  @ HQ
+
+
+ISO 9001:2026 CLAUSE BY CLAUSE (9)
+-----------------------------------
+
+3. ISO 9001:2026 Clauses 0–3: Introduction, Scope and Terms   [id: c03]
+   Source: ISO 9001 2026 Clauses 0-3 - Video Transcripts.docx
+   Teaches: the foundation under clauses 4 to 10: why a QMS matters, the seven principles, the process approach, PDCA, the scope of the standard and its key terms
+   1) 0.1 Why a quality management system  @ X1
+   2) 0.2 The seven quality management principles  @ X7
+   3) 0.3.1 The process approach  @ V4
+   4) 0.3.2 Plan-Do-Check-Act  @ Q5
+   5) 0.4, 1, 2 Related standards and scope  @ IS8
+   6) 3 Key terms you will meet every day  @ I8
+
+4. ISO 9001:2026 Annex A: Reading the Requirements   [id: anxa]
+   Source: ISO 9001 2026 Annex A - Video Transcripts.docx
+   Teaches: how Annex A clarifies the requirements so everyone reads them the same way, from key words to applicability and investigation depth
+   1) A.1–A.2 Purpose and structure  @ IS8
+   2) A.2 Key words  @ X7
+   3) A.3–A.4 Applicability and context  @ VE
+   4) A.5 and A.6 Leadership and planning  @ X1
+   5) A.7 Support  @ Q4
+   6) A.8–A.10 Operation, performance, improvement  @ I6
+
+5. ISO 9001:2026 Clause 4: Context of the Organization   [id: c4]
+   Source: ISO 9001 2026 Clause 4 - Video Transcripts.docx
+   Teaches: how we determine our issues and interested parties, set the scope of the QMS and build it from connected processes
+   1) 4.1 Organization and its context  @ X1
+   2) 4.2 Interested parties  @ K2
+   3) 4.3 Scope of the QMS  @ X7
+   4) 4.4.1 The QMS and its processes  @ D1
+   5) 4.4.2 Documented information  @ IS8
+
+6. ISO 9001:2026 Clause 5: Leadership   [id: c5]
+   Source: ISO 9001 2026 Clause 5 - Video Transcripts.docx
+   Teaches: what top management must do, say and assign: commitment, customer focus, the quality policy, and roles and authorities
+   1) 5.1.1 Leadership and commitment  @ X1
+   2) 5.1.2 Customer focus  @ K4
+   3) 5.2 Quality policy  @ X7
+   4) 5.3 Roles, responsibilities and authorities  @ X3
+   5) Leadership in practice  @ Q5
+
+7. ISO 9001:2026 Clause 6: Planning   [id: c6]
+   Source: ISO 9001 2026 Clause 6 - Video Transcripts.docx
+   Teaches: how we determine risks and opportunities, plan proportionate actions, set measurable objectives and plan changes
+   1) 6.1.1 Determining risks and opportunities  @ X1
+   2) 6.1.2 Actions to address risks  @ V6
+   3) 6.1.3 Actions to address opportunities  @ P11
+   4) 6.2 Quality objectives  @ Q5
+   5) 6.3 Planning of changes  @ IS8
+
+8. ISO 9001:2026 Clause 7: Support   [id: c7]
+   Source: ISO 9001 2026 Clause 7 - Video Transcripts.docx
+   Teaches: the resources, measurement, knowledge, competence, awareness, communication and documented information the QMS runs on
+   1) 7.1.1–7.1.4 Resources  @ IT1
+   2) 7.1.5 Monitoring and measuring resources  @ Q4
+   3) 7.1.6 Organizational knowledge  @ E1
+   4) 7.2 Competence and 7.3 Awareness  @ S4
+   5) 7.4 Communication  @ K1
+   6) 7.5 Documented information  @ IS8
+
+9. ISO 9001:2026 Clause 8: Operation   [id: c8]
+   Source: ISO 9001 2026 Clause 8 - Video Transcripts.docx
+   Teaches: the day-to-day work from quote to shipment: planning, customer requirements, design, external providers, production, release and nonconforming outputs
+   1) 8.1 Operational planning and control  @ X5
+   2) 8.2 Requirements for products and services  @ K3
+   3) 8.3 Design and development  @ E1
+   4) 8.4 External providers  @ A1
+   5) 8.5 Production and service provision  @ F8
+   6) 8.6 Release  @ V6
+   7) 8.7 Control of nonconforming outputs  @ I8
+
+10. ISO 9001:2026 Clause 9: Performance Evaluation   [id: c9]
+   Source: ISO 9001 2026 Clause 9 - Video Transcripts.docx
+   Teaches: how we monitor, measure, analyse and evaluate performance, audit the system and review it at the top
+   1) 9.1.1 Monitoring and measurement  @ Q5
+   2) 9.1.2 Customer satisfaction  @ K4
+   3) 9.1.3 Analysis and evaluation  @ IS7
+   4) 9.2 Internal audit  @ I6
+   5) 9.3 Management review  @ X1
+
+11. ISO 9001:2026 Clause 10: Improvement   [id: c10]
+   Source: ISO 9001 2026 Clause 10 - Video Transcripts.docx
+   Teaches: continual improvement, and how we react to a nonconformity, find its cause, act, check and keep the evidence
+   1) 10.1 Continual improvement  @ P24
+   2) 10.2.1 a) React  @ I8
+   3) 10.2.1 b) Find the causes  @ PM8
+   4) 10.2.1 c)–f) Act, check and update  @ IS2
+   5) 10.2.2 Documented information  @ IS8
+
+
+AUDITOR DEEP-DIVES (8)
+-----------------------
+
+12. Auditor Deep-Dive: Introduction, Scope and Key Terms   [id: d02]
+   Source: 02 - Introduction, scope and key terms a reference walkthrough.pptx
+   Teaches: a reference walkthrough for the internal quality team of ISO 9001’s introduction, scope, references and the twenty key terms auditors rely on
+   1) Why implement a QMS  @ X1
+   2) Principles, process approach and PDCA  @ Q5
+   3) Harmonised structure and related standards  @ IS8
+   4) Terms 3.1 to 3.7  @ X7
+   5) Terms 3.8 to 3.13  @ X3
+   6) Terms 3.14 to 3.20  @ I8
+
+13. Auditor Deep-Dive: Clause 4 Context   [id: d03]
+   Source: 03 - Understanding the organization, its interested parties, the QMS scope and the QMS processes.pptx
+   Teaches: what an auditor verifies for clause 4: issues, interested parties, scope and the QMS processes, and the evidence to expect
+   1) 4.1 Issues — what to verify  @ X1
+   2) 4.2 Interested parties — what to verify  @ K2
+   3) 4.3 Scope — what to verify  @ X7
+   4) 4.4 Processes — what to verify  @ D1
+   5) 4.4.2 Documented information  @ IS8
+
+14. Auditor Deep-Dive: Clause 5 Leadership   [id: d04]
+   Source: 04 - Leadership and commitment, quality policy, and roles, responsibilities and authorities.pptx
+   Teaches: a condensed auditor briefing on clause 5 — what top management must do, say and assign — and the audit-lens questions that follow
+   1) 5.1.1 What leaders must do  @ X1
+   2) 5.1.2 Customer focus — audit lens  @ K4
+   3) 5.2 Quality policy — audit lens  @ X7
+   4) 5.3 Roles and authorities — audit lens  @ X3
+
+15. Auditor Deep-Dive: Clause 6 Planning   [id: d05]
+   Source: 05 - Risks, opportunities, objectives and change.pptx
+   Teaches: clause 6 requirements with practical tips for auditors: risks, opportunities, objectives and change, and the evidence to look for
+   1) 6.1.1 Determining — what to verify  @ X1
+   2) 6.1.2 Risk actions — what to verify  @ V6
+   3) 6.1.3 Opportunity actions — what to verify  @ P11
+   4) 6.2 Objectives — what to verify  @ Q5
+   5) 6.3 Change — what to verify  @ IS8
+
+16. Auditor Deep-Dive: Clause 7 Support   [id: d06]
+   Source: 06 - Support.pptx
+   Teaches: what clause 7 requires and what auditors look for: resources, infrastructure, environment, measurement, knowledge, competence, awareness, communication and documented information
+   1) 7.1 Resources, infrastructure, environment  @ IT3
+   2) 7.1.5 Monitoring and measuring  @ Q4
+   3) 7.1.6 Knowledge and 7.2 Competence  @ S4
+   4) 7.3 Awareness and 7.4 Communication  @ V8
+   5) 7.5 Documented information  @ IS8
+
+17. Auditor Deep-Dive: Clause 8 Operation   [id: d07]
+   Source: 07 - Operation.pptx
+   Teaches: a requirements overview for auditors and the QA team of clause 8, from operational planning to nonconforming outputs, with the documented evidence to retain
+   1) 8.1 and 8.2 — planning and requirements  @ K3
+   2) 8.3 Design and development  @ E1
+   3) 8.4 External providers  @ A1
+   4) 8.5 Production and service provision  @ F8
+   5) 8.6 Release  @ D9
+   6) 8.7 Nonconforming outputs  @ I8
+
+18. Auditor Deep-Dive: Clause 9 Performance Evaluation   [id: d08]
+   Source: 08 - Performnce Evaluation.pptx
+   Teaches: a clause 9 compliance checklist for auditors: monitoring and measurement, customer satisfaction, analysis, internal audit and management review
+   1) 9.1.1 What, how and when  @ Q5
+   2) 9.1.2 and 9.1.3 Satisfaction and analysis  @ IS7
+   3) 9.2 Internal audit  @ I6
+   4) 9.3 Management review  @ X1
+
+19. Auditor Deep-Dive: Clause 10 Improvement   [id: d09]
+   Source: 09 - Improvement.pptx
+   Teaches: clause 10 for auditors and the QMS team: continual improvement, nonconformity and corrective action, and the evidence to retain
+   1) 10.1 Continual improvement  @ P24
+   2) 10.2.1 React, then evaluate  @ I8
+   3) 10.2.1 Implement, verify and update  @ IS2
+   4) 10.2.2 Evidence to retain  @ IS8
+
+
+INTERNAL AUDITING & REGISTRATION (5)
+-------------------------------------
+
+20. Internal Audits — What Every Employee Should Know   [id: ia]
+   Source: Internal Audits - Video Transcripts.docx
+   Teaches: what an internal audit is, how the process runs, how evidence is gathered, how findings are classified, and how to take part as an auditee
+   1) What an internal audit is  @ X7
+   2) The audit process  @ HQ
+   3) Gathering evidence  @ D8
+   4) Audit findings  @ I8
+   5) Being audited and follow-up  @ V6
+
+21. Preparing and Conducting Internal Audits   [id: pcia]
+   Source: Preparing and Conducting Internal Audits - Video Transcripts.docx
+   Teaches: the internal auditor’s job: principles and competence, planning, building a checklist, running the audit, and reporting and follow-up
+   1) Auditor role and competence  @ X7
+   2) Planning the audit  @ IS2
+   3) Building a checklist  @ P14
+   4) Conducting the audit  @ PM8
+   5) Reporting and follow-up  @ IS8
+
+22. ISO 9001 Internal Auditor Course   [id: iac]
+   Source: ISO9001 - Internal Auditor Course Tutor Guide - Presentation.pptx
+   Teaches: the full internal-auditor mindset: what an audit is, evidence versus assumption, audit principles, questioning, planning, conducting, writing findings, and reporting and follow-up
+   1) What an audit is — and isn’t  @ X7
+   2) Two questions every auditor asks  @ K4
+   3) Evidence versus assumption  @ X3
+   4) Questioning technique  @ PY5
+   5) Planning an audit  @ IS2
+   6) Conducting the audit  @ X5
+   7) Writing findings  @ I8
+   8) Reporting and follow-up  @ IS8
+   9) Common auditor mistakes  @ HQ
+
+23. Internal Auditor Quick Reference   [id: iaq]
+   Source: ISO9001 - Internal Auditor Delegate Workbook - Quick Reference.pptx
+   Teaches: the auditor’s quick-reference guide: the four techniques to look up fast and the questions to ask before, during and after every audit
+   1) How the workbook works  @ X7
+   2) Four techniques to look up fast  @ I6
+   3) Before and during the audit  @ IS2
+   4) After the audit  @ IS8
+
+24. Preparing a Site for ISO Registration   [id: reg]
+   Source: Preparing a Branch for ISO Registration - Video Transcripts.docx
+   Teaches: what registration means and how to get a site ready, from gap assessment to the registrar’s stage 1 and stage 2 audits
+   1) What registration means  @ X1
+   2) Gap assessment  @ I1
+   3) Implementing the QMS  @ W22
+   4) Internal audit and management review  @ HQ
+   5) The registrar audit  @ X7
+
+
+DOCUMENTS & STANDARDS (3)
+--------------------------
+
+25. Document Control   [id: doc]
+   Source: Document Control - Video Transcripts.docx
+   Teaches: the difference between documents and records, how to use the current version, how documents change, how to keep honest records, and how to control external and obsolete documents
+   1) Documents versus records  @ IS8
+   2) Using the current version  @ V4
+   3) Changing a document  @ IS2
+   4) Keeping good records  @ V6
+   5) External and obsolete documents  @ K5
+
+26. Using the Document Library   [id: lib]
+   Source: Using the Document Library - Video Transcripts.docx
+   Teaches: where our controlled documents live, how the library is organised, how to find and share the current version, and how to request changes
+   1) What the document library is  @ IS8
+   2) How it is organised  @ IS2
+   3) Finding the current document  @ K1
+   4) Printing, sharing and links  @ V8
+   5) Requesting changes and getting help  @ X7
+
+27. Standards Access (Accuris)   [id: acc]
+   Source: Accuris Standards Access - Video Transcripts.docx
+   Teaches: how licensed standards are accessed through Accuris, how to find the right edition, and how to use standards within our license
+   1) What Accuris is  @ IS8
+   2) Getting access  @ IT6
+   3) Searching for a standard  @ E1
+   4) Viewing, printing and licensing  @ F8
+   5) Editions and change alerts  @ K3
+
+
+INSPECTION & MEASUREMENT (5)
+-----------------------------
+
+28. Receiving Inspection   [id: rcv]
+   Source: Receiving Inspection - Video Transcripts.docx
+   Teaches: how to receive material correctly, from the dock door to put-away: exceptions, counting, documents, product checks, stock status and discrepancies
+   1) Before you unload  @ R1
+   2) Count and identify  @ D1
+   3) Documentation  @ I1
+   4) Product checks and stock status  @ W21
+   5) Discrepancies and closing out  @ I8
+
+29. Valve Inspection   [id: vlv]
+   Source: Valve Inspection - Video Transcripts.docx
+   Teaches: how to inspect valves so every valve we ship is the right valve and works: types and standards, nameplates and documents, visual and functional checks, and when to hold
+   1) Valve types and standards  @ V5
+   2) Nameplate and documentation  @ V8
+   3) Visual inspection  @ V2
+   4) Functional checks  @ V6
+   5) Defects and rejection  @ I8
+
+30. Flange Inspection   [id: flg]
+   Source: Flange Inspection - Video Transcripts.docx
+   Teaches: how to inspect flanges: types and standards, markings and heat-number traceability, the gasket face, dimensional checks with calibrated tools, and rejection
+   1) Flange types and standards  @ F6
+   2) Markings and traceability  @ F8
+   3) Visual inspection  @ F10
+   4) Dimensional checks  @ Q4
+   5) Defects and rejection  @ I8
+
+31. Pipe Inspection   [id: pip]
+   Source: Pipe Inspection - Video Transcripts.docx
+   Teaches: how to inspect pipe: specifications, stencils and MTR traceability, visual checks of ends and bevels, dimensional checks and the minimum-wall rule
+   1) Pipe specifications  @ PM3
+   2) Stencil and traceability  @ PY2
+   3) Visual inspection  @ PM6
+   4) Dimensional checks  @ PY5
+   5) Defects and storage  @ I8
+
+32. Calibration and Measuring Equipment   [id: cal]
+   Source: Calibration and Measuring Equipment - Video Transcripts.docx
+   Teaches: why calibration matters, how to read calibration status, before-use checks, care and storage, and what happens when a tool is out of tolerance or lost
+   1) Why calibration matters  @ Q4
+   2) Calibration status and labels  @ M5
+   3) Before-use checks  @ PY5
+   4) Care, handling and storage  @ I6
+   5) Out-of-tolerance and lost tools  @ IS2
+
+
+NONCONFORMANCE & IMPROVEMENT (4)
+---------------------------------
+
+33. Creating an NCR and Corrective Action   [id: ncr]
+   Source: Creating an NCR and Corrective Action - Video Transcripts.docx
+   Teaches: when to raise an NCR, how to write it, disposition and approval, root cause and corrective action, and how to verify and close
+   1) When to create an NCR  @ I1
+   2) Writing the NCR  @ I8
+   3) Disposition and approval  @ I8
+   4) Root cause and corrective action  @ IS2
+   5) Verifying and closing  @ X7
+
+34. Nonconforming Material and Traceability   [id: ncm]
+   Source: Nonconforming Material and Traceability - Video Transcripts.docx
+   Teaches: how to recognise nonconforming material, identify and segregate it, choose a disposition, protect heat-number traceability, and fix the cause
+   1) What is nonconforming material?  @ D9
+   2) Identify and segregate  @ I8
+   3) Choosing a disposition  @ I8
+   4) Traceability and MTRs  @ I1
+   5) Root cause and corrective action  @ W24
+
+35. Customer Complaints and Returns   [id: cmp]
+   Source: Customer Complaints and Returns - Video Transcripts.docx
+   Teaches: why complaints matter, how to log them, how returns are handled, how to investigate and respond, and when a complaint is really closed
+   1) Why complaints matter  @ K4
+   2) Logging a complaint  @ K1
+   3) Handling returns (RMA)  @ D1
+   4) Investigating and responding  @ I6
+   5) Closing and learning  @ X1
+
+36. Continual Improvement   [id: ci]
+   Source: Continual Improvement - Video Transcripts.docx
+   Teaches: where improvement ideas come from, how to analyse a process, weigh risk and feasibility, and use Plan-Do-Check-Act to make improvements stick
+   1) Why continual improvement  @ Q5
+   2) Analysing a process  @ D3
+   3) Considering risk  @ X7
+   4) Feasibility and prioritising  @ X2
+   5) Plan-Do-Check-Act  @ P24
+
+
+SUPPLIERS (3)
+--------------
+
+37. Supplier Qualification   [id: sq]
+   Source: Supplier Qualification - Video Transcripts.docx
+   Teaches: why suppliers are qualified, the criteria used, the approval process, how performance is monitored, and how suppliers are restricted or disqualified
+   1) Why qualify suppliers  @ X5
+   2) Qualification criteria  @ A1
+   3) The approval process  @ X7
+   4) Monitoring performance  @ IS1
+   5) Restriction and disqualification  @ I8
+
+38. Supplier Corrective Action (SCAR)   [id: scar]
+   Source: Supplier Corrective Action - Video Transcripts.docx
+   Teaches: when to issue a supplier corrective action request, how to write a good one, the 8D response, and how to evaluate and close it
+   1) Why supplier quality matters  @ X5
+   2) When to issue a SCAR  @ I8
+   3) Writing a good SCAR  @ IS2
+   4) The supplier response (8D)  @ F8
+   5) Evaluating and closing  @ I1
+
+39. Approved Manufacturers List (AML)   [id: aml]
+   Source: Approved Manufacturers List AML - Video Transcripts.docx
+   Teaches: what the AML is, where to find it, how to read an entry, how it is used day to day, and what to do when a manufacturer is not listed
+   1) What the AML is  @ X7
+   2) Where to find it  @ IS2
+   3) Reading an AML entry  @ I1
+   4) Using the AML day to day  @ K3
+   5) When a manufacturer isn’t listed  @ X5
