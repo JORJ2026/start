@@ -1,0 +1,12 @@
+RetroArch inside the console museum
+
+The files in "retroarch" are RetroArch 1.22.2's official browser (Emscripten) builds, made by the libretro
+project and used without changes. RetroArch is free software under the GNU General Public License, version 3.
+
+Source code of RetroArch:      https://github.com/libretro/RetroArch  (tag v1.22.2)
+Builds and each core's source: https://buildbot.libretro.com/stable/1.22.2/emscripten/  and  https://github.com/libretro
+
+Each core keeps its own license. Some, such as Snes9x, Genesis Plus GX, PicoDrive, Opera, FB Alpha and
+MAME 2003-Plus, do not allow commercial use, so do not sell anything that includes them.
+
+No games and no console start-up (BIOS) files are included.

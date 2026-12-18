@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en"><head><script src="../hub/remote.js" data-dir="freeplay" data-paths="retroarch/"></script><meta charset="utf-8"><title>RetroArch in the console museum</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{display:block;width:100vw;height:100vh;outline:0}</style></head>
+<body><canvas id="canvas" tabindex="0"></canvas>
+<script type="module">
+/* Runs one RetroArch core (libretro/RetroArch 1.22.2, GPL version 3, see retroarch/COPYING.txt) from the museum's own files.
+   The museum page shows this canvas on the television. Produced by Jack Orville Rose Jr */
+const cv = document.getElementById('canvas'), U = '/home/web_user/retroarch/userdata/', gc = cv.getContext;
+cv.getContext = function (t, o) { return gc.call(this, t, { ...o, preserveDrawingBuffer: true }); }; // so the museum can copy the picture at any time
+const CFG = w => `video_driver = "gl"
+menu_driver = "rgui"
+audio_latency = "96"
+video_vsync = "true"
+video_smooth = "false"
+video_font_enable = "false"
+config_save_on_exit = "false"
+savefile_directory = "${U}saves"
+savestate_directory = "${U}states"
+system_directory = "${U}system"
+rgui_browser_directory = "${U}content"
+pause_nonactive = "false"
+input_autodetect_enable = "false"
+input_menu_toggle = "f1"
+input_exit_emulator = "nul"
+input_player1_start = "enter"
+input_player1_select = "rshift"
+input_player1_up = "up"
+input_player1_down = "down"
+input_player1_left = "left"
+input_player1_right = "right"
+input_player1_b = "z"
+input_player1_a = "x"
+input_player1_y = "a"
+input_player1_x = "s"
+input_player1_l = "q"
+input_player1_r = "w"
+input_player1_b_btn = "0"
+input_player1_a_btn = "1"
+input_player1_y_btn = "2"
+input_player1_x_btn = "3"
+input_player1_l_btn = "4"
+input_player1_r_btn = "5"
+input_player1_l2_btn = "6"
+input_player1_r2_btn = "7"
+input_player1_select_btn = "8"
+input_player1_start_btn = "9"
+input_player1_l3_btn = "10"
+input_player1_r3_btn = "11"
+input_player1_up_btn = "12"
+input_player1_down_btn = "13"
+input_player1_left_btn = "14"
+input_player1_right_btn = "15"
+input_player1_l_x_plus_axis = "+0"
+input_player1_l_x_minus_axis = "-0"
+input_player1_l_y_plus_axis = "+1"
+input_player1_l_y_minus_axis = "-1"
+input_player1_r_x_plus_axis = "+2"
+input_player1_r_x_minus_axis = "-2"
+input_player1_r_y_plus_axis = "+3"
+input_player1_r_y_minus_axis = "-3"
+input_player1_analog_dpad_mode = "1"
+`;
+let M = null; const log = [];
+window.raLog = log;
+window.raStart = async ({ core, files, main, bios, saves, w, h }) => {
+  const get = (await import(`./retroarch/${core}_libretro.js`)).default, r = await fetch(`retroarch/${core}_libretro.wasm`); if (!r.ok) throw new Error('This console’s RetroArch core did not load.'); const wasmBinary = await r.arrayBuffer();
+  let fail = null; const keep = (...a) => { log.push(a.join(' ')); if (log.length > 400) log.shift(); };
+  const mod = { canvas: cv, wasmBinary, noInitialRun: true, noExitRuntime: false, arguments: [], preRun: [], locateFile: f => 'retroarch/' + f, print: keep, printErr: keep, quit: (s, e) => { if (s) fail = e; }, onAbort: e => { fail = e; } };
+  mod.preRun.push(() => {}); M = await get(mod); const FS = M.FS; for (const d of ['saves', 'states', 'system', 'content', 'config']) FS.mkdirTree(U + d);
+  const put = (d, n, b) => { const p = U + d + '/' + n; FS.mkdirTree(p.slice(0, p.lastIndexOf('/'))); FS.writeFile(p, new Uint8Array(b)); };
+  for (const f of files) put('content', f.name, f.data); for (const f of bios || []) { put('system', f.name, f.data); put('content', f.name, f.data); if (core === 'neocd') put('system/neocd', f.name, f.data); } for (const f of saves || []) put('saves', f.name, f.data);
+  FS.writeFile(U + 'retroarch.cfg', CFG()); if (!window.setImmediate) window.setImmediate = f => setTimeout(f, 0);
+  const a = main ? [U + 'content/' + main] : []; a.push('-v', '-c', U + 'retroarch.cfg'); cv.width = w; cv.height = h; cv.focus(); M.callMain(a); if (fail) throw new Error('RetroArch could not start this file.'); M.setCanvasSize(w, h); for (const g of navigator.getGamepads ? navigator.getGamepads() : []) if (g) try { dispatchEvent(new GamepadEvent('gamepadconnected', { gamepad: g })); } catch (e) {}
+  return true;
+};
+window.raSaves = () => { if (!M) return []; try { M._cmd_savefiles(); } catch (e) {} const o = [], walk = d => { for (const n of M.FS.readdir(d)) { if (n[0] === '.') continue; const p = d + '/' + n; if (M.FS.isDir(M.FS.stat(p).mode)) walk(p); else o.push({ name: p.slice((U + 'saves/').length), data: M.FS.readFile(p).slice().buffer }); } }; try { walk(U + 'saves'); } catch (e) {} return o; };
+window.raKey = (code, down) => { const K = { ArrowUp: 38, ArrowDown: 40, ArrowLeft: 37, ArrowRight: 39, KeyZ: 90, KeyX: 88, KeyA: 65, KeyS: 83, KeyQ: 81, KeyW: 87, Enter: 13, ShiftRight: 16, F1: 112 }, e = new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key: /^Key/.test(code) ? code[3].toLowerCase() : code === 'ShiftRight' ? 'Shift' : code, keyCode: K[code], which: K[code], location: code === 'ShiftRight' ? 2 : 0, bubbles: true, cancelable: true }); cv.dispatchEvent(e); };
+window.raMenu = () => { try { M._cmd_toggle_menu(); } catch (e) {} };
+addEventListener('keydown', e => { if (e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); parent.postMessage('ra-leave', '*'); } }, true);
+parent.postMessage('ra-ready', '*');
+</script></body></html>

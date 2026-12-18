@@ -5,11 +5,11 @@
    - Other pages get three modes: Menus (move between buttons), Pointer (a cursor you steer) and Keys (the pad acts as keyboard and mouse look).
    Hold View (Back/Share) to change mode. Hold View + Menu (Start/Options) to return to the library. */
 (() => {
-  if (window.top !== window.self || !navigator.getGamepads || window.__pad) return; window.__pad = 1;
+  const FP = /^freeplay:/.test(window.name), fpOff = () => { if (!FP) return false; if (window.__padOff != null) return window.__padOff; try { return !!window.frameElement.dataset.off; } catch (e) { return false; } }; if (FP) addEventListener('message', e => { if (e.source === parent && e.data && typeof e.data.padOff === 'boolean') window.__padOff = e.data.padOff; }); if ((window.top !== window.self && !FP) || !navigator.getGamepads || window.__pad) return; window.__pad = 1;
   const me = document.currentScript, HOME = new URL('../', me.src).href, isHome = location.href.split(/[?#]/)[0].replace(/index\.html$/, '') === HOME;
-  const app = location.pathname.slice(new URL(HOME).pathname.length).replace(/\/[^/]*$/, ''), KEY = 'hub-pad:' + app;
+  const app = FP ? window.name.slice(9) : location.pathname.slice(new URL(HOME).pathname.length).replace(/\/[^/]*$/, ''), KEY = 'hub-pad:' + app;
   const read0 = navigator.getGamepads.bind(navigator); let builtIn = false;
-  if (!isHome) try { navigator.getGamepads = () => { builtIn = true; return read0(); }; } catch (e) { }
+  if (!isHome) try { navigator.getGamepads = () => { builtIn = true; return fpOff() ? [] : read0(); }; } catch (e) { }
   const KEYS_FIRST = /^(hollow-woods|hollow-woods-2|threadbare|weird-games\/games\/(neon-borough|liberty-95))$/;
   let chosen = null; try { chosen = localStorage.getItem(KEY); } catch (e) { }
   const mode = () => isHome ? 'menus' : chosen || (window.PAD_GAME ? 'game' : builtIn ? 'built-in' : KEYS_FIRST.test(app) ? 'keys' : 'menus');
@@ -126,13 +126,13 @@
   // ---------- the loop ----------
   let was = [], rep = 0, dir = '', viewT = 0, viewDone = false, px = innerWidth / 2, py = innerHeight / 2, hit = null, last = 0, hello = false, seen = false, prevState = '', asleep = new Set(), viewTap = false;
   const step = t => {
-    requestAnimationFrame(step); const dt = Math.min(50, t - last); last = t;
+    requestAnimationFrame(step); const dt = Math.min(50, t - last); last = t; if (fpOff()) { letGo(); letGoC(); was = Array(20).fill(true); return; }
     let g = null; for (const p of read0()) if (p && p.connected && (!g || p.buttons.some(b => b.pressed))) g = p; if (!g || document.hidden) return; if (!ready()) return;
     if (!seen) { seen = true; still(); setTimeout(still, 600); }
     const b = g.buttons.map(x => x.pressed || x.value > .5), hitb = i => b[i] && !was[i], ax = i => Math.abs(g.axes[i] || 0) > .22 ? g.axes[i] : 0; const m = mode(); if (b.some(Boolean) || ax(0) || ax(1) || ax(2) || ax(3)) used = t;
-    if (!hello && (b.some(Boolean) || ax(0) || ax(1))) { hello = true; if (!isHome) say('Controller on. ' + NAMES[m] + '. Hold View to change, View + Menu for the library.', 6500); }
+    if (!hello && (b.some(Boolean) || ax(0) || ax(1))) { hello = true; if (!isHome) say('Controller on. ' + NAMES[m] + '. Hold View to change, View + Menu ' + (FP ? 'to get up.' : 'for the library.'), 6500); }
     // View: hold to change mode; View + Menu: back to the library
-    if (b[8] && !isHome) { if (!viewT) { viewT = t; viewDone = false; } if (b[9] && !viewDone && t - viewT > 350) { viewDone = true; letGo(); location.href = HOME + '#' + app; } else if (!b[9] && !viewDone && t - viewT > 800) { viewDone = true; letGo(); const o = (window.PAD_GAME ? ['game'] : builtIn ? ['built-in'] : []).concat('menus', 'pointer', 'keys'), n = o[(o.indexOf(m) + 1) % o.length]; chosen = n; try { localStorage.setItem(KEY, n); } catch (e) { } say(NAMES[n]); } } else { if (viewT && !viewDone && m === 'game' && t - viewT < 500) acts ? closeActs() : openActs(); viewT = 0; }
+    if (b[8] && !isHome) { if (!viewT) { viewT = t; viewDone = false; } if (b[9] && !viewDone && t - viewT > 350) { viewDone = true; letGo(); if (FP) parent.postMessage({ pc: 'up' }, '*'); else location.href = HOME + '#' + app; } else if (!b[9] && !viewDone && t - viewT > 800) { viewDone = true; letGo(); const o = (window.PAD_GAME ? ['game'] : builtIn ? ['built-in'] : []).concat('menus', 'pointer', 'keys'), n = o[(o.indexOf(m) + 1) % o.length]; chosen = n; try { localStorage.setItem(KEY, n); } catch (e) { } say(NAMES[n]); } } else { if (viewT && !viewDone && m === 'game' && t - viewT < 500) acts ? closeActs() : openActs(); viewT = 0; }
     const x = b[15] || ax(0) > .5 ? 1 : b[14] || ax(0) < -.5 ? -1 : 0, y = b[13] || ax(1) > .5 ? 1 : b[12] || ax(1) < -.5 ? -1 : 0;
     // Start is the Esc key on a pad. A real Esc also lets go of the mouse in games that lock it, and those games pause when that happens, so do the same here.
     if (hitb(9) && !isHome && m !== 'built-in') for (const v of views()) { try { if (v.d.pointerLockElement) v.d.exitPointerLock(); } catch (e) { } }
