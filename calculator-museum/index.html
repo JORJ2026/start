@@ -1,12 +1,22 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><script src="../hub/pad.js"></script><script src="../hub/back.js"></script>
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Calculator museum</title>
 <meta name="claude:search" content="An in-browser museum of TI, HP and Casio calculators. Visitors browse a catalog of every model with its display, firmware and operating system, and play working calculator simulators with original designs, pressing keys on screen or with the keyboard. The look can be switched between several styles, such as blueprint, amber terminal, Bauhaus and risograph.">
-<link rel="stylesheet" href="../hub/fonts/f-e30db802.css">
-<script type="importmap">{"imports":{"three":"../hub/vendor/three-0.187/three.module.js","three/addons/":"../hub/vendor/three-0.187/jsm/"}}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap">
+<script>
+  // three.js for the 3D hall: use the copy in vendor/ when it is there (GitHub copy), otherwise the CDN.
+  (function () {
+    var local = false;
+    try { var x = new XMLHttpRequest(); x.open('HEAD', 'vendor/three/three.module.js', false); x.send(); local = x.status >= 200 && x.status < 300; } catch (e) { local = false; }
+    var m = document.createElement('script'); m.type = 'importmap';
+    m.textContent = JSON.stringify({ imports: local ? { three: './vendor/three/three.module.js', 'three/addons/': './vendor/three/addons/' } : { three: 'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js', 'three/addons/': 'https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/' } });
+    document.currentScript.after(m);
+  })();
+</script>
 <link rel="stylesheet" href="css/museum.css">
 <link rel="stylesheet" href="css/hall.css">
 <link rel="stylesheet" href="css/devices.css">
@@ -77,10 +87,14 @@
 <script src="js/engine-casiog.js"></script>
 <script src="js/engine-casiog2.js"></script>
 <script src="js/engine-hp39.js"></script>
+<script src="js/engine-hp39b.js"></script>
 <script src="js/engine-nspire.js"></script>
 <script src="js/cas.js"></script>
 <script src="js/engine-ti89.js"></script>
 <script src="js/engine-classpad.js"></script>
+<script src="js/engine-rpl.js"></script>
+<script src="js/engine-prime.js"></script>
+<script src="js/engine-cpprog.js"></script>
 <script src="js/catalog.js"></script>
 <script src="js/themes.js"></script>
 <script src="js/devices.js"></script>

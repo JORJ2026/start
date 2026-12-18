@@ -1,11 +1,11 @@
 /* Shared computer-algebra layer for the CAS exhibits. The symbolic engine is Algebrite
-   (MIT licence, loaded on first use). This file translates TI-style input
+   (MIT licence, loaded from jsDelivr on first use). This file translates TI-style input
    (solve, zeros, cSolve, factor, expand, derivative, integral, limit, comDenom, approx…)
    into Algebrite, pretty-prints the answers (√, π, e^, ·) and adds numeric fallbacks
    where Algebrite has no symbolic method (transcendental equations, limits). */
 (function (root) {
   const isNode = typeof module !== 'undefined' && module.exports;
-  const CAS = { ready: false, error: null, A: null, base: 'js/algebrite.js' };
+  const CAS = { ready: false, error: null, A: null, bases: ['vendor/algebrite/algebrite.bundle-for-browser.js', 'https://cdn.jsdelivr.net/npm/algebrite@1.4.0/dist/algebrite.bundle-for-browser.js'] };
   let loading = null;
   CAS.load = function () {
     if (CAS.ready) return Promise.resolve(CAS.A);
@@ -14,7 +14,9 @@
       if (CAS.loader) CAS.A = await CAS.loader();
       else if (isNode) CAS.A = require('algebrite');
       else {
-        await new Promise((res, rej) => { const s = document.createElement('script'); s.src = CAS.base; s.onload = res; s.onerror = () => rej(new Error('could not download the CAS')); document.head.appendChild(s); });
+        let last = null;
+        for (const src of CAS.bases) { try { await new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('could not load the CAS')); document.head.appendChild(s); }); if (root.Algebrite) { last = null; break; } } catch (e) { last = e; } }
+        if (last) throw last;
         CAS.A = root.Algebrite;
       }
       if (!CAS.A || !CAS.A.run) throw new Error('CAS failed to start');
