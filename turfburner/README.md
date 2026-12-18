@@ -1,4 +1,6 @@
-# TURFBURNER — World Mower & Cart Rally
+# OffCourseRally — World Mower & Cart Rally
+
+First released as TURFBURNER. The folder, file names and saved-game key still use the old name so links, saves and stage layouts stay the same.
 
 *Produced by Jack Orville Rose Jr.*
 

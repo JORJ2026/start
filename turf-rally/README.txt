@@ -1,4 +1,4 @@
-TURF RALLY CHAMPIONSHIP
+STREETILLEGALRALLY (formerly Turf Rally Championship)
 Produced by Jack Orville Rose Jr
 
 HOW TO PLAY

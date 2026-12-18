@@ -1,4 +1,4 @@
-/* TURFBURNER — Produced by Jack Orville Rose Jr. */
+/* OffCourseRally — Produced by Jack Orville Rose Jr. */
 :root { --turf: #c8f03c; --turf2: #8ac926; --ink: #0d150f; --panel: rgba(10, 18, 12, 0.86); --line: rgba(200, 240, 60, 0.25); --warn: #ff5a3c; --gold: #ffd21a; --txt: #eef5e6; --mut: #9fb39a; }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #0e1a12; color: var(--txt); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; user-select: none; -webkit-user-select: none; }
@@ -12,7 +12,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* ---------- menus ---------- */
 .menu { position: absolute; inset: 0; overflow: auto; }
 .title-screen { position: relative; min-height: 100%; padding: 5vh 5vw; display: flex; flex-direction: column; background: linear-gradient(90deg, rgba(8,14,10,.92) 0%, rgba(8,14,10,.65) 38%, rgba(8,14,10,0) 62%); }
-.logo .l1 { font: 900 clamp(48px, 8vw, 112px)/0.9 Impact, "Arial Black", sans-serif; letter-spacing: 2px; color: #fff; text-shadow: 0 6px 0 #1c3a12, 0 10px 30px rgba(0,0,0,.5); transform: skew(-8deg); }
+.logo .l1 { font: 900 clamp(38px, 6.6vw, 100px)/0.95 Impact, "Arial Black", sans-serif; letter-spacing: 2px; color: #fff; text-shadow: 0 6px 0 #1c3a12, 0 10px 30px rgba(0,0,0,.5); transform: skew(-8deg); }
 .logo .l1 span { color: var(--turf); }
 .logo .l2 { font: 800 clamp(13px, 1.6vw, 20px) system-ui; letter-spacing: 6px; color: var(--turf); margin-top: 8px; }
 .main-menu { margin-top: 5vh; display: flex; flex-direction: column; gap: 10px; max-width: 420px; }
@@ -64,7 +64,7 @@ select { background: #142017; color: var(--txt); border: 1px solid var(--line); 
 .stat i::after { content: ''; position: absolute; inset: 0; width: var(--v); background: linear-gradient(90deg, var(--turf2), var(--turf)); border-radius: 4px; }
 button.go { width: 100%; margin-top: 12px; padding: 16px; font: 900 22px Impact, "Arial Black", sans-serif; letter-spacing: 1px; color: var(--ink); background: linear-gradient(180deg, #d8ff5a, #9ad62a); border: 0; border-radius: 8px; box-shadow: 0 4px 0 #5a8a12; }
 button.go:active { transform: translateY(2px); box-shadow: 0 2px 0 #5a8a12; }
-.about-logo { font: 900 56px Impact, sans-serif; color: var(--turf); margin: 10px 0; transform: skew(-8deg); }
+.about-logo { font: 900 clamp(36px, 8vw, 56px) Impact, sans-serif; color: var(--turf); margin: 10px 0; transform: skew(-8deg); }
 .credit-about { font-weight: 700; color: var(--gold); }
 
 /* overlays */

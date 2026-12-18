@@ -37,9 +37,9 @@ The `bkbk` repository is extra storage (emulator cores, some game engines and mu
 
 ### Games
 
-- [TURFBURNER](turfburner/): World mower and cart rally: golf carts, riding mowers and other unlikely machines. 100 stages, five worlds and co-driver pace notes.
+- [OffCourseRally](turfburner/): World mower and cart rally: golf carts, riding mowers and other unlikely machines. 100 stages, five worlds and co-driver pace notes.
 - [TurfWarRally](world-rough-championship/): Rally golf carts, mowers, tuk-tuks and snowmobiles through 150 stages in 20 countries, with a co-driver reading the notes.
-- [Turf Rally Championship](turf-rally/): Pick a driver and co-driver, then race golf carts and riding mowers.
+- [StreetIllegalRally](turf-rally/): Pick a driver and co-driver, then race golf carts and riding mowers.
 - [Ridgeline Roads](ridgeline-roads/): Drive, walk or fly across six states on real map data: West Virginia, Kentucky, Maryland, Ohio, Pennsylvania and Virginia.
 - [Sunday Driver](sunday-driver/): An open-world rideshare and racing sandbox with 115 vehicles and a real West Virginia map.
 - [Elk River Harvest](elk-river-harvest/): A farm game on a real map of the Elk River Valley in West Virginia. Explore on foot, by car or in the air, or play the story.
@@ -52,7 +52,7 @@ The `bkbk` repository is extra storage (emulator cores, some game engines and mu
 - [Pew!-Pew!](pew-pew/): A neon arena shooter with quick matches, tournaments and a wardrobe. Plug in two controllers for 2-player games.
 - [Plush Valley](plush-valley/): A cozy felt-and-thread farming story.
 - [Stuffing Showdown](stuffing-showdown/): Chaos in the kitchen: a cartoon cooking party game.
-- [Play Something!](play-something/): More than 260 card, casino, puzzle, word and arcade games in one app, with no sign-up or ads.
+- [PlaySomething!](play-something/): More than 260 card, casino, puzzle, word and arcade games in one app, with no sign-up or ads.
 - [Lantern Woods](weird-games/games/lanternwoods/): A farm sim about having too many jobs: a two-and-a-half-year story, missions, mazes and an almanac.
 - [Wildroot](weird-games/games/wildroot/): 2D survival with story, sandbox and farming modes, crafting and a guided demo.
 - [The Listening Dark](weird-games/games/listening-dark/): Play a blind bat and see the cave by sound.

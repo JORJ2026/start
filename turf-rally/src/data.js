@@ -1,6 +1,6 @@
-// Turf Rally Championship — game data
+// StreetIllegalRally — game data
 // Produced by Jack Orville Rose Jr
-export const TITLE = 'TURF RALLY CHAMPIONSHIP';
+export const TITLE = 'StreetIllegalRally';
 export const PRODUCER = 'Produced by Jack Orville Rose Jr';
 
 // mu: grip, roll: rolling resistance (g), drag: speed-proportional drag (1/s), dust: [color, amount]

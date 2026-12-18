@@ -1,15 +1,15 @@
 {
   "name": "games-hub",
-  "productName": "Play Something!",
+  "productName": "PlaySomething!",
   "version": "1.4.2",
   "description": "260+ free card, casino, puzzle and arcade games. Works offline.",
-  "author": "Play Something!",
+  "author": "PlaySomething!",
   "main": "main.js",
   "scripts": { "start": "electron .", "dist": "electron-builder" },
   "devDependencies": { "electron": "^33.0.0", "electron-builder": "^25.1.8" },
   "build": {
     "appId": "com.gameshub.app",
-    "productName": "Play Something!",
+    "productName": "PlaySomething!",
     "directories": { "output": "dist", "buildResources": "../build" },
     "files": ["main.js", "www/**/*"],
     "win": { "target": ["nsis"], "artifactName": "GamesHub-Windows.${ext}", "icon": "../build/icon.png" },

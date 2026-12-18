@@ -543,7 +543,7 @@ export class Game {
       p.a += ((k.ArrowLeft || k.KeyA ? 1 : 0) - (k.ArrowRight || k.KeyD ? 1 : 0) - ax) * dt * 1.4; p.h = clamp(p.h + ((k.ArrowUp || k.KeyW ? 1 : 0) - (k.ArrowDown || k.KeyS ? 1 : 0) - ay) * dt * 4, 0.4, 40); p.r = clamp(p.r + ((k.KeyE ? 1 : 0) - (k.KeyQ ? 1 : 0) + bt(6) - bt(7)) * dt * 7, 2.5, 70);
       cam.up.set(0, 1, 0); cam.position.set(st.x + Math.sin(p.a) * p.r, st.y + p.h, st.z + Math.cos(p.a) * p.r); const gy = this.tr.gridH(cam.position.x, cam.position.z) + 0.4; if (cam.position.y < gy) cam.position.y = gy; cam.lookAt(st.x, st.y + 0.8, st.z); cam.fov = 48; cam.updateProjectionMatrix(); for (const f of this.car.figs) f.visible = true;
       this.S.update(0, cam, this.car.root.position); this.draw();
-      if (E.Enter || E.Space || pe[0]) this.canvas.toBlob((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'TurfRally-photo.png'; a.click(); });
+      if (E.Enter || E.Space || pe[0]) this.canvas.toBlob((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'StreetIllegalRally-photo.png'; a.click(); });
       if (E.Escape || E.KeyP || pe[1] || pe[9]) { this.phEl.style.display = 'none'; this.state = 'paused'; this.hud.style.display = 'block'; this.fxEl.style.display = 'block'; this.camInit = false; this.cfg.onPause(); }
       this.input.edge = {}; return; }
     if (this.state === 'paused' || this.state === 'idle' || !this.S) return;

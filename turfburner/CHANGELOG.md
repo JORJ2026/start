@@ -1,4 +1,4 @@
-# TURFBURNER changelog — Produced by Jack Orville Rose Jr.
+# OffCourseRally (formerly TURFBURNER) changelog — Produced by Jack Orville Rose Jr.
 
 ## v1.5 — Settings update
 - **Settings in the pause menu**, as well as on the title screen, in three tabs: Sound, Picture and Driving
