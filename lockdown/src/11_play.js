@@ -43,7 +43,7 @@ class PlayScene {
         const id = 'pad' + k, d = Input.dev[id];
         if (d.conn && Game.padOwner[id] == null && d.press.interact && Game.p1Dev !== id) {
           const free = w.surv.find(s => s.pl < 0 && !s.down); if (!free) continue;
-          Game.players.push({ dev: id, sid: free.id }); Game.padOwner[id] = Game.players.length - 1; this.markActive(); d.press.interact = false;
+          Game.players.push({ dev: id, sid: free.id }); Game.padOwner[id] = Game.players.length - 1; this.markActive(); d.press.interact = false; Input.dev.main.press.interact = false;
           Game.toast('Player ' + Game.players.length + ' joined', free.name + ' has a second pair of hands.', 'star'); Snd.sfx('chime'); Input.rumble(0.4, 120, id);
         }
       }

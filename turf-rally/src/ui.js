@@ -18,7 +18,7 @@ export function initUI(game, input, settings, q) {
   let mem = null; const store = { get() { try { return localStorage.getItem(KEY); } catch (e) { return mem; } }, set(v) { try { localStorage.setItem(KEY, v); } catch (e) { mem = v; } } };
   const fresh = () => ({ v: 1, crew: null, credits: 2500, current: 'golfcart', garage: {}, tires: ['turf'], best: {}, ghosts: {}, champ: null, titles: 0, settings: {}, stats: { races: 0, wins: 0 } });
   let save = fresh(); try { const s = JSON.parse(store.get() || 'null'); if (s && s.v === 1) save = Object.assign(fresh(), s); } catch (e) { /* fresh */ }
-  Object.assign(settings, save.settings); if (!settings.perfV3) { settings.perfV3 = true; settings.quality = 'auto'; settings.autoTier = 'medium'; } input.rumbleOn = settings.rumble !== false;
+  Object.assign(settings, save.settings); if (!settings.perfV3) { settings.perfV3 = true; settings.quality = 'auto'; settings.autoTier = 'medium'; } input.rumbleOn = settings.rumble !== false; game.applyVideo();
   const persist = () => { save.settings = settings; try { store.set(JSON.stringify(save)); } catch (e) { save.ghosts = {}; try { store.set(JSON.stringify(save)); } catch (e2) { /* full */ } } };
   const gar = (id) => { let g = save.garage[id]; if (!g) { const v = VEHICLES.find(x => x.id === id); g = save.garage[id] = { owned: v.price === 0, setup: DEFAULT_SETUP(), lv: { engine: 0, suspension: 0, brakes: 0, weight: 0, nitro: 0 }, cos: [] }; const c = crew(); g.setup.paint = c ? Math.max(0, PAINTS.indexOf(c.c1)) : VEHICLES.indexOf(v) % PAINTS.length; g.setup.num = 1 + (VEHICLES.indexOf(v) * 7 + 6) % 99; if (v.pd !== undefined) { g.setup.paint = v.pd; g.setup.accent = (v.pd + 7) % PAINTS.length; } } return g; };
   const crew = () => CREWS.find(c => c.id === save.crew) || null;
@@ -233,13 +233,26 @@ export function initUI(game, input, settings, q) {
   }
 
   // ---------- options
-  function options(ret) {
-    const row = (name, key, opts) => `<h3>${name}</h3><div class="tabs">${opts.map(([v, t]) => `<button class="btn sm ${String(settings[key]) === String(v) ? 'on' : ''}" data-a="set" data-v="${key}:${v}">${t}</button>`).join('')}</div>`;
-    show(`<h2>Options</h2>${row('Graphics quality', 'quality', [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Cinematic']])}${row('Speed units', 'units', [['mph', 'MPH'], ['kmh', 'KM/H']])}${row('Co-driver voice', 'voice', [[true, 'On'], [false, 'Off']])}${row('Controller rumble', 'rumble', [[true, 'On'], [false, 'Off']])}${row('Automatic headlights', 'autoLights', [[true, 'On'], [false, 'Off']])}${row('Traction control', 'tc', [[true, 'On'], [false, 'Off · power slides']])}${row('Anti-lock brakes', 'abs', [[true, 'On'], [false, 'Off']])}${row('Stability assist', 'stab', [[true, 'On'], [false, 'Off']])}${row('Volume', 'volume', [[0, 'Mute'], [0.4, 'Low'], [0.8, 'Normal'], [1, 'Loud']])}
-      <p>Graphics quality applies from the next stage you load. Auto holds the frame rate by lowering resolution, then detail. Cinematic is the heaviest setting.</p><button class="btn pri" data-a="back">Done</button> <button class="btn sm" data-a="full">Toggle fullscreen</button> <button class="btn sm" data-a="wipe">Erase all progress</button>`, 'narrow',
-      { back: ret, set: (s) => { const [k, v] = s.split(':'); settings[k] = v === 'true' ? true : v === 'false' ? false : isNaN(+v) ? v : +v; input.rumbleOn = settings.rumble !== false; audio.setVolume(settings.volume); if (k === 'rumble' && settings.rumble) input.rumble(0.6, 0.6, 200); persist(); game.resize(); options(ret); },
+  let otab = 'sound';
+  const VOL = [[0, 'Off'], [0.2, '20%'], [0.4, '40%'], [0.6, '60%'], [0.8, '80%'], [1, '100%']], ONOFF = [[true, 'On'], [false, 'Off']];
+  function options(ret, refocus) {
+    const row = (name, key, opts, hint = '') => `<h3>${name}</h3><div class="tabs">${opts.map(([v, t]) => `<button class="btn sm ${String(settings[key]) === String(v) ? 'on' : ''}" data-a="set" data-v="${key}:${v}">${t}</button>`).join('')}</div>${hint ? `<p class="hint">${hint}</p>` : ''}`;
+    const racing = game.state === 'paused';
+    const body = {
+      sound: () => row('Everything', 'volume', VOL) + row('Vehicle engine', 'vol_engine', VOL, 'Plays a short rev as you change it.') + row('Tires, road and wind', 'vol_road', VOL) + row('Weather, birds and crowd', 'vol_ambient', VOL) + row('Crashes, horn and start lights', 'vol_effects', VOL) + row('Menu sounds', 'vol_menu', VOL) + row('Spoken co-driver', 'voice', ONOFF) + row('Co-driver volume', 'voiceVol', VOL.slice(1)),
+      picture: () => row('Graphics quality', 'quality', [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Cinematic']], (racing ? 'Applies from the next stage. The rest of this page changes right away. ' : '') + 'Auto holds the frame rate by lowering resolution, then detail.') + row('Resolution', 'scale', [[0.5, '50% · fastest'], [0.75, '75%'], [1, '100%'], [1.25, '125% · sharpest']]) + row('Shadows', 'shadows', ONOFF) + row('Glow and color effects', 'glow', [['auto', 'Match quality'], [true, 'On'], [false, 'Off']]) + row('Brightness', 'brightness', [[0.7, '70%'], [0.85, '85%'], [1, '100%'], [1.2, '120%'], [1.4, '140%']]) + row('Field of view', 'fovAdd', [[-8, 'Narrow'], [0, 'Normal'], [8, 'Wide'], [16, 'Extra wide']]) + row('Camera shake', 'shake', [[0, 'Off'], [0.5, 'Half'], [1, 'Full']]) + row('Frame rate limit', 'fpsCap', [[0, 'None'], [60, '60'], [30, '30 · saves battery']]) + row('Show the frame rate', 'showFps', ONOFF) + '<button class="btn sm" data-a="full">Full screen on or off</button>',
+      driving: () => row('Speed units', 'units', [['mph', 'MPH'], ['kmh', 'KM/H']]) + row('Controller rumble', 'rumble', ONOFF) + row('Automatic headlights', 'autoLights', ONOFF) + row('Traction control', 'tc', [[true, 'On'], [false, 'Off · power slides']]) + row('Anti-lock brakes', 'abs', ONOFF) + row('Stability assist', 'stab', ONOFF, racing ? 'The three driving aids apply from the next stage or restart.' : '') + (racing ? '' : '<button class="btn sm" data-a="wipe">Erase all progress</button>'),
+    }[otab]();
+    const top = ui.querySelector('.screen')?.scrollTop || 0;
+    show(`<h2>Options</h2><div class="tabs otabs">${[['sound', 'Sound'], ['picture', 'Picture'], ['driving', 'Driving']].map(([k, t]) => `<button class="btn ${k === otab ? 'on' : ''}" data-a="otab" data-v="${k}">${t}</button>`).join('')}</div>${body}
+      <div class="odone"><button class="btn pri" data-a="back">Done</button></div>`, 'narrow',
+      { back: () => { audio.stopPreview(); if (audio.ctx) audio.apply(); try { speechSynthesis.cancel(); } catch (e) { /* none */ } ret(); }, otab: (k) => { otab = k; options(ret, `[data-a=otab][data-v=${k}]`); },
+        set: (s) => { const [k, v] = s.split(':'); settings[k] = v === 'true' ? true : v === 'false' ? false : isNaN(+v) ? v : +v; input.rumbleOn = settings.rumble !== false; if (k === 'rumble' && settings.rumble) input.rumble(0.6, 0.6, 200); persist(); audio.apply(); game.applyVideo();
+          if (k === 'volume') audio.preview('engine', veh().sound); else if (k.startsWith('vol_')) audio.preview(k.slice(4), veh().sound); else if (k === 'voiceVol' && settings.voice) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance('Left four over crest'); u.volume = settings.voiceVol * settings.volume; u.rate = 1.2; speechSynthesis.speak(u); } catch (e) { /* none */ } }
+          options(ret, `[data-v="${s}"]`); },
         full: () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch (e) { toast('Fullscreen not available here'); } },
         wipe: (v, b) => { if (b.dataset.sure) { save = fresh(); persist(); title(); } else { b.dataset.sure = 1; b.textContent = 'Press again to erase everything'; } } });
+    const s0 = ui.querySelector('.screen'); if (refocus) { if (s0) s0.scrollTop = top; const f = ui.querySelector(refocus); if (f) setFocus(f); } else { setFocus(ui.querySelector('.otabs .on')); if (s0) s0.scrollTop = 0; }
   }
 
   // ---------- boot

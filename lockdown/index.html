@@ -618,8 +618,8 @@ class Spring {
    SECTION 5: INPUT (keyboard, gamepad, touch unified into abstract actions)
    ========================================================================== */
 const ACTIONS = ['left', 'right', 'up', 'down', 'interact', 'use', 'crouch', 'light', 'sprint', 'sw', 'inv', 'pause', 'jump', 'ff'];
-const PAD_BTN = { interact: 0, crouch: 1, use: 2, inv: 3, swPrev: 4, sw: 5, light: 6, sprint: 7, pause: 9 };
-const PAD_GLYPH = { interact: 'A', crouch: 'B', use: 'X', inv: 'Y', sw: 'RB', light: 'LT', sprint: 'RT', pause: 'Start', left: 'L-stick', right: 'L-stick', up: 'Up', down: 'Down', jump: 'Up' };
+const PAD_BTN = { interact: 0, crouch: 1, use: 2, inv: 3, swPrev: 4, sw: 5, light: 6, sprint: 7, pause: 9, ff: 11 };
+const PAD_GLYPH = { interact: 'A', crouch: 'B', use: 'X', inv: 'Y', sw: 'RB', light: 'LT', sprint: 'RT', pause: 'Start', ff: 'R3', left: 'L-stick', right: 'L-stick', up: 'Up', down: 'Down', jump: 'Up' };
 const TOUCH_GLYPH = { interact: 'HAND', crouch: 'DUCK', use: 'USE', inv: 'BOOK', sw: 'SWAP', light: 'LAMP', sprint: 'push far', pause: 'II', left: 'stick', right: 'stick', up: 'stick up', down: 'stick down', jump: 'stick up' };
 const KONAMI = ['up', 'up', 'down', 'down', 'left', 'right', 'left', 'right'];
 
@@ -789,6 +789,12 @@ const Input = {
     m.mx = mx; m.my = my;
     const ju = this.joy.on && this.joy.y < -0.6; if (ju && !this.joyUp) m.buf.up = true; this.joyUp = ju;   // stick-up edge (jump / climb)
     for (const k in this.dev) { const d = this.dev[k]; d.press = d.buf; d.buf = {}; }
+    // any controller that does not belong to a second player also drives player 1, in every scene
+    for (let i = 0; i < 4; i++) {
+      const d = this.dev['pad' + i]; if (!d.conn || Game.padOwner['pad' + i] != null) continue;
+      if (Math.abs(d.mx) > Math.abs(m.mx)) m.mx = d.mx; if (Math.abs(d.my) > Math.abs(m.my)) m.my = d.my;
+      for (const a in d.held) if (d.held[a]) m.held[a] = true; for (const a in d.press) if (d.press[a]) m.press[a] = true;
+    }
     this.menu = this.menuBuf; this.menuBuf = {};
     this.ptr.click = this.ptr.clickBuf; this.ptr.clickBuf = false; this.ptr.tap = this.ptr.tapBuf; this.ptr.tapBuf = false; this.ptr.wheel = this.ptr.wheelBuf; this.ptr.wheelBuf = 0;
     this.num = this.numBuf; this.numBuf = 0;
@@ -3619,7 +3625,7 @@ class PlayScene {
         const id = 'pad' + k, d = Input.dev[id];
         if (d.conn && Game.padOwner[id] == null && d.press.interact && Game.p1Dev !== id) {
           const free = w.surv.find(s => s.pl < 0 && !s.down); if (!free) continue;
-          Game.players.push({ dev: id, sid: free.id }); Game.padOwner[id] = Game.players.length - 1; this.markActive(); d.press.interact = false;
+          Game.players.push({ dev: id, sid: free.id }); Game.padOwner[id] = Game.players.length - 1; this.markActive(); d.press.interact = false; Input.dev.main.press.interact = false;
           Game.toast('Player ' + Game.players.length + ' joined', free.name + ' has a second pair of hands.', 'star'); Snd.sfx('chime'); Input.rumble(0.4, 120, id);
         }
       }

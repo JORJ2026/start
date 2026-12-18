@@ -209,7 +209,7 @@ export function initModes(G) {
       planeObj.position.set(A.x, A.y, A.z); planeObj.rotation.set(-A.pitch, A.h, A.roll, 'YXZ'); planeObj.userData.spin.rotation.z += dt * (10 + A.thr * 60);
     } else {
       const colIn = (k('KeyW') || (coarse && G.keys.up) ? 1 : 0) - (k('KeyS') || (coarse && G.keys.down) ? 1 : 0);
-      const fIn = (k('ArrowUp') ? 1 : 0) - (k('ArrowDown') ? 1 : 0) + stickY * (coarse ? 1 : 0), sIn = (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0), yIn = (k('ArrowLeft') ? 1 : 0) - (k('ArrowRight') ? 1 : 0) + stickX;
+      const fIn = (k('ArrowUp') ? 1 : 0) - (k('ArrowDown') ? 1 : 0) + stickY, sIn = (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0), yIn = (k('ArrowLeft') ? 1 : 0) - (k('ArrowRight') ? 1 : 0) + stickX;
       A.rpm = Math.min(1, A.rpm + dt * 0.4);
       A.h += yIn * dt * 1.1;
       A.pitch += (fIn * 0.3 - A.pitch) * Math.min(1, dt * 2); A.roll += (sIn * 0.25 - A.roll) * Math.min(1, dt * 2);

@@ -4036,6 +4036,7 @@ class CameraRig {
         break;
       }
     }
+    if (view.type === 'chase' || view.type === 'mount') fov += this.fovAdd || 0;
     if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = lerp(cam.fov, fov, this.first ? 1 : 1 - Math.exp(-6 * dt)); cam.updateProjectionMatrix(); }
     this.first = false;
   }
@@ -4108,9 +4109,9 @@ class PostFX {
         }` });
     this.rt = null;
   }
-  configure(quality) {
-    this.on = quality !== 'potato' && quality !== 'low';
-    this.bloomOn = quality === 'high' || quality === 'ultra';
+  configure(quality, glow) {
+    this.on = (quality !== 'potato' && quality !== 'low') || glow === true;
+    this.bloomOn = glow === true || (glow !== false && (quality === 'high' || quality === 'ultra'));
     this.samples = quality === 'ultra' ? 4 : quality === 'high' ? 4 : 2;
     this.dispose();
     if (this.on) this.resize();
@@ -4145,7 +4146,7 @@ class PostFX {
       }
       F.tBloom.value = this.rtA.texture; F.bloom.value = g.bloom;
     } else { F.tBloom.value = this.rt.texture; F.bloom.value = 0; }
-    F.tScene.value = this.rt.texture; F.exposure.value = g.exposure; F.sat.value = g.sat; F.contrast.value = g.contrast; F.warm.value = g.warm; F.vig.value = g.vig;
+    F.tScene.value = this.rt.texture; F.exposure.value = g.exposure * (this.bright || 1); F.sat.value = g.sat; F.contrast.value = g.contrast; F.warm.value = g.warm; F.vig.value = g.vig;
     this.pass(this.mFinal, null);
   }
 }
@@ -4899,18 +4900,21 @@ function updateVehicleLook(M, car, dt, env) {
 // ============================================================================
 //  Audio: synthesised engines, tyres, surface rumble, wind, impacts, horns, UI
 // ============================================================================
+// lp = low-pass range in Hz. Kept low so no engine turns into a whine at full throttle.
 const ENGINE_SOUND = {
-  electric: { f0: 90, f1: 1500, wave: 'electric', dist: 0, lp: [1800, 5200], putt: 0, gears: 1, vol: 0.22 },
-  single:   { f0: 26, f1: 105, wave: 'combust', dist: 0.55, lp: [500, 2400], putt: 0.65, gears: 0, vol: 0.38 },
-  vtwin:    { f0: 30, f1: 125, wave: 'combust', dist: 0.45, lp: [600, 2600], putt: 0.45, gears: 0, vol: 0.36 },
-  kart2:    { f0: 70, f1: 270, wave: 'combust', dist: 0.7, lp: [1200, 4600], putt: 0.15, gears: 1, vol: 0.32 },
-  twin:     { f0: 34, f1: 150, wave: 'combust', dist: 0.5, lp: [700, 3000], putt: 0.3, gears: 0, vol: 0.36 },
-  flat4:    { f0: 30, f1: 120, wave: 'combust', dist: 0.4, lp: [500, 2200], putt: 0.35, gears: 4, vol: 0.38 },
-  kei3:     { f0: 36, f1: 165, wave: 'combust', dist: 0.35, lp: [700, 2900], putt: 0.25, gears: 5, vol: 0.34 },
-  tuk2:     { f0: 30, f1: 115, wave: 'combust', dist: 0.6, lp: [600, 2600], putt: 0.75, gears: 4, vol: 0.38 },
-  sled2:    { f0: 52, f1: 230, wave: 'combust', dist: 0.6, lp: [900, 3800], putt: 0.2, gears: 0, vol: 0.34 },
-  diesel:   { f0: 18, f1: 62, wave: 'combust', dist: 0.5, lp: [300, 1400], putt: 0.8, gears: 0, vol: 0.42 },
+  electric: { f0: 55, f1: 205, wave: 'electric', dist: 0, lp: [260, 620], putt: 0, gears: 1, vol: 0.34 },
+  single:   { f0: 26, f1: 95, wave: 'combust', dist: 0.3, lp: [280, 900], putt: 0.55, gears: 0, vol: 0.4 },
+  vtwin:    { f0: 30, f1: 108, wave: 'combust', dist: 0.26, lp: [300, 950], putt: 0.4, gears: 0, vol: 0.38 },
+  kart2:    { f0: 48, f1: 158, wave: 'combust', dist: 0.3, lp: [380, 1250], putt: 0.15, gears: 1, vol: 0.32 },
+  twin:     { f0: 34, f1: 118, wave: 'combust', dist: 0.28, lp: [300, 1000], putt: 0.3, gears: 0, vol: 0.38 },
+  flat4:    { f0: 30, f1: 104, wave: 'combust', dist: 0.24, lp: [280, 900], putt: 0.35, gears: 4, vol: 0.4 },
+  kei3:     { f0: 36, f1: 120, wave: 'combust', dist: 0.22, lp: [300, 1000], putt: 0.25, gears: 5, vol: 0.36 },
+  tuk2:     { f0: 30, f1: 100, wave: 'combust', dist: 0.32, lp: [300, 950], putt: 0.6, gears: 4, vol: 0.4 },
+  sled2:    { f0: 44, f1: 145, wave: 'combust', dist: 0.3, lp: [360, 1150], putt: 0.2, gears: 0, vol: 0.34 },
+  diesel:   { f0: 18, f1: 60, wave: 'combust', dist: 0.3, lp: [200, 700], putt: 0.7, gears: 0, vol: 0.44 },
 };
+// each kind of sound has its own volume in Settings
+const SOUND_BUSES = ['engine', 'road', 'ambient', 'effects', 'menu'];
 
 class AudioFX {
   constructor(game) { this.g = game; this.ctx = null; this.eng = null; this.vol = 0.8; }
@@ -4921,32 +4925,50 @@ class AudioFX {
     this.comp = c.createDynamicsCompressor(); this.comp.threshold.value = -14; this.comp.ratio.value = 4;
     this.master = c.createGain(); this.master.gain.value = this.vol;
     this.master.connect(this.comp); this.comp.connect(c.destination);
+    this.bus = {}; for (const k of SOUND_BUSES) { const g = this.bus[k] = c.createGain(); g.gain.value = this.busLevel(k); g.connect(this.master); }
     const len = c.sampleRate * 2, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     this.noise = buf;
     this.shaper = (amt) => { const ws = c.createWaveShaper(), n = 1024, cur = new Float32Array(n); const k = amt * 60 + 1; for (let i = 0; i < n; i++) { const x = (i / n) * 2 - 1; cur[i] = ((1 + k) * x) / (1 + k * Math.abs(x)); } ws.curve = cur; return ws; };
   }
   setVolume(v) { this.vol = v; if (this.master) this.master.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05); }
-  suspend(on) { if (!this.ctx) return; try { on ? this.ctx.suspend() : this.ctx.resume(); } catch (e) {} }
+  busLevel(k) { const v = this.g.settings['vol_' + k]; return this.hushed && k !== 'menu' && k !== this.loud ? 0 : v == null ? 0.8 : v; }
+  applyMix() { if (!this.ctx) return; const t = this.ctx.currentTime; for (const k of SOUND_BUSES) this.bus[k].gain.setTargetAtTime(this.busLevel(k), t, 0.03); }
+  // paused: the stage goes silent but the menus can still click, and Settings can play samples
+  suspend(on) { this.stopPreview(); this.hushed = !!on; this.applyMix(); }
+  // let the player hear a volume as they change it: the engine and tires get a short rev
+  preview(kind, type) {
+    this.init(); if (!this.ctx || kind === 'menu') return;
+    this.stopPreview();
+    if (kind === 'effects') { this.loud = kind; this.applyMix(); this.hit(9); this._pv = setTimeout(() => this.stopPreview(), 700); return; }
+    const was = this.hushed; if (!this.eng) { this.startEngine(type); this._pvOwn = true; } this._pvWas = was; this._pvOn = true; this.hushed = true; this.loud = kind; this.applyMix();
+    const car = { u: 0, P: { vTop: 24 }, rpm: 0, thr: 0, misT: 0, shiftT: 0, damage: { engine: 0, body: 0, susp: 0, tires: [] }, wheelSurf: [SURF.GRAVEL, SURF.GRAVEL, SURF.GRAVEL, SURF.GRAVEL], skid: 0, spin: 0, N: 1, offRoad: 0, inWater: 0, boost: 0 };
+    let n = 0; this._pv = setInterval(() => { n += 0.05; const k = n < 1.6 ? n / 1.6 : Math.max(0, 1 - (n - 1.6) / 0.7); car.u = k * 22; car.rpm = 0.15 + k * 0.85; car.thr = n < 1.6 ? 1 : 0; this.updateEngine(car, kind === 'ambient' ? 1 : 0, 0.05); if (n > 2.3) this.stopPreview(); }, 50);
+  }
+  stopPreview() {
+    if (!this._pv) return; clearInterval(this._pv); clearTimeout(this._pv); this._pv = 0; this.loud = null;
+    if (this._pvOn) { this._pvOn = false; this.hushed = this._pvWas; } if (this._pvOwn) { this._pvOwn = false; this.stopEngine(); }
+    this.applyMix();
+  }
   noiseSrc() { const s = this.ctx.createBufferSource(); s.buffer = this.noise; s.loop = true; s.loopStart = Math.random(); return s; }
 
   // ---- engine + continuous layers ------------------------------------------------
   startEngine(type) {
-    this.stopEngine();
+    this.stopPreview(); this.stopEngine(); this.hushed = false; this.applyMix();
     if (!this.ctx) return;
     const c = this.ctx, T = ENGINE_SOUND[type] || ENGINE_SOUND.single, e = { T };
-    e.out = c.createGain(); e.out.gain.value = 0; e.out.connect(this.master);
-    e.lp = c.createBiquadFilter(); e.lp.type = 'lowpass'; e.lp.frequency.value = T.lp[0]; e.lp.Q.value = 0.8;
+    e.out = c.createGain(); e.out.gain.value = 0; e.out.connect(this.bus.engine);
+    e.lp = c.createBiquadFilter(); e.lp.type = 'lowpass'; e.lp.frequency.value = T.lp[0]; e.lp.Q.value = 0.5;
     e.amp = c.createGain(); e.amp.gain.value = 0.6;
     if (T.wave === 'electric') {
       e.o1 = c.createOscillator(); e.o1.type = 'sawtooth';
       e.o2 = c.createOscillator(); e.o2.type = 'sine';
-      const g1 = c.createGain(); g1.gain.value = 0.18; const g2 = c.createGain(); g2.gain.value = 0.5;
+      const g1 = c.createGain(); g1.gain.value = 0.3; const g2 = c.createGain(); g2.gain.value = 0.7;
       e.o1.connect(g1); e.o2.connect(g2); g1.connect(e.lp); g2.connect(e.lp);
-      e.o3 = c.createOscillator(); e.o3.type = 'triangle'; const g3 = c.createGain(); g3.gain.value = 0.25; e.o3.connect(g3); g3.connect(e.lp);
+      e.o3 = c.createOscillator(); e.o3.type = 'triangle'; const g3 = c.createGain(); g3.gain.value = 0.5; e.o3.detune.value = 9; e.o3.connect(g3); g3.connect(e.lp);
     } else {
       e.o1 = c.createOscillator(); e.o1.type = 'sawtooth';
-      e.o2 = c.createOscillator(); e.o2.type = 'square';
+      e.o2 = c.createOscillator(); e.o2.type = 'triangle';
       const g1 = c.createGain(); g1.gain.value = 0.5; const g2 = c.createGain(); g2.gain.value = 0.3;
       const ws = this.shaper(T.dist);
       e.o1.connect(g1); e.o2.connect(g2); g1.connect(ws); g2.connect(ws); ws.connect(e.lp);
@@ -4959,16 +4981,17 @@ class AudioFX {
     e.lp.connect(e.amp); e.amp.connect(e.out);
     e.o1.start(); e.o2.start(); if (e.o3) e.o3.start();
     // skid / rumble / wind / crowd from noise
-    const mk = (type, f, q) => { const s = this.noiseSrc(), fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = c.createGain(); g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(this.master); s.start(); return { s, fl, g }; };
-    e.skid = mk('bandpass', 1200, 1.4); e.rum = mk('lowpass', 260, 0.7); e.wind = mk('bandpass', 700, 0.5); e.crowd = mk('bandpass', 1400, 0.8); e.water = mk('highpass', 1600, 0.5);
-    e.rattle = mk('bandpass', 2600, 3);
-    // turbo whistle
-    e.tw = c.createOscillator(); e.tw.type = 'sine'; e.twG = c.createGain(); e.twG.gain.value = 0; e.tw.connect(e.twG); e.twG.connect(this.master); e.tw.start();
+    const mk = (type, f, q, bus) => { const s = this.noiseSrc(), fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = c.createGain(); g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(this.bus[bus || 'road']); s.start(); return { s, fl, g }; };
+    e.skid = mk('bandpass', 900, 1); e.rum = mk('lowpass', 260, 0.7); e.wind = mk('bandpass', 700, 0.5); e.crowd = mk('bandpass', 1000, 0.8, 'ambient'); e.water = mk('highpass', 1600, 0.5);
+    e.rattle = mk('bandpass', 1200, 1.5);
+    // turbo: a breathy rush of air
+    e.tw = c.createOscillator(); e.tw.type = 'sine'; e.twG = c.createGain(); e.twG.gain.value = 0; e.tw.connect(e.twG); e.twG.connect(this.bus.engine); e.tw.start();
     e.gearT = 0; e.lastG = 0;
     this.eng = e;
   }
   stopEngine() {
     const e = this.eng; this.eng = null;
+    if (this.hushed) { this.hushed = false; this.applyMix(); } // leaving a paused stage
     if (!e || !this.ctx) return;
     const t = this.ctx.currentTime;
     try { e.out.gain.setTargetAtTime(0, t, 0.05); } catch (er) {}
@@ -4984,8 +5007,8 @@ class AudioFX {
     const f = T.f0 + (T.f1 - T.f0) * r;
     const k = 0.03;
     e.o1.frequency.setTargetAtTime(f, t, k);
-    e.o2.frequency.setTargetAtTime(T.wave === 'electric' ? f * 2.01 : f * 0.5, t, k);
-    if (e.o3) e.o3.frequency.setTargetAtTime(f * 3.02, t, k);
+    e.o2.frequency.setTargetAtTime(f * 0.5, t, k);
+    if (e.o3) e.o3.frequency.setTargetAtTime(f, t, k);
     if (e.lfo) e.lfo.frequency.setTargetAtTime(f * 0.5, t, k);
     e.lp.frequency.setTargetAtTime(T.lp[0] + (T.lp[1] - T.lp[0]) * (0.25 + car.thr * 0.75) * clamp(r, 0, 1), t, 0.05);
     const load = 0.45 + car.thr * 0.55 * (car.shiftT > 0 ? 0.4 : 1) * (car.misT > 0 ? 0.2 : 1);
@@ -4995,7 +5018,7 @@ class AudioFX {
     const surf = car.wheelSurf[2], S = SURFACES[surf];
     const loose = S.fx !== 'smoke' && S.fx !== 'ice';
     const sk = car.N > 0 ? clamp(car.skid * (loose ? 0.6 : 1) + car.spin * 0.3, 0, 1) : 0;
-    e.skid.fl.frequency.setTargetAtTime(loose ? 500 : 1400, t, 0.05);
+    e.skid.fl.frequency.setTargetAtTime(loose ? 500 : 900, t, 0.05);
     e.skid.g.gain.setTargetAtTime(sk * (loose ? 0.22 : 0.3) * clamp(spd / 6, 0, 1), t, 0.04);
     const rough = (S.rough + car.offRoad * 0.6 + (loose ? 0.25 : 0.05));
     e.rum.g.gain.setTargetAtTime(car.N > 0 ? clamp(rough * spd / 28, 0, 0.42) : 0, t, 0.05);
@@ -5003,46 +5026,46 @@ class AudioFX {
     e.wind.g.gain.setTargetAtTime(clamp((spd * spd) / 1400, 0, 0.18), t, 0.1);
     e.crowd.g.gain.setTargetAtTime(clamp(crowdNear, 0, 1) * 0.16, t, 0.2);
     e.water.g.gain.setTargetAtTime(car.inWater > 0 ? clamp(spd / 10, 0, 1) * 0.35 : 0, t, 0.05);
-    // turbo whistle rises with boost
+    // turbo rises with boost (it used to whistle up to 6,000 Hz)
     const bst = P.turbo ? car.boost : 0;
-    e.tw.frequency.setTargetAtTime(1800 + bst * 4200, t, 0.05);
-    e.twG.gain.setTargetAtTime(bst * car.thr * 0.035, t, 0.05);
+    e.tw.frequency.setTargetAtTime(320 + bst * 380, t, 0.05);
+    e.twG.gain.setTargetAtTime(bst * car.thr * 0.03, t, 0.05);
     // loose-panel rattles and flat-tyre flapping grow with damage
     const D = car.damage, flats = D.tires.filter((x) => x > 0.9).length;
     e.rattle.g.gain.setTargetAtTime(car.N > 0 ? clamp((D.body * 0.5 + D.susp * 0.4) * rough * spd / 20 + flats * clamp(spd / 15, 0, 1) * 0.12, 0, 0.3) : 0, t, 0.05);
-    e.rattle.fl.frequency.setTargetAtTime(flats ? 380 : 2600, t, 0.1);
+    e.rattle.fl.frequency.setTargetAtTime(flats ? 380 : 1200, t, 0.1);
   }
 
   // ---- one-shots ------------------------------------------------------------------
-  burst(dur, f, type, vol, q) {
+  burst(dur, f, type, vol, q, bus) {
     if (!this.ctx) return;
     const c = this.ctx, t = c.currentTime, s = this.noiseSrc(), fl = c.createBiquadFilter(), g = c.createGain();
     fl.type = type || 'lowpass'; fl.frequency.value = f; fl.Q.value = q || 0.7;
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
-    s.connect(fl); fl.connect(g); g.connect(this.master); s.start(t); s.stop(t + dur + 0.05);
+    s.connect(fl); fl.connect(g); g.connect(this.bus[bus || 'effects']); s.start(t); s.stop(t + dur + 0.05);
   }
-  tone(f, dur, type, vol, f2, delay) {
+  tone(f, dur, type, vol, f2, delay, bus) {
     if (!this.ctx) return;
     const c = this.ctx, t = c.currentTime + (delay || 0), o = c.createOscillator(), g = c.createGain();
     o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
-    o.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + 0.05);
+    o.connect(g); g.connect(this.bus[bus || 'effects']); o.start(t); o.stop(t + dur + 0.05);
   }
   hit(v, soft) {
     const a = clamp(v / 14, 0.08, 1);
     if (soft) { this.burst(0.25, 400, 'lowpass', a * 0.5); return; }
     this.burst(0.18 + a * 0.3, 900 + a * 900, 'lowpass', a * 0.9);
     this.tone(90, 0.25, 'sine', a * 0.6, 40);
-    if (a > 0.5) this.burst(0.5, 3200, 'bandpass', a * 0.25, 2);   // rattle
+    if (a > 0.5) this.burst(0.5, 1800, 'bandpass', a * 0.25, 1.2);   // rattle
   }
-  shift(up) { if (!this.ctx) return; this.burst(0.06, up ? 1800 : 900, 'bandpass', 0.12, 2); this.tone(up ? 140 : 110, 0.08, 'triangle', 0.08, 70); }
-  blowOff(v) { if (!this.ctx) return; this.burst(0.45, 2800, 'highpass', 0.18 * clamp(v, 0.4, 1), 0.7); this.tone(3600, 0.25, 'sine', 0.025, 1600); }
-  pop(mis) { if (!this.ctx) return; this.burst(0.09, mis ? 500 : 900, 'lowpass', mis ? 0.35 : 0.55); this.tone(mis ? 80 : 120, 0.1, 'square', 0.12, 40); }
-  warn() { if (!this.ctx) return; [0, 0.22].forEach((d) => this.tone(1500, 0.14, 'square', 0.06, null, d)); }
+  shift(up) { if (!this.ctx) return; this.burst(0.06, up ? 900 : 600, 'bandpass', 0.12, 1, 'engine'); this.tone(up ? 140 : 110, 0.08, 'triangle', 0.08, 70, 0, 'engine'); }
+  blowOff(v) { if (!this.ctx) return; this.burst(0.4, 1100, 'bandpass', 0.2 * clamp(v, 0.4, 1), 0.7, 'engine'); }
+  pop(mis) { if (!this.ctx) return; this.burst(0.09, mis ? 500 : 900, 'lowpass', mis ? 0.35 : 0.55, 0, 'engine'); this.tone(mis ? 80 : 120, 0.1, 'triangle', 0.16, 40, 0, 'engine'); }
+  warn() { if (!this.ctx) return; [0, 0.22].forEach((d) => this.tone(740, 0.14, 'triangle', 0.1, null, d)); }
   land(v) { const a = clamp(v / 9, 0.1, 1); this.tone(70, 0.3, 'sine', a * 0.7, 30); this.burst(0.2, 500, 'lowpass', a * 0.4); }
   splash() { this.burst(0.9, 2000, 'highpass', 0.5); }
-  ui() { this.init(); this.tone(1250, 0.05, 'square', 0.05); }
-  beep(go) { this.tone(go ? 1320 : 660, go ? 0.5 : 0.22, 'square', 0.12); }
+  ui() { this.init(); this.tone(600, 0.05, 'triangle', 0.1, null, 0, 'menu'); }
+  beep(go) { this.tone(go ? 880 : 440, go ? 0.5 : 0.22, 'triangle', 0.2); }
   horn(type) {
     this.init();
     switch (type) {
@@ -5420,25 +5443,50 @@ class UI {
   }
   // ---- settings
   act_settings(d) { this.showSettings(d && d.from); }
-  showSettings(from) {
-    const s = this.g.settings;
+  act_stab(d) { this.stab = d.tab; this.showSettings(d.from || null, `[data-act=stab][data-tab=${d.tab}]`); }
+  act_fullscreen() { try { const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => this.g.toast('Full screen needs a click or a key press. Try F11.')); } catch (e) { this.g.toast('Full screen is not available here.'); } }
+  showSettings(from, refocus) {
+    const s = this.g.settings, tab = this.stab || 'sound', live = from === 'pause';
     const opt = (key, vals, labels) => `<div class="seg" data-key="${key}">${vals.map((v, i) => `<button class="${String(s[key]) === String(v) ? 'on' : ''}" data-act="set" data-key="${key}" data-val="${v}">${labels ? labels[i] : v}</button>`).join('')}</div>`;
-    this.screen(`<header class="s-head"><button class="btn back" data-act="${from === 'pause' ? 'pauseback' : 'back'}">‹ Back</button><h2>Settings</h2></header>
-      <div class="settings">
+    const vol = (key) => opt(key, [0, 0.2, 0.4, 0.6, 0.8, 1], ['Off', '20%', '40%', '60%', '80%', '100%']), onoff = (key) => opt(key, [true, false], ['On', 'Off']);
+    const body = tab === 'sound' ? `
+        <label>Everything</label>${vol('volume')}
+        <label>Vehicle engine</label>${vol('vol_engine')}
+        <label>Tires, road and wind</label>${vol('vol_road')}
+        <label>Crowd</label>${vol('vol_ambient')}
+        <label>Crashes, horn, lights</label>${vol('vol_effects')}
+        <label>Menu sounds</label>${vol('vol_menu')}
+        <label>Co-driver voice</label>${onoff('voice')}
+        <label>Co-driver volume</label>${opt('voiceVol', [0.2, 0.4, 0.6, 0.8, 1], ['20%', '40%', '60%', '80%', '100%'])}`
+      : tab === 'picture' ? `
         <label>Graphics</label>${opt('quality', ['potato', 'low', 'medium', 'high', 'ultra'], ['Potato', 'Low', 'Medium', 'High', 'Ultra'])}
+        ${live ? '<span></span><p class="dim s-hint">Scenery, grass and shadow detail change on the next stage. The rest changes right away.</p>' : ''}
+        <label>Resolution</label>${opt('scale', [0.5, 0.75, 1, 1.25], ['50% · fastest', '75%', '100%', '125% · sharpest'])}
+        <label>Shadows</label>${onoff('shadows')}
+        <label>Glow and color</label>${opt('glow', ['auto', true, false], ['Match graphics', 'On', 'Off'])}
+        <label>Brightness</label>${opt('brightness', [0.7, 0.85, 1, 1.2, 1.4], ['70%', '85%', '100%', '120%', '140%'])}
+        <label>Field of view</label>${opt('fovAdd', [-8, 0, 8, 16], ['Narrow', 'Normal', 'Wide', 'Extra wide'])}
+        <label>Camera shake</label>${onoff('shake')}
+        <label>Frame rate limit</label>${opt('fpsCap', [0, 60, 30], ['None', '60', '30 · saves battery'])}
+        <label>Show frame rate</label>${onoff('showFps')}
+        <label>Stage map</label>${opt('minimap', [true, false], ['Show', 'Hide'])}
+        <label>Full screen</label><div class="seg"><button data-act="fullscreen">On or off</button></div>`
+      : `
         <label>Speed units</label>${opt('units', ['kmh', 'mph'], ['km/h', 'mph'])}
-        <label>Co-driver voice</label>${opt('voice', [true, false], ['On', 'Off'])}
-        <label>Sound volume</label>${opt('volume', [0, 0.35, 0.7, 1], ['Off', 'Low', 'Medium', 'High'])}
         <label>Driving assists</label>${opt('assist', [0, 0.35, 0.6, 0.9], ['Off', 'Low', 'Medium', 'High'])}
         <label>Transmission</label>${opt('trans', ['auto', 'manual'], ['Automatic', 'Manual (E / Q, RB / LB)'])}
         <label>Default camera</label><div class="seg wrap">${CAMERAS.map((c, i) => `<button class="${s.camera === i ? 'on' : ''}" data-act="set" data-key="camera" data-val="${i}">${escHtml(c.name)}</button>`).join('')}</div>
         <label>Touch steering</label>${opt('touch', ['slide', 'buttons', 'tilt'], ['Slide', 'Buttons', 'Tilt'])}
         <label>Touch controls</label>${opt('touchShow', ['auto', 'on', 'off'], ['Auto', 'Always', 'Hidden'])}
-        <label>Stage map</label>${opt('minimap', [true, false], ['Show', 'Hide'])}
-        <label>Camera shake</label>${opt('shake', [true, false], ['On', 'Off'])}
-        <label>Controller rumble</label>${opt('rumble', [true, false], ['On', 'Off'])}
-        <label>Stick response</label>${opt('stick', [1, 1.4, 2], ['Linear', 'Default', 'Smooth centre'])}
+        <label>Controller rumble</label>${onoff('rumble')}
+        <label>Stick response</label>${opt('stick', [1, 1.4, 2], ['Linear', 'Default', 'Smooth center'])}`;
+    const top = this.root.scrollTop;
+    this.screen(`<header class="s-head"><button class="btn back" data-act="${live ? 'pauseback' : 'back'}">‹ Back</button><h2>Settings</h2></header>
+      <div class="tabs">${[['sound', 'Sound'], ['picture', 'Picture'], ['driving', 'Driving']].map(([id, n]) => `<button class="tab ${id === tab ? 'on' : ''}" data-act="stab" data-tab="${id}" data-from="${live ? 'pause' : ''}">${n}</button>`).join('')}</div>
+      <div class="settings">${body}
       </div>`);
+    if (refocus) { const el = this.root.querySelector(refocus); if (el) { el.focus({ preventScroll: true }); } if (!refocus.includes('stab')) this.root.scrollTop = top; }
+    else { const el = this.root.querySelector('.tabs .tab.on'); if (el && this.g.input.usingPad) el.focus({ preventScroll: true }); }
   }
   act_set(d) {
     const s = this.g.settings;
@@ -5447,9 +5495,12 @@ class UI {
     if (d.key === 'touch' && v === 'tilt') this.g.input.enableTilt().then((ok) => { if (!ok) this.g.toast('Tilt steering needs motion access, which this browser frame does not allow. Using slide steering.'); });
     this.g.applySettings();
     this.g.persist();
-    this.showSettings(this.root.querySelector('[data-act=pauseback]') ? 'pause' : null);
+    const A = this.g.audio, car = this.g.session && this.g.session.mode !== 'attract' ? this.g.session.veh : VEHICLE_BY_ID[this.g.save.vehicle];
+    if (d.key === 'volume') A.preview('engine', car && car.engine); else if (d.key.startsWith('vol_')) A.preview(d.key.slice(4), car && car.engine);
+    else if (d.key === 'voiceVol' && s.voice) { try { speechSynthesis.cancel(); speechSynthesis.resume(); const u = new SpeechSynthesisUtterance('Left four over crest'); u.volume = s.voiceVol * s.volume; u.rate = 1.2; speechSynthesis.speak(u); } catch (e) {} }
+    this.showSettings(this.root.querySelector('[data-act=pauseback]') ? 'pause' : null, `[data-key="${d.key}"][data-val="${d.val}"]`);
   }
-  act_pauseback() { this.showPause(); }
+  act_pauseback() { this.g.audio.stopPreview(); this.showPause(); }
   // ---- help
   act_help() {
     this.screen(`<header class="s-head"><button class="btn back" data-act="back">‹ Back</button><h2>How to play</h2></header>
@@ -5855,13 +5906,15 @@ class MenuNav {
 //  Game: renderer, save data, stage sessions, main loop
 // ============================================================================
 const SAVE_KEY = 'wrc_rough_v1';
-const DEFAULT_SETTINGS = { trans: 'auto', quality: 'medium', units: 'kmh', voice: true, assist: 0.6, camera: 0, touch: 'slide', touchShow: 'auto', minimap: true, shake: true, rumble: true, stick: 1.4, volume: 0.7 };
+const DEFAULT_SETTINGS = { trans: 'auto', quality: 'medium', units: 'kmh', voice: true, assist: 0.6, camera: 0, touch: 'slide', touchShow: 'auto', minimap: true, shake: true, rumble: true, stick: 1.4, volume: 0.8,
+  vol_engine: 0.6, vol_road: 0.8, vol_ambient: 0.8, vol_effects: 0.8, vol_menu: 0.6, voiceVol: 1, scale: 1, shadows: true, glow: 'auto', brightness: 1, fovAdd: 0, fpsCap: 0, showFps: false };
 const PEN_RESET = 5;
 
 class Game {
   constructor() {
     this.save = this.load();
     this.settings = Object.assign({}, DEFAULT_SETTINGS, this.save.settings || {});
+    this.settings.volume = Math.round((this.settings.volume == null ? 0.8 : this.settings.volume) * 5) / 5; // older saves used other steps
     this.save.settings = this.settings;
     this.profile = this.save;
     const isTouch = matchMedia('(pointer: coarse)').matches;
@@ -5910,8 +5963,13 @@ class Game {
     const q = this.settings.quality;
     GFX.quality = q;
     const pr = { potato: 0.6, low: 0.85, medium: 1.25, high: 1.6, ultra: 2 }[q] || 1;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pr));
-    this.renderer.shadowMap.enabled = q !== 'potato';
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pr) * (this.settings.scale || 1));
+    const sh = q !== 'potato' && this.settings.shadows !== false;
+    if (this.renderer.shadowMap.enabled !== sh) { this.renderer.shadowMap.enabled = sh; this.scene.traverse((o) => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; }); }
+    this.renderer.toneMappingExposure = 1.05 * this.settings.brightness; this.post.bright = this.settings.brightness;
+    this.rig.fovAdd = this.settings.fovAdd || 0;
+    if (!this.fpsEl) { this.fpsEl = document.createElement('div'); this.fpsEl.className = 'fps'; document.body.appendChild(this.fpsEl); } this.fpsEl.style.display = this.settings.showFps ? '' : 'none';
+    if (this.session && this.session.caller) { const c = this.session.caller; c.enabled = !!this.settings.voice; c.opts.volume = this.settings.voiceVol * this.settings.volume; }
     this.input.touchMode = this.settings.touch;
     this.input.stickExp = this.settings.stick || 1.4;
     const show = this.settings.touchShow === 'on' || (this.settings.touchShow === 'auto' && this.isTouch);
@@ -5919,8 +5977,8 @@ class Game {
     document.body.classList.toggle('tm-buttons', this.settings.touch === 'buttons');
     document.body.classList.toggle('tm-tilt', this.settings.touch === 'tilt');
     if (this.session && this.session.car) this.session.car.assist = this.settings.assist;
-    if (this._postQ !== q) { this._postQ = q; this.post.configure(q); }
-    if (this.audio) this.audio.setVolume(this.settings.volume == null ? 0.7 : this.settings.volume);
+    const pq = q + this.settings.glow; if (this._postQ !== pq) { this._postQ = pq; this.post.configure(q, this.settings.glow); }
+    if (this.audio) { this.audio.setVolume(this.settings.volume); this.audio.applyMix(); }
     this.resize();
   }
   resize() {
@@ -6004,7 +6062,7 @@ class Game {
     M.root.traverse((o) => { if (o.isMesh) o.castShadow = q !== 'potato'; });
     if (mode !== 'attract') {
       const v = crew.voice || {};
-      s.caller = new PaceCaller(st.notes, { voice: this.settings.voice, lang: v.lang || 'en-GB', rate: v.rate || 1.2, pitch: v.pitch || 1.05, lead: 3.2 * (crew.lead || 1) });
+      s.caller = new PaceCaller(st.notes, { voice: this.settings.voice, volume: this.settings.voiceVol * this.settings.volume, lang: v.lang || 'en-GB', rate: v.rate || 1.2, pitch: v.pitch || 1.05, lead: 3.2 * (crew.lead || 1) });
       s.caller.reset(st.startS - 3);
       this.prepareRivals(s);
     }
@@ -6192,6 +6250,8 @@ class Game {
 
   // ---- frame ----------------------------------------------------------------
   frame(now) {
+    const cap = this.settings.fpsCap; if (cap && now - this.last < 1000 / cap - 2) { requestAnimationFrame((t) => this.frame(t)); return; }
+    if (this.settings.showFps && this.fpsEl) { this.fc = (this.fc || 0) + 1; if (now - (this.fcT || 0) > 500) { this.fpsEl.textContent = Math.round(this.fc * 1000 / (now - (this.fcT || now - 500))) + ' FPS'; this.fcT = now; this.fc = 0; } }
     const dt = Math.min(0.05, (now - this.last) / 1000); this.last = now;
     this.clock += dt;
     const s = this.session;

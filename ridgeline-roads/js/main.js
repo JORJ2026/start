@@ -432,8 +432,8 @@ function drive(dt) {
   let fwd = S.vx * fx + S.vz * fz, latx = S.vx - fx * fwd, latz = S.vz - fz * fwd;
   const up = keys.up && S.mode === 'drive', dn = keys.down && S.mode === 'drive', grounded = S.vy === 0, turbo = keys.run && S.mode === 'drive', maxF = (S.onRoad ? 55 : 30) * Math.sqrt(SPEEDMUL) * (turbo ? 1.5 : 1), acc = 18 * SPEEDMUL * (turbo ? 1.6 : 1);
   if (grounded) {
-    if (up) fwd += (fwd < 0 ? 28 : acc * Math.max(0.3, 1 - Math.pow(Math.max(0, fwd) / maxF, 2))) * dt;
-    if (dn) fwd -= (fwd > 0.5 ? 32 : 9 * Math.max(0, 1 + fwd / 14)) * dt;
+    if (up) fwd += (fwd < 0 ? 28 : acc * Math.max(0.3, 1 - Math.pow(Math.max(0, fwd) / maxF, 2))) * dt * (TU ? TU.gas : 1);
+    if (dn) fwd -= (fwd > 0.5 ? 32 : 9 * Math.max(0, 1 + fwd / 14)) * dt * (TU ? TU.brake : 1);
     if (!up && !dn) fwd -= Math.sign(fwd) * Math.min(Math.abs(fwd), (S.mode === 'drive' ? 1.2 : 12) * dt);
     fwd -= fwd * (S.onRoad ? 0.03 : 0.25) * dt; if (fwd > maxF) fwd -= (fwd - maxF) * 2 * dt;
     if (keys.hb && S.mode === 'drive') fwd -= Math.sign(fwd) * Math.min(Math.abs(fwd), 11 * dt);
@@ -939,7 +939,10 @@ loadJSON(CFG.map).then(d => {
   if (!q && sg && GFX.some(g => g.id === sg)) applyGfx(GFX.find(g => g.id === sg), true); else setDetail(q ? Math.min(3, +q[1]) : d0 !== null ? Math.min(3, +d0) : 0, true);
   restoreGS(); }
 TU = initTouch({ keys, onKey: (code, down = true) => document.body.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, bubbles: true })), toggleFoot });
-window.__rr = { AW, RIDE, w2ll, PH, ROUTE, GAS, HS, camera, XT, setGfx, GFX, listTrails, startTrail, openTrailPicker, getTrail: () => trail, g5, MD, atlas, job: () => job, setDetail: d => setDetail(d), ll2w: (lon, lat) => { const [fx, fy] = lonlatToTile(lon, lat); return [(fx - world.ox) * TS, (fy - world.oy) * TS]; }, view: null, S, P, world, life, travel, keys, setCam: m => camMode = m, CAM_NAMES, begin, toggleFoot, newJob, sky, ENV, fps: 0, renderer, TS };
+// controller (pad-config.js): the same analogue steering, walking, look and zoom that the touch stick uses, plus gas and brake
+if (!TU) TU = { steer: 0, fwd: 0, yaw: 0, zoom: 1, looking: 0, setMode() { }, tick(dt) { if (this.looking > 0) this.looking -= dt; else this.yaw *= Math.max(0, 1 - dt * 1.5); } };
+TU.gas = TU.brake = 1;
+window.__rr = { TU, state: () => state, camMode: () => camMode, fpLook: (x, y) => { if (S.mode === 'walk') P.h -= x; else { fpYaw = Math.max(-2.6, Math.min(2.6, fpYaw - x)); } fpPitch = Math.max(S.mode === 'walk' ? -1.2 : -0.6, Math.min(S.mode === 'walk' ? 1.2 : 0.6, fpPitch - y)); }, fpCenter: dt => { if (S.mode !== 'walk') fpYaw *= Math.max(0, 1 - dt * 3); }, AW, RIDE, w2ll, PH, ROUTE, GAS, HS, camera, XT, setGfx, GFX, listTrails, startTrail, openTrailPicker, getTrail: () => trail, g5, MD, atlas, job: () => job, setDetail: d => setDetail(d), ll2w: (lon, lat) => { const [fx, fy] = lonlatToTile(lon, lat); return [(fx - world.ox) * TS, (fy - world.oy) * TS]; }, view: null, S, P, world, life, travel, keys, setCam: m => camMode = m, CAM_NAMES, begin, toggleFoot, newJob, sky, ENV, fps: 0, renderer, TS };
 let fpsN = 0, fpsT = performance.now(); let govLow = 0, govSteps = 0;
 setInterval(() => { const n = performance.now(); window.__rr.fps = Math.round(fpsN * 1000 / (n - fpsT)); fpsN = 0; fpsT = n;
   // v6.2 adaptive quality: two slow samples in a row (and the tab is visible) steps the detail preset down once, up to two steps
