@@ -1,4 +1,4 @@
-# Jack’s Guitar Projects
+# Jack’s Projects
 
 A library of browser apps on one site: guitar and music apps, games, 3D simulators, creative studios and everyday tools. No build step and no server code.
 

@@ -1,45 +1,20 @@
-// 1. Tune up: each button plays its open string.
-(() => {
-  const cache = {};
-  let ctx = null;
-
-  function note(midi) {                       // plucked string (Karplus-Strong)
-    if (!ctx) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ctx = new A(); }
-    ctx.resume();
-    if (!cache[midi]) {
-      const sr = ctx.sampleRate, f = 440 * 2 ** ((midi - 69) / 12), len = Math.floor(sr * 3.2), period = sr / f - 0.5, n = Math.floor(period), frac = period - n;
-      const buf = ctx.createBuffer(1, len, sr), d = buf.getChannelData(0);
-      for (let i = 0; i <= n + 1; i++) d[i] = Math.random() * 2 - 1;
-      for (let k = 0; k < 3; k++) for (let i = n + 1; i > 0; i--) d[i] = (d[i] + d[i - 1]) / 2;
-      const a = i => d[i - n] * (1 - frac) + d[i - n - 1] * frac;      // fractional delay keeps it in tune
-      for (let i = n + 2; i < len; i++) d[i] = 0.4985 * (a(i) + (i > n + 2 ? a(i - 1) : a(i)));
-      let pk = 0; for (let i = 0; i < len; i++) pk = Math.max(pk, Math.abs(d[i]));
-      for (let i = 0; i < len; i++) d[i] *= 0.4 / pk * Math.min(1, (len - i) / (sr * 0.3));
-      cache[midi] = buf;
-    }
-    const s = ctx.createBufferSource(); s.buffer = cache[midi]; s.connect(ctx.destination); s.start();
-  }
-
-  document.querySelectorAll('.tune button').forEach(b => b.addEventListener('click', () => note(+b.dataset.midi)));
-})();
-
-// 2. The library: a list of everything, shelves of covers, and a page for each app.
+// The library: a list of everything, shelves of covers, and a page for each app.
 (() => {
   const $ = (s, r = document) => r.querySelector(s), APPS = window.APPS, CATS = window.CATEGORIES, byId = Object.fromEntries(APPS.map(a => [a.id, a]));
   const el = (tag, o = {}, ...kids) => { const e = document.createElement(tag); for (const k in o) if (k === 'class') e.className = o[k]; else if (k in e) e[k] = o[k]; else e.setAttribute(k, o[k]); e.append(...kids.filter(Boolean)); return e; };
   const img = (n, lazy = true) => { const i = new Image(800, 450); i.alt = ''; if (lazy) i.loading = 'lazy'; i.src = `hub/shots/${n}.webp`; return i; };
   const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } } };
-  const RK = 'hub-recent', CK = 'hub-closed';
+  const RK = 'hub-recent', OK = 'hub-open';
   const recent = () => (store.get(RK) || []).map(i => byId[i]).filter(Boolean).slice(0, 4);
   const verb = a => ['games', 'pets', 'sims'].includes(a.cat) ? 'Play' : 'Open';
   const view = $('#view'), side = $('#side'), q = $('#q'), cmp = $('#compare'), main = $('#main');
-  const closed = new Set(store.get(CK) || []);
+  const opened = new Set(store.get(OK) || []); // categories start collapsed; only ones you open are remembered
 
   for (const [id, name] of CATS) {
     const list = APPS.filter(a => a.cat === id), ul = el('ul', {}, ...list.map(a => el('li', {}, el('a', { href: '#' + a.id, 'data-id': a.id }, img(a.shots[0]), a.title))));
     const b = el('button', { type: 'button' }, name, el('span', {}, String(list.length))), s = el('section', { 'data-cat': id }, b, ul);
-    const set = () => { ul.hidden = closed.has(id); b.setAttribute('aria-expanded', !ul.hidden); }; set();
-    b.addEventListener('click', () => { closed.has(id) ? closed.delete(id) : closed.add(id); store.set(CK, [...closed]); set(); }); side.append(s);
+    const set = () => { ul.hidden = !opened.has(id); b.setAttribute('aria-expanded', !ul.hidden); }; set();
+    b.addEventListener('click', () => { opened.has(id) ? opened.delete(id) : opened.add(id); store.set(OK, [...opened]); set(); }); side.append(s);
   }
 
   const tile = (a, big) => el('a', { class: 'tile' + (big ? ' big' : ''), href: '#' + a.id }, img(a.shots[0], !big), el('span', {}, a.title));
@@ -72,7 +47,7 @@
   };
   const filter = () => {
     const w = q.value.toLowerCase().split(/\s+/).filter(Boolean), hits = new Set(APPS.filter(a => { const t = [a.title, a.desc, ...a.tags, CATS.find(c => c[0] === a.cat)[1]].join(' ').toLowerCase(); return w.every(x => t.includes(x)); }).map(a => a.id));
-    side.querySelectorAll('section').forEach(s => { let n = 0; s.querySelectorAll('li').forEach(li => { li.hidden = !hits.has(li.firstChild.dataset.id); n += !li.hidden; }); s.hidden = !n; $('ul', s).hidden = !w.length && closed.has(s.dataset.cat); $('button span', s).textContent = n; });
+    side.querySelectorAll('section').forEach(s => { let n = 0; s.querySelectorAll('li').forEach(li => { li.hidden = !hits.has(li.firstChild.dataset.id); n += !li.hidden; }); s.hidden = !n; $('ul', s).hidden = !w.length && !opened.has(s.dataset.cat); $('button span', s).textContent = n; });
     if (w.length) { cmp.hidden = true; const L = APPS.filter(a => hits.has(a.id)); view.replaceChildren(L.length ? shelf('found', `${L.length} found`, L) : el('p', { class: 'none' }, 'Nothing matches that search. Try a word like racing, drums or kids.')); }
   };
   q.addEventListener('input', () => { filter(); if (!q.value) { cmp.hidden = true; show(); } });

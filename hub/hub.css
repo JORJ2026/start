@@ -1,4 +1,4 @@
-/* Jack’s Guitar Projects: a game-library layout, sized to be read and steered from a couch. */
+/* Jack’s Projects: a game-library layout, sized to be read and steered from a couch. */
 @font-face{font-family:"Titan One";src:url(titan-one-400-normal.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"Barlow Semi Condensed";font-weight:400;src:url(barlow-semi-condensed-400-normal.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"Barlow Semi Condensed";font-weight:600;src:url(barlow-semi-condensed-600-normal.woff2) format("woff2");font-display:swap}
@@ -13,8 +13,6 @@ a{color:var(--blue);text-underline-offset:.18em}
 #main:focus{outline:0}
 header{height:62px;display:flex;align-items:center;gap:20px;padding:0 20px;background:var(--top)}
 h1{font:400 26px/1 "Titan One","Arial Rounded MT Bold",system-ui,sans-serif;flex:1}h1 a{color:var(--white);text-decoration:none}
-.tune{display:flex;align-items:center;gap:5px}.tune span{color:var(--dim);margin-right:5px}
-.tune button{width:34px;height:34px;padding:0;border:1px solid #3a5068;border-radius:50%;background:#1a2836;font-weight:700;color:var(--white);cursor:pointer}.tune button:hover{background:var(--hi)}
 
 .lib{display:grid;grid-template-columns:300px minmax(0,1fr)}
 aside{position:sticky;top:0;height:100vh;height:100dvh;display:flex;flex-direction:column;background:var(--side)}

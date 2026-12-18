@@ -17,7 +17,7 @@
 <div id="msg">Loading Fretboard&hellip;</div>
 <iframe id="app" allow="autoplay; fullscreen; clipboard-write; clipboard-read; midi; microphone"></iframe>
 <script type="text/plain" id="prelude">function (CFG) {
-  /* Jack’s Guitar Projects: this app keeps its saved data under "fbapp:", apart from the other apps on the site */
+  /* Jack’s Projects: this app keeps its saved data under "fbapp:", apart from the other apps on the site */
   try { (function () {
     var real = window.localStorage, P = 'fbapp:', own = Object.prototype.hasOwnProperty;
     var keys = function () { var r = []; for (var i = 0; i < real.length; i++) { var k = real.key(i); if (k && k.indexOf(P) === 0) r.push(k.slice(P.length)); } return r; };
