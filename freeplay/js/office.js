@@ -1,7 +1,7 @@
-/* FreePlay - ArcadeSim: floors ten to twelve. Empty office space with carpet, windows and not much else, waiting for
+/* FreePlay - ArcadeSim: floors ten and eleven. Empty office space with carpet, windows and not much else, waiting for
    somebody to move in. Produced by Jack Orville Rose Jr */
 'use strict';
-const OFF = { q: [], day: null, night: null }, OFFN = ['Tenth', 'Eleventh', 'Twelfth'], OFFC = [['#7a8490', '#5a82a8'], ['#6a7c74', '#4a8a6a'], ['#8a8070', '#b0803a']];
+const OFF = { q: [], day: null, night: null }, OFFN = ['Tenth', 'Eleventh'], OFFC = [['#7a8490', '#5a82a8'], ['#6a7c74', '#4a8a6a'], ['#8a8070', '#b0803a']];
 /* the city far below, drawn once: by day, and by night with the lights on */
 function offView() {
   const R = rnd(77), B = []; for (let l = 0; l < 3; l++) for (let x = -40; x < 2100;) { const w = 24 + R() * 60, h = [70, 52, 40][l] + R() * [80, 60, 46][l]; B.push([l, x, w, h, R()]); x += w + R() * 16; } const mk = night => { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 2048; c.height = 320; const s = g.createLinearGradient(0, 0, 0, 320), r = rnd(5); (night ? ['#05070f', '#141c38', '#3a3550'] : ['#4a8ad0', '#a8ccec', '#e8eef2']).forEach((k, i) => s.addColorStop([0, .55, 1][i], k)); g.fillStyle = s; g.fillRect(0, 0, 2048, 320); if (night) for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(255,255,255,${.2 + r() * .6})`; g.fillRect(r() * 2048, r() * 150, 1.4, 1.4); } else for (let i = 0; i < 16; i++) { const x = r() * 2048, y = 24 + r() * 90; g.fillStyle = 'rgba(255,255,255,.42)'; for (let k = 0; k < 7; k++) { g.beginPath(); g.ellipse(x + k * 17 - 50, y + Math.sin(k) * 5, 26, 9 + k % 3 * 3, 0, 0, TAU); g.fill(); } }
