@@ -50,7 +50,7 @@ The `bkbk` repository is extra storage (emulator cores, some game engines and mu
 - [Hollow Woods](hollow-woods/): A silhouette platformer: sneak, run and swing on vines through 10 worlds and 75 levels.
 - [Hollow Woods II](hollow-woods-2/): A silhouette puzzle platformer with 50 levels in five worlds, ropes, levers and weather.
 - [Night and Day](night-and-day/): Switch the world between night and day to find the way through 24 worlds.
-- [FreePlay - ArcadeSim](freeplay/): Walk a 14-story building of games: 359 consoles, 100 arcade machines, 200 midway and stop-the-light games, 120 computers you can use, movie theaters, laser tag, a haunted basement and go-karts outside.
+- [FreePlay - ArcadeSim](freeplay/): Walk a 15-story building of games: 359 consoles, 100 arcade machines, 200 midway and stop-the-light games, 120 computers you can use, movie theaters with free classic films, a planetarium, a Christmas village, laser tag, a haunted basement and go-karts outside.
 - [Pew!-Pew!](pew-pew/): A neon arena shooter with quick matches, tournaments and a wardrobe. Plug in two controllers for 2-player games.
 - [Plush Valley](plush-valley/): A cozy felt-and-thread farming story.
 - [Stuffing Showdown](stuffing-showdown/): Chaos in the kitchen: a cartoon cooking party game.
