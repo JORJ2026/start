@@ -50,6 +50,8 @@ main>section:not(.plate){padding:clamp(52px,7vw,96px) var(--edge) 0}
 .more{display:flex;flex-wrap:wrap;gap:0 18px}
 .more a{position:relative;z-index:1;padding:5px 0;font-weight:600}
 @media(min-width:640px){.apps{grid-template-columns:1fr 1fr}}
+@media(min-width:900px){.apps .wide{grid-column:1/-1;display:grid;grid-template-columns:1.6fr 1fr;gap:clamp(22px,3vw,44px);align-items:center}.apps .wide h3{margin-top:0}}
+@media(min-width:640px) and (max-width:899px){.apps .wide{grid-column:1/-1}}
 @media(min-width:1020px){.apps.three{grid-template-columns:repeat(3,1fr)}}
 
 .plate{background:var(--guard);box-shadow:var(--ply)}
@@ -58,10 +60,10 @@ main>section:not(.plate){padding:clamp(52px,7vw,96px) var(--edge) 0}
 .plate.left{margin:clamp(70px,8vw,120px) clamp(16px,8vw,130px) 0 0;padding:clamp(34px,4.5vw,60px) clamp(22px,5vw,72px) clamp(46px,6vw,84px) var(--edge);border-bottom-right-radius:clamp(60px,13vw,190px)}
 .plate.left>p{margin-top:14px}
 .scroll{overflow-x:auto;margin:22px 0 20px}
-table{border-collapse:collapse;width:100%;min-width:700px}
+table{border-collapse:collapse;width:100%;min-width:820px}
 th,td{text-align:left;vertical-align:top;padding:11px 18px 11px 0;border-bottom:1px solid var(--rule)}
 thead th,thead td{font-weight:600;border-bottom:3px solid var(--ink)}
-tbody th{font-weight:400;color:var(--soft);width:24%}
+tbody th{font-weight:400;color:var(--soft);width:21%}
 
 .dl{margin-top:26px;border-top:3px solid var(--ink);max-width:1060px}
 .dl li{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:10px 28px;align-items:center;padding:18px 0;border-bottom:1px solid var(--rule)}
