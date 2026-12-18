@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0e1116">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="author" content="Jack Orville Rose Jr">
+<meta name="version" content="1.0">
+<title>Pocket Paws Island — 3D Pet Simulator</title>
+<link rel="stylesheet" href="../../offline-fonts/fonts.css">
+<link rel="stylesheet" href="../../offline-fonts/fonts.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<!-- line icon set (square caps, mitred joins: no rounded edges) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-store" viewBox="0 0 24 24"><path d="M3 9h18l-1.5-5h-15zM4 9v11h16V9M9 20v-6h6v6M3 9c0 2 3 2 3 0 0 2 3 2 3 0 0 2 3 2 3 0 0 2 3 2 3 0 0 2 3 2 3 0"/></symbol>
+    <symbol id="i-kitchen" viewBox="0 0 24 24"><path d="M3 11h18v3a7 7 0 0 1-7 7h-4a7 7 0 0 1-7-7zM21 11l2-2M8 3v4M12 2v5M16 3v4"/></symbol>
+    <symbol id="i-bag" viewBox="0 0 24 24"><path d="M4 8h16v13H4zM8 8V4h8v4M4 13h16M11 13v3h2v-3"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M3 4h7l2 2 2-2h7v15h-7l-2 2-2-2H3zM12 6v15"/></symbol>
+    <symbol id="i-journal" viewBox="0 0 24 24"><path d="M5 3h14v18H5zM9 3v18M12 8h4M12 12h4"/></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7 3h10v6a5 5 0 0 1-10 0zM7 5H3v2a4 4 0 0 0 4 4M17 5h4v2a4 4 0 0 1-4 4M12 14v4M8 21h8v-3H8z"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><path d="M12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><path d="M12 2v5M12 17v5M2 12h5M17 12h5M6 6h12v12H6z"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 17V10a6 6 0 0 1 12 0v7l2 2H4zM10 21h4"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><path d="M3 3h18v18H3zM9 9a3 3 0 1 1 4 2.8c-.7.3-1 .9-1 1.7V14M12 17v.01"/></symbol>
+    <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6L4 20h16L14 9V3M7 15h10"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><path d="M10 2h4l.6 3 2.4 1.4 2.9-1 2 3.4-2.3 2v2.4l2.3 2-2 3.4-2.9-1L14.6 19l-.6 3h-4l-.6-3L7 17.6l-2.9 1-2-3.4 2.3-2v-2.4l-2.3-2 2-3.4 2.9 1L9.4 5z"/><path d="M9 9h6v6H9z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 9v12h14V9M10 21v-6h4v6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol>
+  </defs>
+</svg>
+<div id="app">
+  <div id="tags"></div>
+  <div id="hud" class="hidden">
+    <header id="topbar">
+      <div class="brand"><b class="mark">PP</b><span>Pocket Paws</span></div>
+      <div id="modechip" class="chip"></div>
+      <div class="spacer"></div>
+      <div class="status">
+        <div id="weatherchip" class="chip"></div>
+        <div id="clock" class="chip"></div>
+        <div id="coins" class="chip coin"></div>
+      </div>
+      <nav class="toolbar">
+        <button class="icon-btn" data-ui="store" title="Pet Store (S)"><svg><use href="#i-store"/></svg><span>Store</span></button>
+        <button class="icon-btn" data-ui="kitchen" title="Kitchen (K)"><svg><use href="#i-kitchen"/></svg><span>Kitchen</span></button>
+        <button class="icon-btn" data-ui="bag" title="Bag (B)"><svg><use href="#i-bag"/></svg><span>Bag</span></button>
+        <button class="icon-btn" data-ui="pedia" title="Pet-o-pedia (E)"><svg><use href="#i-book"/></svg><span>Pet-o-pedia</span></button>
+        <button class="icon-btn island-only" data-ui="journal" title="Journal (J)"><svg><use href="#i-journal"/></svg><span>Journal</span></button>
+        <button class="icon-btn island-only" data-ui="show" title="Pet Show"><svg><use href="#i-trophy"/></svg><span>Show</span></button>
+        <button class="icon-btn" data-ui="photo" title="Photo mode (H)"><svg><use href="#i-camera"/></svg><span>Photo</span></button>
+        <button class="icon-btn" data-ui="notif" title="Notifications"><svg><use href="#i-bell"/></svg><span>News</span><b id="notifBadge" class="badge-n" style="display:none"></b></button>
+        <button class="icon-btn" data-ui="help" title="Help (?)"><svg><use href="#i-help"/></svg><span>Help</span></button>
+        <button class="icon-btn sandbox-only" data-ui="sandbox" title="Sandbox tools"><svg><use href="#i-flask"/></svg><span>Tools</span></button>
+        <button class="icon-btn" data-ui="settings" title="Settings"><svg><use href="#i-gear"/></svg><span>Settings</span></button>
+        <button class="icon-btn" data-ui="pause" title="Pause (Esc)"><svg><use href="#i-pause"/></svg><span>Pause</span></button>
+        <button class="icon-btn" data-ui="menu" title="Main menu"><svg><use href="#i-home"/></svg><span>Menu</span></button>
+      </nav>
+      <button class="icon-btn more-btn" data-ui="more" title="More"><svg><use href="#i-more"/></svg><span>More</span><b id="notifBadge2" class="badge-n" style="display:none"></b></button>
+    </header>
+    <aside id="roster"></aside>
+    <section id="petpanel"></section>
+    <section id="storybox"></section>
+    <div id="zoomctl" aria-label="Zoom">
+      <button data-z="in" title="Zoom in (+)"><svg><use href="#i-plus"/></svg></button>
+      <div class="zbar"><i></i></div>
+      <button data-z="out" title="Zoom out (−)"><svg><use href="#i-minus"/></svg></button>
+      <button data-z="reset" title="Reset camera (R)"><svg><use href="#i-target"/></svg></button>
+    </div>
+  </div>
+  <div id="vetpanel"></div>
+  <div id="fps"></div>
+  <div id="dialog" class="hidden"></div>
+  <div id="modal-root"></div>
+  <div id="sheet-root"></div>
+  <div id="toasts"></div>
+  <div id="menu" class="hidden"></div>
+  <div id="loading" class="splash">
+    <div class="splash-grid"></div>
+    <div class="splash-inner">
+      <div class="splash-mark"><span>🐾</span></div>
+      <p class="splash-kicker">A cozy 3D pet life sim</p>
+      <h1 class="splash-title">Pocket Paws<br>Island</h1>
+      <div class="splash-bar"><i id="splashbar"></i></div>
+      <p class="splash-state" id="splashstate">Loading the island…</p>
+      <button class="btn primary splash-go hidden" id="splashgo">Tap to start</button>
+    </div>
+    <p class="credit splash-credit">Release 1.0 · Produced by Jack Orville Rose Jr</p>
+  </div>
+</div>
+
+<script src="../vendor/three.min.js"></script>
+<script src="js/core.js"></script>
+<script src="js/data/breeds.js"></script>
+<script src="js/data/species.js"></script>
+<script src="js/data/species2.js"></script>
+<script src="js/data/encyclopedia.js"></script>
+<script src="js/data/items.js"></script>
+<script src="js/data/recipes.js"></script>
+<script src="js/data/stories.js"></script>
+<script src="js/data/vet.js"></script>
+<script src="js/engine/settings.js"></script>
+<script src="js/engine/models.js"></script>
+<script src="js/engine/people.js"></script>
+<script src="js/engine/audio.js"></script>
+<script src="js/engine/world.js"></script>
+<script src="js/engine/weather.js"></script>
+<script src="js/game/pet.js"></script>
+<script src="js/game/game.js"></script>
+<script src="js/game/progression.js"></script>
+<script src="js/modes/story.js"></script>
+<script src="js/modes/vet.js"></script>
+<script src="js/game/anim.js"></script>
+<script src="js/modes/walk.js"></script>
+<script src="js/game/activities.js"></script>
+<script src="js/ui/preview.js"></script>
+<script src="js/ui/ui.js"></script>
+<script src="js/ui/shell.js"></script>
+<script src="js/main.js"></script>
+<div id="lastUpdateStamp" style="position:fixed;right:6px;bottom:4px;font-size:8pt;line-height:1.2;color:#777;background:transparent;border-radius:0;z-index:2147483647;pointer-events:none;user-select:none;margin:0;padding:0">Last updated: 2026-12-04 20:38 EST</div>
+</body>
+</html>

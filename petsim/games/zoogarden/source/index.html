@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Zoo Garden — Exotic Pet Simulator, Release 1</title>
+<meta name="description" content="A procedurally rendered 3D exotic pet simulator with sandbox, story and vet modes.">
+<link rel="stylesheet" href="src/ui/style.css">
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="top" class="hidden"></div>
+<div id="petcard" class="hidden"></div>
+<div id="side" class="hidden"></div>
+<div id="actions" class="hidden"></div>
+<div id="vetpanel" class="hidden"></div>
+<div id="findings" class="hidden"></div>
+<div id="drawer" class="hidden"></div>
+<div id="picker" class="hidden"></div>
+<div id="title"></div>
+<div id="modal" class="hidden"></div>
+<div id="toasts"></div>
+<div id="fps" class="glass hidden"></div>
+<div id="loading" class="glass hidden"></div>
+<div id="switcher" class="hidden"></div>
+<div id="namelabel" class="hidden"></div>
+<div id="pausedov" class="hidden">⏸ PAUSED</div>
+<div id="saved" class="hidden">💾 Saved</div>
+<div id="interbar" class="glass hidden"></div>
+<div id="splash"><div class="grid"></div><div class="scan"></div><div class="sx"><div class="k">Interactive 3D animal care</div><div class="w"><span>Zoo Garden</span><b>R1</b></div><div class="t">Raise, learn about and care for exotic animals, simulated in real time in your browser.</div><div class="pb"><i></i></div><div class="stat" id="splashstat">Booting renderer…</div></div><div class="by">Produced by Jack Orville Rose Jr</div><div class="tick">Release 1</div></div>
+
+<script src="src/engine/math.js"></script>
+<script src="src/engine/geometry.js"></script>
+<script src="src/engine/shaders.js"></script>
+<script src="src/engine/renderer.js"></script>
+<script src="src/engine/textures.js"></script>
+<script src="src/engine/models.js"></script>
+<script src="src/engine/environments.js"></script>
+<script src="src/data/species.js"></script>
+<script src="src/data/items.js"></script>
+<script src="src/data/recipes.js"></script>
+<script src="src/data/stories.js"></script>
+<script src="src/data/vet.js"></script>
+<script src="src/game/pet.js"></script>
+<script src="src/game/game.js"></script>
+<script src="src/data/extra_content.js"></script>
+<script src="src/data/animal_pack.js"></script>
+<script src="src/data/encyclopedia_species.js"></script>
+<script src="src/data/encyclopedia_breeds.js"></script>
+<script src="src/data/encyclopedia_catdog.js"></script>
+<script src="src/data/catalog_v2.js"></script>
+<script src="src/game/extras.js"></script>
+<script src="src/game/v12.js"></script>
+<script src="src/game/interact.js"></script>
+<script src="src/game/v2.js"></script>
+<script src="src/ui/ui.js"></script>
+<script src="src/ui/ui_extras.js"></script>
+<script src="src/ui/ui_v12.js"></script>
+<script src="src/ui/ui_v13.js"></script>
+<script src="src/ui/ui_v2.js"></script>
+<script src="src/main.js"></script>
+<div id="lastUpdateStamp" style="position:fixed;right:6px;bottom:4px;font-size:8pt;line-height:1.2;color:#777;background:transparent;border-radius:0;z-index:2147483647;pointer-events:none;user-select:none;margin:0;padding:0">Last updated: 2026-12-04 20:38 EST</div>
+</body>
+</html>

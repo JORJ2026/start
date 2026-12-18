@@ -1,0 +1,138 @@
+// Vet mode data: exam tools, treatments and conditions (simplified for gameplay; real vets do much more!)
+(function () {
+  const PS = window.PS;
+
+  PS.VET_TOOLS = [
+    { id: 'look', name: 'Visual Exam', icon: '🔍' }, { id: 'steth', name: 'Stethoscope', icon: '🩺' },
+    { id: 'thermo', name: 'Thermometer', icon: '🌡️' }, { id: 'otoscope', name: 'Ear Scope', icon: '👂' },
+    { id: 'mouth', name: 'Mouth & Teeth', icon: '🦷' }, { id: 'xray', name: 'X-Ray', icon: '☢️' },
+    { id: 'blood', name: 'Blood Test', icon: '🩸' }, { id: 'skin', name: 'Skin Scrape', icon: '🧫' },
+    { id: 'scale', name: 'Weigh', icon: '⚖️' }, { id: 'water', name: 'Water Test', icon: '🧪' }
+  ];
+
+  PS.VET_TREATMENTS = {
+    ear_drops: { name: 'Anti-parasitic Ear Drops', icon: '💧' }, dental: { name: 'Dental Cleaning', icon: '🪥' },
+    diet_plan: { name: 'Weight-loss Diet Plan', icon: '📋' }, fluids: { name: 'Fluid Therapy', icon: '💉' },
+    antibiotics: { name: 'Antibiotics', icon: '💊' }, flea_tx: { name: 'Flea Treatment', icon: '🧴' },
+    splint: { name: 'Splint & Cage Rest', icon: '🦴' }, antifungal: { name: 'Antifungal Wash', icon: '🧼' },
+    laxative: { name: 'Hairball Laxative & Fiber', icon: '🌾' }, foot_care: { name: 'Clean Perches + Foot Soak', icon: '🦶' },
+    fasting_pea: { name: 'Fast 2 Days + Shelled Peas', icon: '🫛' }, heat_salt: { name: 'Raise Temp + Ich Medication', icon: '🔥' },
+    humidity: { name: 'Humid Hide + Warm Soak', icon: '💦' }, teeth_trim: { name: 'Teeth Trim (Burring)', icon: '✂️' },
+    rest_cough: { name: 'Rest + Cough Meds', icon: '🛌' }, wound_care: { name: 'Clean & Bandage Wound', icon: '🩹' },
+    cool_down: { name: 'Cool Room + Fluids', icon: '❄️' }, deworm: { name: 'Dewormer', icon: '🪱' },
+    gut_motility: { name: 'Fluids, Gut Meds & Hay', icon: '🌾' }, vit_c: { name: 'Vitamin C Supplement', icon: '🍊' },
+    uvb_calcium: { name: 'UVB Light + Calcium', icon: '💡' }, shell_care: { name: 'Shell Scrub & Dry Dock', icon: '🐢' },
+    mite_tx: { name: 'Anti-mite Treatment', icon: '🧴' }, hoof_care: { name: 'Hoof Trim & Soft Bedding', icon: '🧹' },
+    chill_tank: { name: 'Cool the Tank + Fridge Rest', icon: '🧊' }, enrich_plan: { name: 'Enrichment & Social Plan', icon: '🧩' },
+    sunscreen: { name: 'Shade + Pet-safe Sunscreen', icon: '⛱️' }
+  };
+
+  const D = (id, name, species, severity, complaint, findings, treatment, tip) => ({ id, name, species, severity, complaint, findings, treatment, tip });
+  const MAMMALS = ['cat', 'dog', 'raccoon', 'weasel', 'possum', 'deer', 'squirrel', 'mouse', 'rat', 'hamster', 'chinchilla',
+    'chimp', 'monkey', 'ape', 'lemur', 'rabbit', 'guineapig', 'hedgehog', 'fox', 'pony', 'pig', 'otter'];
+  const PRIMATES = ['chimp', 'monkey', 'ape', 'lemur'], HERPS = ['lizard', 'turtle', 'frog'];
+
+  PS.CONDITIONS = [
+    D('ear_mites', 'Ear Mites', ['cat', 'dog', 'weasel', 'raccoon', 'rabbit', 'fox'], 1, 'Keeps scratching ears and shaking head.',
+      { otoscope: 'Dark, crumbly "coffee-ground" debris; tiny moving white specks!', look: 'Scratch marks behind the ears.' }, 'ear_drops',
+      'Ear mites are very contagious — treat every pet in the house.'),
+    D('dental', 'Dental Disease', ['cat', 'dog', 'raccoon', 'weasel', 'possum', 'chimp', 'monkey', 'ape', 'lemur', 'fox', 'pig', 'otter'], 2, 'Bad breath and dropping food.',
+      { mouth: 'Heavy tartar, red swollen gums.', look: 'Drooling slightly.' }, 'dental',
+      'Most dogs and cats over 3 have some dental disease. Brushing helps!'),
+    D('obesity', 'Obesity', ['cat', 'dog', 'hamster', 'rat', 'raccoon', 'bird', 'rabbit', 'guineapig', 'hedgehog', 'pig', 'pony', 'lizard', 'chimp', 'ape'], 1, 'Slow, tired, won\'t play much.',
+      { scale: '35% above ideal weight!', look: 'Can\'t feel ribs; no waistline.', steth: 'Breathing a little heavy after a short walk.' }, 'diet_plan',
+      'Measure food, cut treats and add play. Slow and steady weight loss is safest.'),
+    D('dehydration', 'Dehydration', MAMMALS.concat(['bird', 'snake'], HERPS), 2, 'Lethargic, sunken eyes.',
+      { look: 'Skin tent stays up when gently pinched; sticky gums.', blood: 'Elevated packed cell volume & protein.' }, 'fluids',
+      'Always provide fresh water — and check bottles actually work!'),
+    D('uri', 'Upper Respiratory Infection', ['cat', 'rat', 'mouse', 'chinchilla', 'bird', 'snake', 'rabbit', 'guineapig', 'lizard', 'turtle'], 2, 'Sneezing with runny eyes/nose.',
+      { steth: 'Crackly, wheezy breath sounds.', thermo: 'Fever!', look: 'Discharge from eyes and nose.' }, 'antibiotics',
+      'Rats are especially prone to respiratory disease; dusty bedding makes it worse.'),
+    D('fleas', 'Flea Infestation', ['cat', 'dog', 'raccoon', 'possum', 'squirrel', 'weasel', 'fox', 'rabbit'], 1, 'Itchy all over, especially near the tail.',
+      { look: 'Black specks that turn red on wet paper — flea dirt!', skin: 'Bites and some hair loss.' }, 'flea_tx',
+      'Treat the home and bedding too — most of the flea life cycle lives off the pet.'),
+    D('fracture', 'Leg Fracture', MAMMALS.filter(x => x !== 'hedgehog').concat(['bird', 'lizard', 'frog']), 3, 'Won\'t put weight on one leg after a fall.',
+      { xray: 'Clean break in the lower leg bone.', look: 'Swelling and limping.' }, 'splint',
+      'Strict cage rest is just as important as the splint.'),
+    D('ringworm', 'Ringworm (Fungal)', ['cat', 'dog', 'chinchilla', 'rat', 'hamster', 'guineapig', 'rabbit', 'hedgehog', 'pig'], 1, 'Round, crusty bald patches.',
+      { skin: 'Fungal spores seen under the microscope.', look: 'Circular patches of hair loss.' }, 'antifungal',
+      'Not a worm at all — it\'s a fungus, and humans can catch it too.'),
+    D('hairball', 'Hairball Blockage', ['cat', 'weasel'], 2, 'Gagging, not pooping, low appetite.',
+      { xray: 'Mass of hair in the stomach.', look: 'Belly a little tense.' }, 'laxative',
+      'Regular brushing reduces swallowed hair — especially for long-haired breeds.'),
+    D('bumblefoot', 'Bumblefoot', ['bird', 'rat', 'hamster', 'chinchilla', 'mouse', 'rabbit', 'guineapig'], 2, 'Limping; red swollen feet.',
+      { look: 'Red, swollen pad with a scab.', xray: 'No bone involvement — caught early.' }, 'foot_care',
+      'Varied perch textures and soft clean bedding prevent it.'),
+    D('swim_bladder', 'Swim Bladder Disorder', ['fish'], 1, 'Floating sideways or stuck upside down.',
+      { look: 'Tilted, struggling to stay level.', water: 'Water parameters are fine.' }, 'fasting_pea',
+      'Often linked to overfeeding or gulping air at the surface.'),
+    D('ich', 'Ich (White Spot)', ['fish'], 2, 'Covered in tiny white grains of salt.',
+      { look: 'Hundreds of white dots on fins and body.', water: 'Water slightly cold and recently changed suddenly.' }, 'heat_salt',
+      'Quarantine new fish for 2–4 weeks to avoid introducing ich.'),
+    D('stuck_shed', 'Stuck Shed', ['snake', 'lizard'], 1, 'Patchy old skin clinging on, especially the tail tip.',
+      { look: 'Retained shed and retained eye caps.', water: 'Enclosure humidity measured at only 30%.' }, 'humidity',
+      'Ball pythons usually want 55–70% humidity.'),
+    D('mouth_rot', 'Mouth Rot (Stomatitis)', ['snake', 'lizard', 'turtle'], 3, 'Refusing food; swollen jaw.',
+      { mouth: 'Cheesy yellow pus along the gums.', thermo: 'Enclosure too cool — weak immune system.' }, 'antibiotics',
+      'Correct temperatures are a snake\'s immune system.'),
+    D('malocclusion', 'Overgrown Teeth', ['chinchilla', 'hamster', 'rat', 'mouse', 'squirrel', 'rabbit', 'guineapig'], 2, 'Drooling, losing weight, picky eating.',
+      { mouth: 'Incisors overgrown and curving!', scale: 'Lost 12% body weight.' }, 'teeth_trim',
+      'Rodent teeth never stop growing — hay and chew toys keep them worn down.'),
+    D('kennel_cough', 'Kennel Cough', ['dog'], 1, 'Honking dry cough after boarding.',
+      { steth: 'Lungs mostly clear; harsh tracheal sounds.', thermo: 'Normal to mild fever.' }, 'rest_cough',
+      'Usually mild; vaccines are available for dogs who board often.'),
+    D('wound', 'Bite Wound', MAMMALS, 2, 'Was in a scuffle and has a sore spot.',
+      { look: 'Small puncture wounds, slightly swollen.', thermo: 'Mild fever.' }, 'wound_care',
+      'Puncture wounds can abscess — they need cleaning even if they look small.'),
+    D('heatstroke', 'Heat Stress', ['chinchilla', 'dog', 'hamster', 'rat', 'deer', 'rabbit', 'guineapig', 'pig', 'fox'], 3, 'Panting, weak, very warm ears.',
+      { thermo: 'Temperature dangerously high!', look: 'Bright red gums, wobbly.' }, 'cool_down',
+      'Chinchillas can overheat above ~24°C — they can\'t sweat!'),
+    D('worms', 'Intestinal Worms', ['dog', 'cat', 'raccoon', 'possum', 'deer', 'squirrel', 'fox', 'pig', 'pony', 'chimp', 'monkey', 'ape', 'lemur'], 1, 'Pot-bellied, scooting, poor coat.',
+      { blood: 'Mild anemia.', look: 'Rice-like segments near the tail.', scale: 'Underweight.' }, 'deworm',
+      'Regular deworming keeps pets — and people — healthy.'),
+    // ---------- v3 conditions for the new animals ----------
+    D('gi_stasis', 'GI Stasis', ['rabbit', 'guineapig'], 3, 'Stopped eating and no droppings since this morning.',
+      { steth: 'Very quiet gut sounds!', look: 'Hunched up, teeth grinding in pain.', xray: 'Gas building up in the stomach.' }, 'gut_motility',
+      'A rabbit that stops eating is an emergency. Unlimited hay keeps their gut moving.'),
+    D('scurvy', 'Scurvy (Vitamin C Deficiency)', ['guineapig'], 2, 'Stiff, reluctant to move, rough coat.',
+      { look: 'Swollen joints and slight gum bleeding.', blood: 'Very low vitamin C.' }, 'vit_c',
+      'Guinea pigs (like humans!) can\'t make their own vitamin C. Bell pepper is a great source.'),
+    D('mbd', 'Metabolic Bone Disease', ['lizard', 'turtle', 'frog'], 3, 'Weak, shaky legs; jaw feels rubbery.',
+      { xray: 'Thin, poorly mineralized bones.', blood: 'Low calcium.', look: 'Bowed legs and kinked tail.' }, 'uvb_calcium',
+      'Reptiles need UVB light to use calcium. UVB bulbs wear out every 6–12 months even if they still glow.'),
+    D('shell_rot', 'Shell Rot', ['turtle'], 2, 'Soft, smelly patches on the shell.',
+      { look: 'Pitted, flaky scutes with white fuzzy spots.', skin: 'Bacteria and fungus under the microscope.', water: 'Dirty water and no dry basking spot.' }, 'shell_care',
+      'Aquatic turtles need a dry basking area to fully dry their shell every day.'),
+    D('quill_mites', 'Quill Mites', ['hedgehog'], 1, 'Losing quills and scratching constantly.',
+      { skin: 'Tiny mites visible under the scope.', look: 'Dandruff-like flakes at the quill bases.' }, 'mite_tx',
+      'Some quill loss is normal "quilling" in babies — itching and flakes are not.'),
+    D('laminitis', 'Laminitis', ['pony', 'pig'], 3, 'Rocking back on heels, won\'t walk.',
+      { look: 'Standing with front feet stretched forward.', thermo: 'Hooves feel hot with a strong pulse.', xray: 'Slight rotation of the coffin bone.' }, 'hoof_care',
+      'Too much rich grass or sweet treats is the classic cause in ponies.'),
+    D('colic', 'Colic', ['pony'], 3, 'Pawing the ground, looking at its belly, rolling.',
+      { steth: 'Gut sounds are reduced.', thermo: 'Heart rate high from pain.', look: 'Sweaty and restless.' }, 'gut_motility',
+      'Colic is the #1 emergency in horses. Fresh water and steady hay help prevent it.'),
+    D('gill_stress', 'Heat & Gill Stress', ['axolotl'], 2, 'Gills curled forward; floating and not eating.',
+      { look: 'Gills curled forward and pale.', water: 'Water temperature 25°C — far too warm!' }, 'chill_tank',
+      'Axolotls are cold-water animals: aim for 16–18°C.'),
+    D('red_leg', 'Red-leg Infection', ['frog', 'axolotl'], 3, 'Red blotches on legs and belly, very sluggish.',
+      { look: 'Red flushing on the underside.', water: 'High ammonia from dirty water.', blood: 'Bacterial infection.' }, 'antibiotics',
+      'Clean water is everything for amphibians.'),
+    D('human_cold', 'Caught a Human Cold', PRIMATES, 2, 'Coughing and sneezing after meeting lots of visitors.',
+      { steth: 'Mild wheezing.', thermo: 'Fever!', look: 'Runny nose, tired.' }, 'rest_cough',
+      'Primates can catch human colds and flu — that\'s why sanctuary staff wear masks.'),
+    D('overgrooming', 'Stress Over-grooming', PRIMATES.concat(['otter']), 1, 'Bald patches from pulling out its own fur.',
+      { look: 'Neat bald patches on arms and legs.', skin: 'No parasites or fungus.', blood: 'Normal — this is behavioral.' }, 'enrich_plan',
+      'Lonely or bored primates often over-groom. Friends, puzzles and climbing are the cure.'),
+    D('sunburn', 'Sunburn', ['pig', 'guineapig', 'rabbit'], 1, 'Pink, flaky skin on the back and ears.',
+      { look: 'Red, peeling skin on the ears and back.', thermo: 'Skin feels warm.' }, 'sunscreen',
+      'Light-skinned pigs burn easily — they need shade and a mud wallow.')
+  ];
+
+  PS.conditionsFor = sp => PS.CONDITIONS.filter(c => c.species.includes(sp));
+  PS.TOOL_NORMAL = {
+    look: 'Looks fairly normal at a glance.', steth: 'Heart and lungs sound normal.', thermo: 'Temperature is normal.',
+    otoscope: 'Ears look clean.', mouth: 'Teeth and gums look healthy.', xray: 'No abnormalities on X-ray.',
+    blood: 'Bloodwork within normal range.', skin: 'Skin scrape is clear.', scale: 'Weight is about right.', water: 'Water/environment tests OK.'
+  };
+})();

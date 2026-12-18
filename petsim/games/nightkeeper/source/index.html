@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Night Keeper — First-Person Horror Pet Simulator</title>
+<link rel="stylesheet" href="css/style.css">
+<!--INLINE_CSS-->
+</head>
+<body>
+<div id="game"></div>
+
+<!-- post FX -->
+<div id="vignette"></div>
+<canvas id="grain"></canvas>
+<div id="scare"></div>
+<div id="fade"></div>
+<div id="floaters"></div>
+
+<!-- loading -->
+<div id="loading"><div class="spinner"></div><p>Waking up the house…</p></div>
+
+<!-- main menu -->
+<div id="menu" class="hidden">
+  <div class="menu-inner">
+    <h1>NIGHT<span>KEEPER</span></h1>
+    <div class="tagline">a first-person horror pet simulator</div>
+    <div class="menu-list">
+      <button class="btn primary" id="btn-continue">Continue</button>
+      <button class="btn" id="btn-story">Story Mode</button>
+      <button class="btn small ghost" id="btn-story-load">↳ Load story save</button>
+      <button class="btn" id="btn-sandbox">Sandbox Mode</button>
+      <button class="btn small ghost" id="btn-sandbox-load">↳ Load sandbox save</button>
+      <button class="btn" id="btn-vet">Vet Mode — The Night Clinic</button>
+      <button class="btn" id="btn-gallery">Breed Gallery</button>
+      <button class="btn" id="btn-recipes">Recipe Book</button>
+      <button class="btn" id="btn-settings">Settings · <span id="preset-label">Medium</span></button>
+      <button class="btn ghost" id="btn-help">How to play</button>
+    </div>
+    <div class="menu-foot">100 cat breeds · 100 dog breeds · raccoons · weasels & ferrets · opossums · deer · birds · squirrels · mice · rats · fish · hamsters · snakes · chinchillas<br>14 stories · procedural fur, eyes & audio · graphics from Potato to Super Computer</div>
+  </div>
+  <div id="menu-animal"></div>
+</div>
+
+<!-- HUD -->
+<div id="hud" class="hidden">
+  <div id="crosshair"></div>
+  <div id="prompt"></div>
+  <div id="clickhint">Click or drag to look · WASD move · E interact · F flashlight · Esc pause</div>
+  <div id="hud-tl"><div id="hud-time"></div><div id="hud-money"></div><div id="fps"></div></div>
+  <div id="objective"></div>
+  <div id="hud-pets"></div>
+  <div id="hud-br"><div id="hud-flash"></div><div id="hud-sanity"></div><div class="stam"><i id="hud-stam"></i></div></div>
+  <div id="subtitle"></div>
+  <div id="toasts"></div>
+  <div id="touch-btns"><button data-k="KeyE">E</button><button data-k="KeyF">🔦</button><button data-k="KeyP">❚❚</button></div>
+</div>
+
+<!-- panel -->
+<div id="panel" class="panel">
+  <div class="panel-box">
+    <div class="panel-head"><h2 id="panel-title"></h2><button id="panel-close" aria-label="Close">✕</button></div>
+    <div id="panel-body"></div>
+  </div>
+</div>
+
+<script src="../vendor/three.min.js"></script>
+<!--SCRIPTS-->
+<script src="js/core/util.js"></script>
+<script src="js/core/settings.js"></script>
+<script src="js/data/breeds.js"></script>
+<script src="js/data/items.js"></script>
+<script src="js/data/recipes.js"></script>
+<script src="js/data/stories.js"></script>
+<script src="js/data/vetcases.js"></script>
+<script src="js/core/audio.js"></script>
+<script src="js/core/textures.js"></script>
+<script src="js/core/models.js"></script>
+<script src="js/world/house.js"></script>
+<script src="js/game/pet.js"></script>
+<script src="js/game/player.js"></script>
+<script src="js/game/horror.js"></script>
+<script src="js/game/game.js"></script>
+<script src="js/game/vet.js"></script>
+<script src="js/game/ui.js"></script>
+<script src="js/main.js"></script>
+<!--/SCRIPTS-->
+<script>
+  // on-screen touch buttons → synthetic key presses
+  document.querySelectorAll('#touch-btns button').forEach(b => b.addEventListener('touchstart', (e) => { e.preventDefault(); const code = b.dataset.k; document.dispatchEvent(new KeyboardEvent('keydown', { code })); setTimeout(() => document.dispatchEvent(new KeyboardEvent('keyup', { code })), 60); }));
+</script>
+</body>
+</html>

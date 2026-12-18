@@ -1,0 +1,822 @@
+TURF RALLY CHAMPIONSHIP - UPDATES 2 TO 5
+Produced by Jack Orville Rose Jr
+
+20 CAMERA VIEWS  (C next, V previous; controller LB next, View previous; Q/E or right stick to look around)
+ 1 Chase            6 Driver         11 Rear wheel     16 Top-down
+ 2 Chase far        7 Co-driver      12 Rear view      17 Helicopter
+ 3 Chase low        8 Bumper         13 Left side      18 Trackside TV (zooming roadside cameras)
+ 4 Chase high       9 Roof           14 Right side     19 Orbit
+ 5 Hood            10 Front wheel    15 Crew cam       20 Drone lead
+
+WEATHER  (pick any weather on any stage in Quick race)
+ Clear, Cloudy, Drizzle, Rain, Thunderstorm, Mist, Fog, Snowfall, Blizzard, Dust storm, Changeable
+ - Changeable weather builds and clears while you drive; grip, fog and light follow it
+ - Rain and snow change grip by tyre; storms, blizzards and dust storms add wind gusts that push light vehicles
+ - Thunderstorms have lightning and thunder; rain has its own sound
+ - Championship stages now get a varied forecast; uncharted and daily stages roll random weather
+
+50 MAP IMPROVEMENTS (all 30 stages, plus uncharted and daily stages)
+ 1 Banked corners                          26 Wildflower patches
+ 2 Road undulations that depend on surface 27 Reeds at the water's edge
+ 3 Dips, with a co-driver call             28 Snow poles on snow roads
+ 4 Water splashes where lakes meet the road 29 Distant mountain backdrop
+ 5 Slippy patches: ice, mud, sand, standing water, with a co-driver call
+ 6 Every stage can be driven in reverse    30 Sun glare by day, moon at night
+ 7 Time-of-day selector for every stage    31 Drifting clouds
+ 8 Weather selector for every stage        32 Trees, bushes and grass sway in the wind
+ 9 300 / 200 / 100 boards before the finish 33 Spectators jump and cheer
+10 Jump warning signs                      34 Drifting petals, pollen, dust or snow sparkle
+11 Caution triangles before blind hairpins 35 Fireflies on night stages
+12 Breakable wooden fences                 36 Northern lights over Sweden at night
+13 Dry-stone walls (Scotland, NZ, France, Japan) 37 Circling birds
+14 Guardrails on tarmac corners            38 Skid marks and tyre tracks
+15 Tyre stacks on hairpin apexes           39 Confetti at the finish
+16 Cones on corner entries                 40 Camera flashes from the crowd in low light
+17 Marshal posts                           41 Glowing start and finish arches at night
+18 Service tents at start, finish and posts 42 Working start lights on the gantry
+19 Support vans in the start area          43 Ice and standing-water road surfaces
+20 Sponsor boards on medium corners        44 Wet-road sheen that follows the rain
+21 Fallen logs in the forests              45 Fly-over camera before every start
+22 Buildings in each country's style       46 Minimap shows hazards, jumps, splits and heading
+23 Landmarks: torii gates, windmills, stone towers, water towers, cabins, huts
+24 Utility poles                           47 Birdsong by day, crickets at night
+25 Wildlife: deer, cows, zebra, kangaroos  48 Crowd noise and air horns near spectators
+49 Varied championship forecasts           50 Uncharted stages roll weather and direction
+
+50 VEHICLE IMPROVEMENTS (all 8 vehicles)
+ Handling and mechanics
+ 1 Rear-wheel and four-wheel drive behave differently   11 Traction control (can be switched off for power slides)
+ 2 Vehicle weight matters in contact and in wind        12 Anti-lock brakes (switch off and wheels lock)
+ 3 Centre of gravity: tall vehicles go up on two wheels 13 Stability assist (on/off)
+ 4 Four-speed gearbox with shifts (electrics are single-speed) 14 Weight transfer: braking sharpens turn-in
+ 5 Engine braking                                       15 Lift-off rotation mid-corner
+ 6 Electric vehicles recharge boost when you lift       16 Zero-turn mower pivots on the spot
+ 7 Engine temperature: too much boost overheats         17 Slipstream in head-to-head
+ 8 Damage by part: engine, steering, suspension, tyres  18 Perfect-start boost, wheelspin if you jump the lights
+ 9 Punctures                                            19 Water crossings drag you down
+10 Tyre wear                                            20 Wind pushes light vehicles harder
+ Look and feel
+21 Each wheel follows the ground                        31 Dirt builds up on the paint through a stage
+22 Sprung body that bounces and settles                 32 Exhaust smoke
+23 Steering wheel turns                                 33 Backfire flames on tuned engines
+24 Crew lean into corners                               34 Mowers throw grass clippings
+25 Brake lights                                         35 Wheel spray in the rain
+26 Reverse light and reverse beeper                     36 Soft contact shadow under every vehicle
+27 Headlights you can switch (L)                        37 Gear-shift, backfire and blow-off sounds
+28 Rev counter and gear on the HUD                      38 A different horn per vehicle
+29 Temperature gauge on the HUD                         39 Visible upgrades: extra exhaust tips, lifted suspension
+30 Per-part damage lights on the HUD                    40 Roof race numbers
+ Garage
+41 New part: differential (3 levels)                    46 Tuning: brake bias
+42 New part: cooling (3 levels)                         47 Five liveries
+43 New part: protection (3 levels)                      48 Four paint finishes: gloss, matte, metallic, pearl
+44 Tuning: steering quickness                           49 Ten more paint colours (24 total)
+45 Tuning: ride height (visible)                        50 Six new extras: mud flaps, spare wheel, underglow, snorkel, jerry can, team banner
+ Also: garage now shows drivetrain, weight and special traits.
+
+50 LIGHTING IMPROVEMENTS
+ Sky and scene
+ 1 Fill light opposite the sun                          8 Sunset stages darken and dawn stages brighten as you drive
+ 2 Ground bounce tinted by each country's terrain       9 Exposure eases with weather and time of day
+ 3 Passing-cloud light on clear days                   10 Bloom tuned per time of day
+ 4 Sun, ambient and fog colour ease with the weather   11 Colour grade per time of day and weather
+ 5 Lightning lights the scene from a random direction, with moving shadows
+ 6 Stars hide behind cloud                             12 Shadow area widens for the high cameras
+ 7 Northern lights tint the snow                       13 Steadier shadows (less shimmer)
+ Vehicle lights
+14 Off / low beam / high beam                          24 Rival headlight and tail-light glows
+15 Automatic headlights when it gets dark (option)     25 Light bar is a separate flood light
+16 Beams come from the real lamp position              26 Visible beams in fog, rain, dust and at night
+17 Near-field fill light ahead of the vehicle          27 Headlights cast shadows (Cinematic quality, night)
+18 Brake lights spill red light                        28 Beams bounce with the suspension
+19 White reverse-light spill                           29 Headlights flicker with a damaged engine
+20 Boost flame lights the ground                       30 Hazard flashers after a recovery
+21 Backfire flashes                                    31 Flashing amber beacon on the baggage tug
+22 Headlight lens glows                                32 Rain and snow light up in the beams
+23 Tail-light glows that brighten under braking
+ World lights (real light sources that follow you along the stage)
+33 Stone lanterns (Japan)                              42 Reflective posts and snow poles shine in your beams
+34 Arch floodlights                                    43 Reflective signs and boards
+35 Lit service tents                                   44 Reflective cones and guardrail markers
+36 House lights                                        45 Fireworks when you finish at night
+37 Street lamps on utility poles                       46 Contact shadows stay on the ground when you jump
+38 Flickering campfires by the crowds, with embers     47 Showroom: overhead spot and a rim light in your crew colour
+39 Blinking amber marshal beacons                      48 Number of live lights scales with graphics quality
+40 Red warning beacons on landmarks                    49 Dusk and dawn stages switch world lights on at part brightness
+41 Light halos visible from a distance, fading in fog  50 Underglow extra casts coloured light at night
+
+CONTROLLER (Xbox layout)
+ Left stick / D-pad steer, RT gas, LT brake, A handbrake, X / B / RB boost, Y recover,
+ LB next view, View previous view, right stick look, D-pad up headlights, stick click horn, Start pause.
+ Menus: stick or D-pad, A select, B back.
+
+
+=====================================================================
+UPDATE 3 - 100 VISUAL IMPROVEMENTS
+=====================================================================
+FIXED: vehicles no longer creep backwards during the start countdown.
+FIXED: guardrails, hay bales, signs and spectators now stand on the outside of corners (they were on the inside).
+FIXED: clouds were rendering grey on Cinematic quality.
+
+ Terrain and road
+  1 Hollows and gullies are shaded darker          10 Chequered finish line painted on the road
+  2 Two extra layers of colour variation           11 Split lines painted on the road
+  3 Rock strata bands on steep slopes              12 Painted arrows before tarmac hairpins
+  4 Verge strip beside the road                    13 Chevron marks before jumps
+  5 Wet shoreline band with a foam line            14 Rumble bars and SLOW markings before blind hairpins
+  6 Bumpy ground shading                           15 Bumpy shading on loose road surfaces
+  7 Lush and dry grass patches                     16 Tarmac seams and repair lines
+  8 Pebbles scattered along the verges             17 Red and white kerbs on tight tarmac corners
+  9 Start box painted on the road                  18 Gravel, sand and snow banks on the outside of loose corners
+ Vegetation and scenery
+ 19 Trees lean and vary in height and girth        25 Lily pads on the water
+ 20 Seasonal colour variation from tree to tree    26 Spectators put up umbrellas in the rain
+ 21 Soft grounding shadows under trees, rocks and buildings
+ 22 Moss on rocks, snow caps in snow countries     27 Spectators wave flags
+ 23 Tree stumps with toadstools in the forests     28 Bunting across the start and finish arches
+ 24 Golf flags flutter                             29 Chimney smoke from buildings
+ 30 Smoke columns from campfires
+ Water, sky and atmosphere
+ 31 Water is clear close up and reflective at a distance   39 Rainbow when changeable weather clears
+ 32 Water colour by country                                40 Shooting stars
+ 33 Ripples when you drive through water                   41 Milky Way band with tinted stars
+ 34 Big splash on entering a water crossing                42 Dust devils in the desert countries
+ 35 Rain splashes on the ground around you                 43 Snow blowing across the ground in Sweden
+ 36 High cirrus cloud layer                                44 Falling autumn leaves in forest countries
+ 37 Dark storm-cloud deck in bad weather                   45 Low fog banks in the hollows at dawn and in mist
+ 38 Cloud layers drift at different speeds
+ Screen effects (46-51 need Cinematic quality)
+ 46 Film grain                                     54 Raindrops on the lens
+ 47 Chromatic fringe on boost and impacts          55 Mud specks on the lens in the slop
+ 48 Sharpening                                     56 Speed lines on boost and at top speed
+ 49 Radial speed blur                              57 Letterbox bars and a stage title card before the start
+ 50 A colour grade for each country                58 Slow-motion orbit at the finish
+ 51 Red pulse on the picture when you take a hit   59 Photo mode: free orbit camera, saves a PNG (pause menu)
+ 52 Red edge flash on impacts (all qualities)      60 Sparks on hard impacts and heavy landings
+ 53 White screen flash with lightning              61 Tyre smoke on tarmac
+ 62 Stones thrown up on loose surfaces             63 Black smoke from a damaged engine
+ 64 Steam when overheated
+ Vehicles
+ 65 Tyre tread changes with the tyres you fit      75 Mud splats build up on the sides
+ 66 Brake discs that glow when hot                 76 Front wheel wobbles with steering damage
+ 67 Yellow coil springs at each wheel              77 A punctured tyre sits flat
+ 68 Crew turn their heads into corners             78 Boost flame at the back
+ 69 Helmet stripes                                 79 Snow settles on the roof in snowfall
+ 70 Co-driver holds the pace-note book             80 Paint goes glossy when wet
+ 71 Whip antenna that sways                        81 Rival name tags in head-to-head
+ 72 Team name on both sides                        82 Third brake light
+ 73 Race-number roundels on both sides             83 Skid plate visible with the Protection part
+ 74 Headlight bezels                               84 Radiator grille and fans visible with the Cooling part
+ HUD and menus
+ 85 Arc speed and rev gauge                        93 Loading screen in each country's colours with tips
+ 86 Drawn corner arrows that bend with severity    94 Moving stripe texture on menu panels
+ 87 Drawn icons for jumps, dips, water, slippy     95 Surface colour stripe on stage cards and country swatches
+ 88 Start-light graphic on the HUD                 96 Shine sweep on the title logo
+ 89 Minimap panel backing                          97 Sweep highlight on buttons
+ 90 Position number pops when you gain or lose a place   98 Medal pop animation on results
+ 91 HUD slides in at the start                     99 Showroom turntable, floor grid and back wall
+ 92 Glowing split deltas, flashing critical-damage lights, boost bar glow, weather icon, red speed at the limit
+100 Showroom camera eases in when you switch vehicle
+
+
+=====================================================================
+UPDATE 4 - 10 NEW COUNTRIES, 50 NEW STAGES, 100 ROAD IMPROVEMENTS
+=====================================================================
+NEW COUNTRIES (5 stages each; the game now has 20 countries and 80 stages)
+ Iceland (black volcanic gravel)      Morocco (dunes and hard piste)
+ Italy (white gravel and tarmac)      Norway (ice-edged tarmac and snow)
+ Argentina (fast rough gravel)        Thailand (jungle mud)
+ Canada (autumn logging roads)        Brazil (red clay)
+ Greece (rocky mountain gravel)       Ireland (narrow walled lanes)
+ Championship now offers the Classic season (10 rallies) or the World Tour (all 20).
+
+100 ROAD IMPROVEMENTS (apply to every stage)
+ Layout and surface you can feel
+  1 Roads narrow on some straights                11 Level crossings with rails to bump over
+  2 Hairpins widen at the apex                    12 Loose gravel patches on tarmac
+  3 Crowned road: centre higher than the edges    13 Wet leaves in forest countries
+  4 Drainage swales alongside the road            14 Oil patches on tarmac
+  5 Off-camber corners                            15 Grippier racing line on tarmac
+  6 Washboard corrugations on loose roads         16 Loose "marbles" near the edges of gravel
+  7 Potholes on tarmac                            17 Soft shoulder drags you down at the edge
+  8 Speed bumps                                   18 Aquaplaning in standing water at speed
+  9 Cattle grids                                  19 Frost on tarmac at dawn and night in cold countries
+ 10 Plank bridges over water                      20 Standing water gets slipperier as rain builds
+ Co-driver calls
+ 21 Narrows   22 Crest   23 Bumps   24 Bridge   25 Over rails   26 Cattle grid
+ 27 Bad camber   28 Don't cut   29 Opens   30 Speed bump   31 Blind (corner hidden by a crest)
+ 32 Rivals slow for narrows, bumps and crossings too
+ How the road looks
+ 33 Crowned three-point road profile              42 Plank texture on bridges
+ 34 Road edge follows the changing width          43 Loose-gravel patch surface
+ 35 Gravel shoulders beside tarmac                44 Leaf-covered surface
+ 36 Sections of road vary in tone                 45 Oil sheen surface
+ 37 Road textures at twice the resolution         46 Snowbanks along snow roads
+ 38 Dashed centre line on tarmac                  47 Feathered blend where the surface changes
+ 39 Rubbered-in wheel tracks on tarmac            48 Darker first cut at fairway edges
+ 40 Grass strip down the middle of gravel lanes   49 Tyre-tread prints in mud
+ 41 Gravel tinted by each country's soil          50 Tyre-tread prints in snow
+ Markings and stains
+ 51 Pothole patches            58 Oil stain in the start box        65 Yardage discs on fairways (USA)
+ 52 Speed-bump stripes         59 FINISH lettering                  66 Hatching where the road narrows
+ 53 Cattle-grid bars           60 300 / 200 / 100 painted numbers   67 Stop bar at the start
+ 54 Rails and sleepers         61 Puddle sheen in wet weather       68 Snow drifts across snow roads
+ 55 Manhole covers             62 Sand drifts across desert roads   69 Tar repair patches
+ 56 Braking skid streaks       63 Fallen leaves and petals          70 Passing-bay surfaces
+ 57 Burnout marks at the start 64 CARTS ONLY lettering (USA)
+ Road furniture
+ 71 Chevron boards round tight bends              82 Tape in front of spectators
+ 72 Cat's-eye studs on the centre line            83 Passing-place signs
+ 73 Red and amber edge studs                      84 Parked cars in the bays
+ 74 Marker posts along tarmac straights           85 Side roads branching off
+ 75 Milestones                                    86 Road-closed barriers across them
+ 76 Stage board at the start                      87 Driveways to nearby buildings
+ 77 Bridge railings                               88 Convex mirrors on hairpins (Japan, France, Scotland)
+ 78 Timber beams under bridges                    89 Lit bollards along cart paths (USA)
+ 79 Crossing signs at level crossings             90 Culvert pipes at the swales
+ 80 Gate posts at cattle grids                    91 Warning signs before speed bumps
+ 81 Bollards where the road narrows
+ HUD and feel
+ 92 Progress bar coloured by the surface ahead    97 Kerbs rumble when you ride them
+ 93 Elevation profile of the stage                98 Washboard, grids, rails and planks shake and rattle
+ 94 Live grip meter                               99 Leaves fly up when you drive through them
+ 95 Road book on every stage card                100 Splash when you hit standing water
+ 96 Minimap marks bridges, crossings, grids and narrows
+
+ALSO IN UPDATE 4
+ 5 US-state worlds, 5 stages each (25 more maps; 25 worlds and 105 stages in total):
+   Arizona (red-rock canyon), Colorado (aspen switchbacks to snow), Florida (resort cart paths and water),
+   Alaska (frozen haul road), Hawaii (lava, red dirt and rainforest)
+ Time of day: 9 settings on any stage in Quick race - Dawn, Morning, Midday, Afternoon, Overcast,
+   Golden hour, Sunset, Twilight, Night. Light, shadows, exposure and world lights all follow it.
+
+
+=====================================================================
+UPDATE 5 - 100 IMPROVEMENTS TO THE HUMAN FIGURES
+=====================================================================
+ Crew bodies and kit (your crew and every rival crew)
+  1 Torso built from hips, waist and chest       17 Surname across the back
+  2 Shoulders                                    18 Belt with buckle
+  3 Upper arms and forearms with elbows          19 Neck collar
+  4 Gloved hands with coloured cuffs             20 Harness straps
+  5 Thighs and shins with knees                  21 Harness buckle
+  6 Boots with soles                             22 Longer helmet shell with chin bar
+  7 Neck                                         23 Curved tinted visor
+  8 Head under the helmet                        24 Visor sun strip
+  9 Five skin tones                              25 Three helmet designs: stripe, halves, rings
+ 10 Five hair colours                            26 Open-face helmets with peaks on mower, tractor, scooter, tug crews
+ 11 Ponytails on some crew                       27 Goggles on open-face helmets
+ 12 Builds vary from person to person            28 Faces where you can see them
+ 13 Heights vary                                 29 Intercom microphone boom
+ 14 Two-tone suits with side panels              30 Pace-note book with a spine
+ 15 Arm stripes                                  31 Co-driver's pen
+ 16 Chest badge                                  32 Proper seated pose (33 standing pose for step riders)
+ Crew animation
+ 34 Hands follow the steering                    43 Head shake after a knock
+ 35 Head turns into corners                      44 Driver's fist pump at the finish
+ 36 Head bobs over bumps                         45 Co-driver's arms up at the finish
+ 37 Co-driver reads the notes, looks up to call  46 Thumbs-up in the countdown
+ 38 Co-driver points the way on each call        47 Standing co-driver flexes the knees over bumps
+ 39 Co-driver throws both arms up on big jumps   48 Breathing
+ 40 Driver reaches for the lever on gear shifts  49 Driver looks over the shoulder when reversing
+ 41 Driver's hand drops to the handbrake         50 Co-driver braces on the dash under hard braking
+ 42 Crew duck on a hard impact                   51 Co-driver waves to the crowd when you crawl past
+ 52 Rival crews do all of the above
+ Showroom
+ 53 Your crew stand beside the vehicle, helmets off   55 They look around
+ 54 Helmets held under the arm                        56 One of them waves
+ Spectators
+ 57 Bodies with separate legs, arms, neck, hands 72 Children in the crowd
+ 58 Standing pose                                73 Heights vary
+ 59 Cheering pose, both arms up                  74 Builds vary
+ 60 Waving pose, one arm up                      75 Everyone turns to watch you go by
+ 61 Filming on a phone                           76 They jump higher the closer you are
+ 62 Photographers with cameras                   77 Arms wave faster as you approach
+ 63 Seated in camp chairs                        78 Movement ripples along the crowd
+ 64 Shirts and trousers in separate colours      79 Some fans wear your crew colour
+ 65 Twelve shirt colours                         80 Camera flashes come from the photographers
+ 66 Five skin tones                              81 Phones glow at night
+ 67 Six hair colours                             82 Soft shadow under every spectator
+ 68 Caps                                         83 Spectators cast real shadows
+ 69 Beanies and scarves in the snow countries    84 Umbrellas turn and bob with their owners
+ 70 Sun hats in the hot countries                85 Hand flags
+ 71 Backpacks                                    86 Camp chairs, cameras and lenses modelled
+ Marshals and officials
+ 87 Marshals in hi-vis vests with reflective bands    94 Service mechanics in overalls at the start tents
+ 88 Marshals hold flags                               95 Mechanics wear caps
+ 89 Marshal flags wave                                96 TV camera operators at the trackside cameras
+ 90 Vests shine in your headlights                    97 Cameras on tripods
+ 91 Start marshal with a green flag                   98 Officials look around
+ 92 Start marshal waves you away on green             99 Officials use the full articulated figure
+ 93 Finish marshal waves the chequered flag as you arrive   100 Glossy helmets and visors reflect the sky
+
+=====================================================================
+UPDATE 6 - 100 IMPROVEMENTS TO DASHES, STEERING WHEELS AND VEHICLE FRONTS
+=====================================================================
+  1 Thicker steering wheel rims
+  2 Two-spoke wheel on the golf cart
+  3 Three-spoke wheels on mower, tractor, kart and UTV
+  4 Four-spoke truck wheel on the tug
+  5 Centre hub on every wheel
+  6 Horn button in your crew colour
+  7 Straight-ahead marker at 12 o'clock
+  8 Quick-release boss on kart and UTV
+  9 Spinner knob on the tractor wheel
+ 10 Shift paddles behind the UTV wheel
+ 11 Steering column shroud
+ 12 Indicator stalks either side of the column
+ 13 Ignition barrel
+ 14 Red key fob hanging from the ignition
+ 15 Scooter tiller hand grips
+ 16 Scooter brake levers
+ 17 Scooter tiller control pod
+ 18 Padded lap-bar grips on the zero-turn
+ 19 Dashboard panel sized to each vehicle
+ 20 Padded dash top
+ 21 Instrument binnacle in front of the driver
+ 22 Speedometer face with tick marks and red zone
+ 23 Speedometer needle follows your real speed
+ 24 Rev counter face
+ 25 Rev needle follows engine revs
+ 26 Rev needle trembles at speed
+ 27 Temperature gauge with a working needle
+ 28 Boost / battery gauge with a working needle
+ 29 Overheat warning light
+ 30 Engine damage warning light
+ 31 Steering damage warning light
+ 32 Suspension damage warning light
+ 33 Puncture warning light
+ 34 Lights-on tell-tale
+ 35 Handbrake tell-tale
+ 36 Boost-active tell-tale
+ 37 Warning lights blink rather than sit solid
+ 38 Five-LED shift light strip
+ 39 Last shift LED flashes at the limit
+ 40 Gear readout on the dash
+ 41 Gear readout shows N at rest and R in reverse
+ 42 Dial faces light up at dawn, dusk and night
+ 43 Co-driver trip computer housing
+ 44 Trip computer shows live distance
+ 45 Trip computer shows live speed
+ 46 Switch panel
+ 47 Four toggle switches
+ 48 Red master kill switch
+ 49 Fire extinguisher in the footwell
+ 50 Extinguisher nozzle
+ 51 Co-driver map light on a stalk
+ 52 Map light glows at night
+ 53 Intercom box on the dash top
+ 54 Intercom power LED
+ 55 Sat-nav / phone mount
+ 56 Air vents on the wide dashboards
+ 57 TURF RALLY dash plaque on the wide dashboards
+ 58 Dash trim line
+ 59 Co-driver grab handle
+ 60 Twin cup holders on the golf cart
+ 61 A cup in the holder
+ 62 Scorecard on the golf cart dash
+ 63 Pencil on the scorecard
+ 64 Golf ball resting on the golf cart bonnet
+ 65 Choke knob on the mowers and tractor
+ 66 Throttle lever with yellow knob on the mowers and tractor
+ 67 Hour-meter plate on the mowers and tractor
+ 68 Accelerator pedal that moves
+ 69 Brake pedal that moves
+ 70 Co-driver footrest
+ 71 Floor mat
+ 72 Ribs on the floor mat
+ 73 Gear lever with knob and gaiter
+ 74 Gear lever flicks on every shift
+ 75 Handbrake lever
+ 76 Handbrake lever lifts when you are held on the brake
+ 77 Instrument cluster shakes slightly at speed
+ 78 Clearer windscreen glass from the driver camera
+ 79 Windscreen side pillars
+ 80 Windscreen top and bottom rails
+ 81 Sun strip across the top of the screen
+ 82 Windscreen wiper
+ 83 Wiper sweeps in rain and snow, faster in heavier weather
+ 84 Wiper parks when it is dry
+ 85 Dirt film builds on the screen as the car gets dirty
+ 86 Windscreen cracks when the car is badly damaged
+ 87 Five-slat front grille
+ 88 Nose badge in crew colour
+ 89 Bumper overriders
+ 90 Rounded bumper end caps
+ 91 Front bumper bar that sags after engine-zone damage
+ 92 Red front tow eye
+ 93 Front lip under the bumper
+ 94 Headlamp buckets behind each lamp
+ 95 Cross-bar stone guards over the headlamps
+ 96 Front indicators that flash as hazards when damaged or overheating
+ 97 Fog lamps that switch on at night and in bad weather
+ 98 Bonnet pins, louvres and centre stripe
+ 99 TURF RALLY strip plate, corner markers and front mud flaps
+100 Per-vehicle front hardware: tractor weights, mower anti-scalp wheels, kart nose bolts, scooter basket with shopping, UTV winch with hook and fairlead, tug bull bar, zero-turn tread plate
+
+=====================================================================
+UPDATE 6 - 100 IMPROVEMENTS TO TYRES, WHEELS AND FRAMES
+=====================================================================
+  1 Rounder tyres (more segments)
+  2 Rounded tyre shoulders
+  3 Steel wheel design
+  4 Five-spoke wheel design
+  5 Mesh wheel design
+  6 Solid disc wheel design
+  7 Beadlock wheel design
+  8 Ring of beadlock bolts
+  9 Painted wheel finish
+ 10 Chrome wheel finish
+ 11 Matte wheel finish
+ 12 Plus-one wheel size option
+ 13 Wide tyre option
+ 14 Polished rim lips, inside and out
+ 15 Sidewall lettering that names the fitted tyre
+ 16 Centre caps in crew colour
+ 17 Five wheel nuts per wheel
+ 18 Team-colour wheel nut option
+ 19 Valve stems
+ 20 Crew-colour valve caps
+ 21 Balance weights
+ 22 Compound colour band for each of the six tyre types
+ 23 Wheels blur at speed
+ 24 Brake calipers
+ 25 Twin rear wheels on the tug
+ 26 Dark inner wheel barrels
+ 27 Wheel spacers behind the hubs
+ 28 White-wall tyre option
+ 29 Red-line tyre option
+ 30 Tyres pick up dirt from the road
+ 31 Tread blocks pick up the same dirt
+ 32 Tyres go glossy in the rain
+ 33 Tyres pack with snow in snow weather
+ 34 Rims darken with brake dust through a stage
+ 35 Tread visibly wears down over a stage
+ 36 Tyres squash on hard landings
+ 37 Punctured tyre sits flat
+ 38 Punctured tyre wobbles as it turns
+ 39 Dampers beside every spring
+ 40 Springs compress and extend with wheel travel
+ 41 Upper wishbones on all four corners
+ 42 Lower wishbones on all four corners
+ 43 Wishbones pivot with wheel travel
+ 44 Wishbones droop in the air
+ 45 Steering arms that turn with the front wheels
+ 46 Shock top mounts
+ 47 Yellow bump stops
+ 48 Brake lines to each wheel
+ 49 Wheel arch liners
+ 50 Flared wheel arch option
+ 51 Arch lips on the flared arches
+ 52 Rear mud flaps
+ 53 Crew-colour stripe on the mud flaps
+ 54 Mud flaps swing with speed and acceleration
+ 55 Twin chassis rails
+ 56 Three chassis crossmembers
+ 57 Corner gussets on the frame
+ 58 Bolts along the rails
+ 59 Rubber body mounts
+ 60 Side nerf bars
+ 61 Rocker step plates
+ 62 Skid plates under each end
+ 63 Front under-tray
+ 64 Four yellow jacking points
+ 65 Four tie-down rings
+ 66 Drive shaft
+ 67 Front anti-roll bar
+ 68 Rear protection bar
+ 69 Front axle beam
+ 70 Rear axle beam
+ 71 Differential housing (both axles on 4WD vehicles)
+ 72 Steering rack
+ 73 Steering rack boots
+ 74 Axles rise and fall with the wheels
+ 75 Axles tilt when one wheel hits a bump
+ 76 Exhaust pipe on petrol vehicles
+ 77 Silencer
+ 78 Heat shield above the silencer
+ 79 Exhaust hangers
+ 80 Polished exhaust tip
+ 81 Exhaust tip shakes with revs
+ 82 Engine block under petrol vehicles
+ 83 Sump
+ 84 Gearbox casing
+ 85 Spinning crank pulley
+ 86 Fuel tank
+ 87 Red fuel cap
+ 88 Battery pack under electric vehicles
+ 89 Hazard stripe on the battery pack
+ 90 Drive motor casing on electric vehicles
+ 91 Orange high-voltage cables
+ 92 Charge port ring that changes colour with charge and boost
+ 93 Tow hitch receiver and ball
+ 94 Rear bumper bar and rear tow eye
+ 95 Rear reflectors and number plate light
+ 96 Chassis tag and seat rails
+ 97 Roll hoop braces on roofed vehicles
+ 98 Frame colour option: black, team colour or bare metal
+ 99 Frame gets dirty with the car
+100 Underglow option in three colours that pulses under boost
+
+New garage options (Paint tab): wheel design, wheel finish, wheel size, tyre width, frame colour, tyre sidewall, wheel nuts, wheel arches, underglow. All free and cosmetic.
+
+=====================================================================
+UPDATE 7 - 100 IMPROVEMENTS TO PHYSICS
+=====================================================================
+  1 Tyre temperature model
+  2 Cold tyres grip less at the start of a stage
+  3 Tyres in their working window grip more
+  4 Overheated tyres lose grip
+  5 Sliding heats the tyres
+  6 Wheelspin heats the tyres
+  7 Lock-ups heat the tyres
+  8 Rain keeps tyres cooler
+  9 Snow, ice and water crossings cool the tyres
+ 10 Tyres cool while airborne
+ 11 Separate front and rear tyre wear
+ 12 Steering scrub wears the fronts
+ 13 Wheelspin wears the rears
+ 14 Lock-ups wear the fronts
+ 15 Worn fronts push wide (understeer)
+ 16 Worn rears lose cornering grip
+ 17 Lock-ups leave flat spots
+ 18 Flat spots vibrate through the car
+ 19 Mud and deep snow pack into the tread
+ 20 Packed tread grips less on firm ground
+ 21 Tread cleans itself with speed
+ 22 Mud and all-terrain tyres clean twice as fast
+ 23 Wet tread grips less for a moment after a ford or puddle on a dry day
+ 24 Tyre load sensitivity in hard cornering
+ 25 Friction circle: hard braking or acceleration costs cornering grip
+ 26 Wide tyres add tarmac grip
+ 27 Wide tyres add rolling drag
+ 28 Wide tyres aquaplane sooner
+ 29 Slicks aquaplane sooner
+ 30 Mud and all-terrain tyres resist aquaplaning longer
+ 31 Bigger wheels raise top speed and soften acceleration
+ 32 Bigger wheels ride rough ground more smoothly
+ 33 Ice gives a little more grip at crawling speed
+ 34 A slow puncture pulls the steering
+ 35 Crests unload the tyres
+ 36 Compressions press the tyres into the road
+ 37 Landings give a brief moment of extra load
+ 38 Hard landings bounce
+ 39 Suspension upgrades reduce the bounce
+ 40 Landing at the wrong pitch costs speed
+ 41 Landing at the wrong pitch does more damage
+ 42 Heavier vehicles land harder
+ 43 Throttle and brake trim the car's pitch in the air
+ 44 Steering gives slight yaw control in the air
+ 45 Steering eases toward centre while airborne
+ 46 Wind pushes harder while airborne
+ 47 Damping scales with the suspension upgrade
+ 48 Spring rate follows the ride-height setting
+ 49 Bottoming out scrapes and scrubs speed
+ 50 Low ride height bottoms out sooner, high later
+ 51 Bottoming out throws dust and shakes the controller
+ 52 Bump steer from uneven front wheels
+ 53 Bump steer worsens with suspension damage
+ 54 Suspension damage pulls the steering
+ 55 Surface changes jolt the suspension
+ 56 Track width changes the tipping limit
+ 57 Suspension upgrades raise the tipping limit
+ 58 Side slopes add to the tipping load
+ 59 Wheelbase changes yaw response: short is sharp, long is stable
+ 60 Steering slows at high speed
+ 61 Self-centring quickens with speed
+ 62 Steering damage adds play around centre
+ 63 Four-wheel drive pushes on under full power
+ 64 Handbrake turns bite harder on loose ground than tarmac
+ 65 Stability control damps slides
+ 66 Stability control trims power in a big slide
+ 67 Sliding sideways scrubs more speed on tarmac than on loose ground
+ 68 Tight low-speed turns scrub speed
+ 69 A car pinned against an obstacle can scrub its nose round and drive off
+ 70 Petrol torque curve across the rev range
+ 71 Electric vehicles get instant torque from rest
+ 72 Turbo spool on the top engine upgrade
+ 73 Turbo lag after lifting off
+ 74 Thin air at altitude saps petrol engines, electrics are unaffected
+ 75 Fuel burns off through a stage and the car gets livelier
+ 76 Electric batteries sag through a stage
+ 77 Regeneration puts a little charge back
+ 78 Boost recharge from regeneration rises with speed
+ 79 Deep water bogs petrol engines without a snorkel
+ 80 A badly damaged engine misfires
+ 81 An open differential wastes drive in corners; diff upgrades cure it
+ 82 Rear-drive traction improves uphill and under acceleration
+ 83 Wheelspin digs in on mud and sand
+ 84 Engine braking is stronger in low gears
+ 85 Electric regen braking rises with speed
+ 86 Engine upgrades shorten shift times
+ 87 Engine damage lengthens shift times
+ 88 A badly damaged gearbox fumbles alternate shifts
+ 89 Power fades progressively as the engine nears overheating
+ 90 Engines cool more slowly at low speed
+ 91 Slow full-throttle climbs build engine heat
+ 92 Water crossings cool the engine
+ 93 Reverse is limited to a third of top speed
+ 94 Handbrake holds the car on a slope
+ 95 Brake temperature model with fade, eased by brake upgrades
+ 96 Brakes cool with airflow and in water, and are weak for two seconds after a ford
+ 97 ABS lengthens stops on loose ground; locked wheels dig in there instead
+ 98 Braking is weaker on wet grass and wet leaves
+ 99 Aero drag by vehicle height, headwinds and tailwinds, crosswind yaw on tall vehicles
+100 Soft ground: heavy vehicles sink more, drag rises with speed, sand bogs slow cars without paddle tyres, puddles and fresh snow drag, water drag builds a bow wave, deep water floats the car, light vehicles lose more speed in soft obstacles
+
+New on the HUD: TYRES bar (blue cold, green in the window, red overheated), BRAKES bar, BRAKE FADE and ENGINE BOGGED warnings.
+Test result: the autopilot finishes all 105 stages in all 8 vehicles with no resets. In 315 reversed bad-weather runs it needed 2 resets (55 with the previous physics).
+
+=====================================================================
+UPDATE 8 - 50 MORE VEHICLES (58 IN TOTAL)
+=====================================================================
+Each new vehicle is built on one of the eight original chassis, with its own size, equipment, statistics,
+price, default colour and description. The garage now groups vehicles into eight families.
+  1 Fairway Limo - Stretch golf cart (Golf cart chassis, seat2)
+  2 Caddy Hauler - Utility cart (Golf cart chassis, bed)
+  3 Greenkeeper EV - Turf utility vehicle (Golf cart chassis, bed + beacon)
+  4 Resort Shuttle - Shuttle cart (Golf cart chassis, seat2 + rack)
+  5 Club Classic 62 - Vintage golf cart (Golf cart chassis, fins)
+  6 Lifted Bandit - Lifted golf cart (Golf cart chassis, cage)
+  7 Ice Cream Dream - Vending cart (Golf cart chassis, box + sign)
+  8 Beverage Buggy - Drinks cart (Golf cart chassis, cooler2 + bed)
+  9 Marshal Pursuit - Course marshal cart (Golf cart chassis, beacon)
+ 10 Low Rider Deluxe - Lowered golf cart (Golf cart chassis, wing)
+ 11 Backwoods Buggy - Hunting buggy (Golf cart chassis, bed + rack + cage)
+ 12 Lawn Ranger 54 Pro - Garden tractor (Riding mower chassis, catcher)
+ 13 Yard Scout 30 - Rear-engine rider (Riding mower chassis)
+ 14 Garden Dragster - Racing mower (Riding mower chassis, wing)
+ 15 Mulch Master - Bagging mower (Riding mower chassis, catcher + bags)
+ 16 Snow Blade 30 - Plough mower (Riding mower chassis, plow)
+ 17 Sprayer Rig - Sprayer mower (Riding mower chassis, tank)
+ 18 Gran Tourer S - Sport scooter (Scooter chassis, wing)
+ 19 Boulevard Cruiser - Canopy scooter (Scooter chassis, canopy)
+ 20 Trail Trekker - All-terrain scooter (Scooter chassis, cage)
+ 21 Shopper Deluxe - Shopping scooter (Scooter chassis, box)
+ 22 Postie Sprint - Delivery scooter (Scooter chassis, box + beacon)
+ 23 ZT Twister XL - Zero-turn mower (Zero-turn chassis)
+ 24 Stand-On Scalper - Stand-on mower (Zero-turn chassis)
+ 25 ZT Commercial 72 - Commercial zero-turn (Zero-turn chassis, cage)
+ 26 ZT Rally Spec - Rally zero-turn (Zero-turn chassis, cage + wing)
+ 27 Stadium Striper - Pitch mower (Zero-turn chassis, roller)
+ 28 Paddock 45 - Utility tractor (Tractor chassis, canopy)
+ 29 Loader 25L - Loader tractor (Tractor chassis, bucket)
+ 30 Old Grey - Vintage tractor (Tractor chassis)
+ 31 Drift Buster - Snow tractor (Tractor chassis, plow + canopy)
+ 32 Hay Hauler - Bale tractor (Tractor chassis, hay)
+ 33 Belt Loader - Belt loader (Tug chassis, ramp)
+ 34 Forklift 2T - Forklift (Tug chassis, forks)
+ 35 Fuel Bowser - Fuel bowser (Tug chassis, tank + beacon)
+ 36 Catering Cube - Catering truck (Tug chassis, box)
+ 37 Street Sweeper - Road sweeper (Tug chassis, brushes + tank + beacon)
+ 38 Rink Master - Ice resurfacer (Tug chassis, box + roller)
+ 39 Pit Kart 400 - Twin-engine kart (Kart chassis, wing)
+ 40 Fun Kart - Rental kart (Kart chassis, bumper)
+ 41 Dirt Dart - Off-road kart (Kart chassis, cage)
+ 42 Volt Kart E1 - Electric kart (Kart chassis)
+ 43 Shifter 125 - Shifter kart (Kart chassis, wing)
+ 44 Tail Happy - Drift kart (Kart chassis)
+ 45 Trail Boss Sport - Sport UTV (UTV chassis, wing)
+ 46 Ranch Hand 6x4 - Utility UTV (UTV chassis, bed)
+ 47 Dune Runner - Sand buggy (UTV chassis, cage + wing)
+ 48 Rescue Rover - Rescue UTV (UTV chassis, box + beacon + rack)
+ 49 Mud Hog - Mud UTV (UTV chassis, cage + rack)
+ 50 Kei Hauler - Mini truck (UTV chassis, box)
+
+Test result: every new vehicle was driven by the autopilot over 6 stages each (300 runs): 1 reset in total.
+Not covered: the 50 new vehicles share the 8 engine sounds and cockpit layouts of their chassis.
+
+=====================================================================
+UPDATE 9 - 100 IMPROVEMENTS TO WEATHER (41 WEATHER TYPES IN TOTAL)
+=====================================================================
+  1 New weather: Showers
+  2 New weather: Downpour
+  3 New weather: Monsoon
+  4 New weather: Squalls
+  5 New weather: Thundery showers
+  6 New weather: Dry thunderstorm
+  7 New weather: Mizzle
+  8 New weather: Sleet
+  9 New weather: Hailstorm
+ 10 New weather: Snow flurries
+ 11 New weather: Heavy snow
+ 12 New weather: Whiteout
+ 13 New weather: Freezing fog
+ 14 New weather: Morning fog
+ 15 New weather: Fog banks
+ 16 New weather: Heat haze
+ 17 New weather: Gale
+ 18 New weather: Sandstorm
+ 19 New weather: Bushfire smoke
+ 20 New weather: Heavy overcast
+ 21 New weather: Sunny intervals
+ 22 New weather: Light snow
+ 23 New weather: Thundersnow
+ 24 New weather: Freezing rain
+ 25 New weather: Blowing dust
+ 26 New weather: Sea fret
+ 27 New weather: Cloudburst
+ 28 New weather: After the rain
+ 29 New weather: Thaw
+ 30 New weather: Black ice
+ 31 Showers come and go during a stage
+ 32 Shower rhythm is irregular rather than a steady pulse
+ 33 Monsoon and heavy snow build through the stage
+ 34 Morning fog burns off as you go
+ 35 Fog banks and smoke sit in patches along the road
+ 36 Roads dry out through the stage after rain and in a thaw
+ 37 The road lags the sky: wetness follows the weather with a delay
+ 38 Roads wet quickly and dry slowly
+ 39 Snow settles deeper through a stage
+ 40 Hail settles on the road
+ 41 Showery stages start with a part-wet road
+ 42 Deep standing water in downpours makes aquaplaning start sooner
+ 43 Deep snow on the road adds drag in heavy snow and whiteouts
+ 44 Sleet, freezing fog, freezing rain and black ice put ice on tarmac
+ 45 Rain cools the engine a little
+ 46 Brakes cool faster in the rain
+ 47 "Rain coming in" call when a shower arrives
+ 48 "Snow thickening" call
+ 49 "Fog bank" call
+ 50 "Easing off" and "Clearing" calls
+ 51 Weather calls are spoken by the co-driver when voice is on
+ 52 Stage label shows live weather intensity
+ 53 Wind direction slowly veers during a stage
+ 54 Gusts arrive as distinct fronts that build and fade
+ 55 Squalls, gales and storms gust more often
+ 56 GUST warning on the HUD
+ 57 Controller nudge when a gust hits
+ 58 Camera buffet in gusts, stronger for tall vehicles
+ 59 Bridges are windier
+ 60 Wind can blow without rain (gale, dry storm, blowing dust)
+ 61 Wind indicator on the HUD
+ 62 Wind arrow points relative to your car
+ 63 Wind strength number
+ 64 Wind indicator turns amber in a strong crosswind
+ 65 Wind sound follows the gusts
+ 66 Gusts carry leaves and dust across the road
+ 67 Gusts carry snow in snow weather
+ 68 Spindrift streams across the road in windy snow
+ 69 Lightning becomes more frequent as the storm intensifies
+ 70 Double-flash lightning
+ 71 Thunder arrives after the flash, later for distant strikes
+ 72 Occasional close strikes with a brighter flash
+ 73 Close strikes shake the camera
+ 74 Thunder rumbles the controller
+ 75 Lightning without rain in a dry thunderstorm
+ 76 Lightning in snow (thundersnow)
+ 77 Hailstones bounce off the road
+ 78 Hail rattles on the bodywork
+ 79 Hail patters through the controller
+ 80 Hail and sleet make the rain sound heavier
+ 81 Sleet shows white flakes mixed into the rain
+ 82 Spray plume behind your vehicle in the wet
+ 83 Spray grows with speed and rain intensity
+ 84 Spray drifts with the wind
+ 85 Rivals throw spray you have to drive through
+ 86 Snow plume behind your vehicle on snowy roads
+ 87 Steam off a hot engine in the rain
+ 88 Steam off hot brakes in the rain
+ 89 Exhaust condensation on cold mornings and in snow
+ 90 Fog wisps drift across the road
+ 91 Dust devils spin up in dust weather
+ 92 Dust devils take the colour of the local soil
+ 93 Glowing embers in bushfire smoke
+ 94 Mirage patches on the road ahead in heat haze
+ 95 Rivals ease off when visibility is very poor
+ 96 Rivals ease off in hail and sleet
+ 97 Forecast line in Quick Race describing how the chosen weather behaves
+ 98 Tyre suggestion for the chosen weather
+ 99 "Surprise me" weather button
+100 Championship and daily stages now draw from the new weather types, by climate
+
+=====================================================================
+UPDATE 10 - PERFORMANCE
+=====================================================================
+  1 New "Auto" graphics setting, now the default (existing saves are switched to it once)
+  2 Auto holds the frame rate by lowering render resolution in steps, and raises it again when there is headroom
+  3 If a stage still cannot hold its frame rate at the lowest resolution, Auto drops one detail tier for the next stage
+  4 Resolution cap lowered from 2x to 1.5x on High and Cinematic, and to 1x on Medium (the biggest cost on high-DPI screens)
+  5 Every vehicle's static parts are merged by material: far fewer draw calls per vehicle
+  6 Rival vehicles use a lighter build (no cockpit, underbody or wheel detail)
+  7 Sun shadows refresh every second frame on Medium and High
+  8 Trackside officials are hidden beyond 140 m and no longer render into the shadow map
+  9 Medium now limits fog distance to 1500 m
+ 10 Fix: the contact shadow under each vehicle could sink below the road surface, which made vehicles look like they were hovering
+ 11 Fix: on the first frame after a slow stage load the frame time could come out negative, which threw the vehicle off the start line and up into the air ("starts on the ground then floats up"). Frame time is now clamped and the physics ignores a non-positive step
+ 12 Fix: vehicles no longer hop at the start line or after a reset
+Measured in the test browser on the same head-to-head start: 3610 draw calls before, 1557 after.
+Not measured: real frame rates on real graphics hardware.
+
+=====================================================================
+UPDATE 11 - PERFORMANCE, SECOND PASS
+=====================================================================
+  1 Auto now starts on Medium (saves are switched once more) and can drop a tier in the middle of a stage, not only between stages
+  2 Auto reacts within about a second, during the countdown as well, and goes straight to minimum resolution when the frame rate is very low
+  3 Draw distance: scenery beyond 230 m (Low), 380 m (Medium), 650 m (High) or 950 m (Cinematic) is not drawn
+  4 Decorative plants and stones are thinned on Low, Medium and High (anything you can hit is always kept)
+  5 Fog closes in earlier on Low and Medium to cover the shorter draw distance
+  6 Shadows refresh every third frame on Medium
+  7 Shaders are compiled during loading instead of on the first frame of the stage
+Measured in the test browser on the same head-to-head start frame: 3610 draw calls and 2.03 million triangles before the two performance updates, 1450 draw calls and 1.31 million triangles on Auto now.
+Not measured: real frame rates on real graphics hardware.

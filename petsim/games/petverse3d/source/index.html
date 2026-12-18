@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>PetVerse 3D — Release 1</title>
+  <meta name="author" content="Jack Orville Rose Jr">
+  <meta name="description" content="PetVerse 3D Release 1 — a hands-on 3D pet life simulator. Produced by Jack Orville Rose Jr.">
+  <meta name="theme-color" content="#07090d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/r1.css">
+  <!-- three.js r149 (falls back to r128 on cdnjs) -->
+  <script src="../vendor/three.min.js"></script>
+  <script>window.THREE || document.write('<script src="../vendor/three.min.js"><\/script>');</script>
+</head>
+<body>
+  <div id="app">
+    <div id="viewport"></div>
+    <div id="labels"></div>
+    <header id="hud" class="hidden"></header>
+    <aside id="petList" class="hidden"></aside>
+    <section id="storyCard" class="hidden"></section>
+    <section id="petPanel" class="hidden"></section>
+    <section id="vetPanel" class="hidden"></section>
+    <div id="menu" class="hidden"></div>
+    <div id="modal" class="hidden"><div class="modal-box"><button class="modal-x" data-act="close">✕</button><div id="modalBody"></div></div></div>
+    <div id="toasts"></div>
+    <div id="fps" class="hidden"></div>
+    <div id="loading"><div class="paw">🐾</div><div>Loading PetVerse 3D…</div></div>
+    <!-- PetVerse 3D · Release 1 · Produced by Jack Orville Rose Jr -->
+  </div>
+  <!-- data -->
+  <script src="js/data/breeds.js"></script>
+  <script src="js/data/species.js"></script>
+  <script src="js/data/items.js"></script>
+  <script src="js/data/recipes.js"></script>
+  <script src="js/data/stories.js"></script>
+  <script src="js/data/vet.js"></script>
+  <script src="js/data/animals2.js"></script>
+  <script src="js/data/features.js"></script>
+  <script src="js/data/encyclopedia.js"></script>
+  <!-- engine -->
+  <script src="js/engine/textures.js"></script>
+  <script src="js/engine/models.js"></script>
+  <script src="js/engine/world.js"></script>
+  <script src="js/engine/world2.js"></script>
+  <script src="js/engine/audio.js"></script>
+  <!-- game -->
+  <script src="js/game/pet.js"></script>
+  <script src="js/game/game.js"></script>
+  <script src="js/game/game2.js"></script>
+  <script src="js/game/interact.js"></script>
+  <script src="js/ui/ui.js"></script>
+  <script src="js/ui/ui2.js"></script>
+  <script src="js/ui/ui3.js"></script>
+  <script src="js/main.js"></script>
+<div id="lastUpdateStamp" style="position:fixed;right:6px;bottom:4px;font-size:8pt;line-height:1.2;color:#777;background:transparent;border-radius:0;z-index:2147483647;pointer-events:none;user-select:none;margin:0;padding:0">Last updated: 2026-12-04 20:38 EST</div>
+</body>
+</html>
