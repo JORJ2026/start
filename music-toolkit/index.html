@@ -10,21 +10,23 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta name="description" content="Music Toolkit: 157 free browser tools for making music, ear training, theory and practice.">
 <title>Music Toolkit</title>
-<meta name="claude:search" content="A fifty-in-one music studio in the browser: drum machine, metronome, chord player, ear trainer, piano, circle of fifths, tuner, theremin, scales, melody maker, guitar chord finder, rhythm trainer, note reading, synth playground, song planner, looper, tempo calculator, soloing helper, transposer interval singing, drum rudiments, a progression generator, arpeggiator, bass line maker, fretboard quiz, mixer, practice log, sight-reading, polyrhythms, an audio file analyzer, a playable drum kit, key finder, chord sheet editor, scale routines, voicing explorer, melody ear trainer, time signature trainer, flashcards, drone box, export tools, a groove library, song form quiz, harmonic analyzer, improvisation game, acid step sequencer, setlist builder, chord colour finder, dynamics trainer, modes ear trainer and instrument range chart. Everything is synthesized live with the Web Audio API. Dark hardware-rack look with square-edged controls and an amber accent, like a compact groovebox or practice toolkit.">
+<meta name="claude:search" content="A fifty-in-one music studio in the browser: drum machine, metronome, chord player, ear trainer, piano, circle of fifths, tuner, theremin, scales, melody maker, guitar chord finder, rhythm trainer, note reading, synth playground, song planner, looper, tempo calculator, soloing helper, transposer interval singing, drum rudiments, a progression generator, arpeggiator, bass line maker, fretboard quiz, mixer, practice log, sight-reading, polyrhythms, an audio file analyzer, a playable drum kit, key finder, chord sheet editor, scale routines, voicing explorer, melody ear trainer, time signature trainer, flashcards, drone box, export tools, a groove library, song form quiz, harmonic analyzer, improvisation game, acid step sequencer, setlist builder, chord colour finder, dynamics trainer, modes ear trainer and instrument range chart. Everything is synthesized live with the Web Audio API. Styled like the front panel of an early-80s drum machine: warm black body, a silver top strip for shared tempo and key, and red, orange, yellow and cream step-key colours marking the Create, Train, Theory and Utilities groups.">
 <style>
 /* VOICE: practical studio gear, confident and quiet
-   IDEA: a hardware rack: one chassis, ten modules, shared amber indicator lights
+   IDEA (2026-12 redesign, see #tr808 at the end of the page): an early-80s drum machine front panel;
+   the four step-key colours mark the four tool groups and light the open tool's controls
    PICTURE: each module's working surface (grid, keys, wheel, pad) fills the top of its panel
    COLOUR and TYPE: charcoal chassis, amber signal, teal for roots; Archivo + JetBrains Mono
    LAYOUT: left module rail, working surface first, controls in wrapping rows; stacks on phones */
 :root{color-scheme:dark;--bg:#121212;--panel:#1a1a1a;--panel2:#242424;--line:#333;--text:#ececec;--muted:#9a9a9a;--accent:#ffb000;--accent2:#3fd0c9;--danger:#ff5a4f;--good:#35b36b}
-*{box-sizing:border-box;border-radius:0!important;min-width:0}
+*{box-sizing:border-box;min-width:0}
 html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font:15px/1.45 "Archivo",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
 button,select,input{font:inherit;color:inherit}
 .mono{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <link href="../hub/fonts/f-0cb0ae07.css" rel="stylesheet">
+<link href="../hub/fonts/f-e38dcb1e.css" rel="stylesheet">
 </head>
 <body>
 <style>
@@ -10037,5 +10039,121 @@ UNDO.ready=true;undoBtns();
 </script>
 <div id="jorj-credit" style="position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:2147483000;font:12px/1.2 system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.45);padding:4px 10px;border-radius:10px;pointer-events:none;transition:opacity 1.5s;opacity:.9">Produced by Jack Orville Rose Jr</div>
 <script>setTimeout(function(){var e=document.getElementById("jorj-credit");if(e)e.style.opacity=0},7000);setTimeout(function(){var e=document.getElementById("jorj-credit");if(e)e.remove()},9000);</script>
+<style id="tr808">
+/* =====================================================================
+   DIRECTION: the front panel of an early-80s Japanese drum machine.
+   Warm black body, a silver top strip for the shared controls, a black key bed
+   for the tool rail, and the four step-key colours (red, orange, yellow, cream)
+   as the category system: the open tool's group colour lights its controls.
+   Screens (canvases) stay as amber/teal displays.
+   ===================================================================== */
+:root{
+  --body:#23211E; --body-2:#2C2A26; --well:#36322D; --rule:#4A453E; --rule-2:#3A3631;
+  --silk:#EEE8DA; --silk-2:#ABA497; --keybed:#171614; --keybed-2:#211F1C;
+  --top:#C9C4B8; --top-2:#B7B2A5; --top-ink:#1C1B19; --top-ink-2:#4E4A43;
+  --k-create:#E2553C; --k-train:#EF8F31; --k-theory:#E6C44A; --k-util:#E6DECA;
+  --f-label:'Archivo Narrow','Arial Narrow',sans-serif;
+  --bg:var(--body); --panel:var(--body-2); --panel2:var(--well); --line:var(--rule); --text:var(--silk); --muted:var(--silk-2);
+  --accent:var(--k-create); --danger:#F0624A; --good:#62B47F;
+}
+:root[data-grp=create]{--accent:var(--k-create)} :root[data-grp=train]{--accent:var(--k-train)}
+:root[data-grp=theory]{--accent:var(--k-theory)} :root[data-grp=utilities]{--accent:var(--k-util)} :root[data-grp=none]{--accent:var(--k-util)}
+html,body{background:var(--body);color:var(--silk);font-family:"Archivo",system-ui,sans-serif}
+
+/* top strip: the silver panel where shared tempo, key and transport live */
+header{background:var(--top);color:var(--top-ink);border-bottom:3px solid var(--keybed);gap:10px 16px;padding:8px 18px;flex-wrap:wrap}
+@media(min-width:761px){header>*:not(.spacer):not(.pop){flex:none}header>.spacer{flex:1 1 0}}
+header>a[href="../"]{color:var(--top-ink)!important;font-family:var(--f-label)!important;letter-spacing:.06em;text-transform:uppercase;font-size:13px!important}
+header h1{font:700 22px/1 var(--f-label);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;color:var(--top-ink)}
+header h1 b{color:var(--top-ink);font-weight:400}
+header .btn,header select,header input[type=number]{background:#DCD8CD;color:var(--top-ink);border:1px solid #8F8A7E;border-bottom-width:2px;border-radius:3px}
+header .btn:hover{border-color:var(--top-ink)}
+header .btn:disabled{opacity:.35}
+header .gctl,header .hvol{color:var(--top-ink-2);font:600 12px/1 var(--f-label);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+header .gctl .chk{text-transform:none;letter-spacing:0;font:500 13px/1.2 "Archivo",sans-serif}
+header .chk input,header input[type=checkbox]{accent-color:var(--top-ink)}
+header input[type=range]{accent-color:var(--top-ink)}
+#stopAll{background:var(--k-create);border-color:#9C3322;color:#fff;font-weight:700;white-space:nowrap}
+#hdrTimer{color:var(--top-ink)!important;font-weight:700}
+.pop{background:var(--body-2);border:1px solid var(--rule);box-shadow:0 14px 40px rgba(0,0,0,.5);color:var(--silk)}
+
+/* key bed: the tool rail */
+nav{background:var(--keybed);border-right:0}
+.navsearch{padding:12px 12px 10px}
+.navsearch input{background:var(--keybed-2);border:1px solid var(--rule-2);color:var(--silk);border-radius:3px}
+.nh{font:700 12px/1 var(--f-label);letter-spacing:.16em;color:var(--silk-2);padding:16px 16px 6px;border-top:1px solid var(--rule-2);display:flex;align-items:center;gap:10px}
+.nh::before{content:'';width:22px;height:10px;border-radius:2px;background:var(--gk,var(--k-util));flex:none}
+.nh span{margin-left:auto}
+nav button{color:#CFC8BA;font-family:var(--f-label);font-size:16px;letter-spacing:.01em;min-height:38px}
+nav button i{color:#6E685E;font-size:11px;width:22px}
+nav button:hover{background:var(--keybed-2);color:var(--silk)}
+nav button.active{background:var(--keybed-2);color:#fff;border-left-color:var(--gk,var(--accent))}
+nav button.active i{color:var(--keybed);background:var(--gk,var(--accent));text-align:center;border-radius:2px;padding:2px 0}
+.nb .star{color:#5C574F}
+.nb .star[aria-pressed=true]{color:var(--k-theory)}
+.ng[data-g=create]{--gk:var(--k-create)} .ng[data-g=train]{--gk:var(--k-train)} .ng[data-g=theory]{--gk:var(--k-theory)} .ng[data-g=utilities]{--gk:var(--k-util)}
+.ng[data-g=favourites],.ng[data-g=recent]{--gk:#8A8478}
+
+/* working surface */
+main{background:var(--body)}
+.tool h2{font:700 40px/1.02 var(--f-label);letter-spacing:.01em}
+.sub{color:var(--silk-2);max-width:72ch}
+.panel{background:var(--body-2);border:1px solid var(--rule-2);border-radius:2px}
+.ctl label,.lbl{font:600 12px/1.2 var(--f-label);letter-spacing:.1em;text-transform:uppercase;color:var(--silk-2)}
+.btn{background:var(--well);border:1px solid var(--rule);border-bottom:2px solid #1A1917;border-radius:3px;color:var(--silk)}
+.btn:hover{border-color:#7A7368}
+.btn:active{transform:translateY(1px);border-bottom-width:1px}
+.btn.primary,.btn.on{background:var(--accent);border-color:var(--accent);border-bottom-color:rgba(0,0,0,.45);color:#161514}
+.btn.primary.on{background:var(--silk);border-color:var(--silk);color:#161514}
+.btn.rec.on{background:var(--danger);border-color:var(--danger);color:#fff}
+select,input[type=number],input[type=text],input[type=date],input[type=search],textarea{background:var(--well);border:1px solid var(--rule);border-radius:3px;color:var(--silk)}
+input[type=range],.chk input,input[type=checkbox],input[type=radio]{accent-color:var(--accent)}
+.btn:focus-visible,select:focus-visible,input:focus-visible,.cell:focus-visible,nav button:focus-visible,textarea:focus-visible{outline:2px solid var(--silk);outline-offset:2px}
+
+/* step grids: unlit keys are dark, lit keys take the group colour */
+.cell{background:#34302B;border:1px solid #2A2723;border-radius:2px}
+.cell.alt{background:#3B3731}
+.cell.on{background:var(--accent);border-color:var(--accent)}
+.cell.ph{box-shadow:inset 0 0 0 2px var(--silk)}
+
+/* readouts */
+.dtiles{gap:0;border-top:1px solid var(--rule-2);border-bottom:1px solid var(--rule-2)}
+.dtiles>div{background:none;border:0;border-left:1px solid var(--rule-2);padding:14px 18px;font:600 12px/1.2 var(--f-label);letter-spacing:.1em;text-transform:uppercase}
+.dtiles>div:first-child{border-left:0}
+.dtiles b{font:700 34px/1.05 var(--f-label);letter-spacing:0;text-transform:none;color:var(--silk)}
+.toast{background:var(--silk);color:#161514;border-radius:2px}
+.rottip{background:var(--top);color:var(--top-ink)}
+::selection{background:var(--accent);color:#161514}
+
+@media(max-width:760px){
+  header{flex-wrap:wrap;padding:8px 10px;gap:6px}
+  header h1{font-size:18px}
+  nav{background:var(--keybed)}
+  .tool h2{font-size:30px}
+  header h1{white-space:normal;font-size:15px;line-height:1.05;text-transform:none;letter-spacing:0;flex:1 1 auto;min-width:3.1em}
+  #stopAll{font-weight:600}
+  header>a[href="../"]{text-transform:none;letter-spacing:0;font-size:14px!important}
+  .dtiles>div{border-left:0;border-top:1px solid var(--rule-2)}
+  .dtiles>div:first-child{border-top:0}
+}
+@media(max-width:380px){header h1{display:none}}
+</style>
+<script>
+/* light the open tool's group colour, and tag rail groups so each gets its key colour */
+(function(){
+  const MAP={"drums":"create","seq":"create","chords":"create","piano":"create","synth":"create","song":"create","looper":"create","kit":"create","gen":"create","arp":"create","bass":"create","acid":"create","grooves":"create","mixer":"create","sheet":"create","theremin":"create","drone":"create","lyrics":"create","harmz":"create","pads":"create","fx":"create","ambient":"create","counter":"create","euclid":"create","chip":"create","fm":"create","backing":"create","melgen":"create","idea":"create","slicer":"create","grain":"create","voice":"create","patch":"create","drumsyn":"create","arrange":"create","roll":"create","lofi":"create","hats":"create","jingle":"create","sfx":"create","musicbox":"create","phasing":"create","remix":"create","round":"create","fugue":"create","fills":"create","polymeter":"create","pic2mus":"create","words":"create","nature":"create","noise":"create","choir":"create","organ":"create","handpan":"create","kalimba":"create","strumpad":"create","dj":"create","dcircle":"create","ear":"train","rhythm":"train","notes":"train","sing":"train","rud":"train","fret":"train","sight":"train","poly":"train","routine":"train","melear":"train","meter":"train","cards":"train","improv":"train","form":"train","dyn":"train","modes":"train","progear":"train","abspitch":"train","tempomem":"train","qdrill":"train","strum":"train","rdict":"train","ivread":"train","invear":"train","cadear":"train","bassdict":"train","rread":"train","vrange":"train","ssing":"train","transcribe":"train","twopart":"train","ctsolo":"train","degree":"train","timbre":"train","eqear":"train","fxear":"train","pitchmatch":"train","rushdrag":"train","drumread":"train","clefs":"train","caged":"train","pchord":"train","evenness":"train","changes":"train","groovecopy":"train","simon":"train","intref":"train","handsigns":"train","conduct":"train","daily":"train","placement":"train","review":"train","oddmeter":"train","swing":"train","quarter":"train","circle":"theory","scales":"theory","gchord":"theory","solo":"theory","keyfind":"theory","voicing":"theory","colour":"theory","harm":"theory","transpose":"theory","ranges":"theory","scalefind":"theory","chordid":"theory","fingering":"theory","overtone":"theory","subs":"theory","negharm":"theory","proglib":"theory","tunings":"theory","world":"theory","tonerow":"theory","glossary":"theory","chordscale":"theory","interchange":"theory","voicelead":"theory","figbass":"theory","satb":"theory","metro":"utilities","tuner":"utilities","tempo":"utilities","practice":"utilities","audio":"utilities","setlist":"utilities","export":"utilities","recorder":"utilities","spectrum":"utilities","planner":"utilities","score":"utilities","midi":"utilities","tab":"utilities","clicktrack":"utilities","loudness":"utilities","session":"utilities","gear":"utilities"};
+  function grpOf(id){return MAP[id]||'none';}
+  function apply(){
+    const t=document.querySelector('.tool.active'); const id=t?t.id.replace(/^t-/,''):(location.hash.slice(1)||'dash');
+    document.documentElement.dataset.grp=grpOf(id);
+    document.querySelectorAll('#navList .ng').forEach(function(ng){const h=ng.querySelector('.nh');if(h)ng.dataset.g=(h.dataset.grp||h.textContent).trim().replace(/[−+]$/,'').trim().toLowerCase();});
+  }
+  apply();
+  const mo=new MutationObserver(apply);
+  document.querySelectorAll('section.tool').forEach(function(t){mo.observe(t,{attributes:true,attributeFilter:['class']});});
+  const nl=document.getElementById('navList'); if(nl) mo.observe(nl,{childList:true});
+  window.addEventListener('hashchange',apply);
+})();
+</script>
 </body>
 </html>
