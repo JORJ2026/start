@@ -6,7 +6,7 @@
   const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } } };
   const RK = 'hub-recent', OK = 'hub-open';
   const recent = () => (store.get(RK) || []).map(i => byId[i]).filter(Boolean).slice(0, 4);
-  const verb = a => ['games', 'pets', 'sims'].includes(a.cat) ? 'Play' : 'Open';
+  const verb = a => a.cat.startsWith('g-') || ['pets', 'sims'].includes(a.cat) ? 'Play' : 'Open';
   const view = $('#view'), side = $('#side'), q = $('#q'), cmp = $('#compare'), main = $('#main');
   const opened = new Set(store.get(OK) || []); // categories start collapsed; only ones you open are remembered
 
@@ -37,7 +37,7 @@
 
   let first = true, from = null;
   const show = () => {
-    const h = decodeURIComponent(location.hash.slice(1)), old = { apps: 'guitar', sims: 'sims' }, cat = old[h] || h, a = byId[h] || APPS.find(x => x.href && x.href.replace(/\/$/, '') === h); document.querySelectorAll('#side a').forEach(x => x.toggleAttribute('aria-current', !!a && x.dataset.id === a.id));
+    const h = decodeURIComponent(location.hash.slice(1)), old = { apps: 'guitar', sims: 'sims', games: 'g-racing' }, cat = old[h] || h, a = byId[h] || APPS.find(x => x.href && x.href.replace(/\/$/, '') === h); document.querySelectorAll('#side a').forEach(x => x.toggleAttribute('aria-current', !!a && x.dataset.id === a.id));
     if (q.value) { q.value = ''; filter(); }
     cmp.hidden = h !== 'compare';
     if (h === 'compare') { view.replaceChildren(); main.scrollTop = 0; scrollTo(0, 0); return; }
