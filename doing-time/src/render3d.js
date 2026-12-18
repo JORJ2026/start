@@ -20,7 +20,7 @@ const R3 = {
       r.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); this.ok = false; });
       const sc = this.sc = new THREE.Scene(); this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 2600);
       sc.add(this.hemi = new THREE.HemisphereLight('#dfe8ff', '#5a4c3c', 1)); sc.add(this.sun = new THREE.DirectionalLight('#fff0d8', 2)); sc.add(this.sun.target);
-      this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.6; this.sun.shadow.radius = 4;
+      this.sun.castShadow = true; this.sun.shadow.mapSize.set(Save.s.quality === 'high' ? 4096 : 2048, Save.s.quality === 'high' ? 4096 : 2048); this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.6; this.sun.shadow.radius = 4;
       this.pts = [0, 1, 2, 3].map(() => { const p = new THREE.PointLight('#fff', 0, 330, 1.6); sc.add(p); return p; });
       const env = new THREE.Scene(); env.background = new THREE.Color('#3a3f47'); for (const [x, y, z, w, h] of [[0, 8, 0, 9, 5], [8, 3, 0, 3, 6], [-8, 3, 3, 3, 6], [0, 2, 9, 8, 2]]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: '#fff', side: THREE.DoubleSide })); p.position.set(x, y, z); p.lookAt(0, 0, 0); env.add(p); }
       const pm = new THREE.PMREMGenerator(r); this.env = pm.fromScene(env, 0.05).texture; pm.dispose(); sc.environment = this.env; sc.environmentIntensity = 0.35;
@@ -28,13 +28,19 @@ const R3 = {
       this.crowd = new Crowd3(sc, 230); this.dyn = new THREE.Group(); sc.add(this.dyn);
       this.ring = new THREE.Mesh(new THREE.RingGeometry(13, 16, 40), new THREE.MeshBasicMaterial({ color: Look_E(), transparent: true, opacity: 0.9, depthWrite: false })); this.ring.rotation.x = -Math.PI / 2; sc.add(this.ring);
       this.ring2 = new THREE.Mesh(new THREE.RingGeometry(12, 14.5, 4, 1, Math.PI / 4), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.8, depthWrite: false })); this.ring2.rotation.x = -Math.PI / 2; sc.add(this.ring2);
-      this.puddles = [0, 1, 2, 3, 4].map(() => { const p = new THREE.Mesh(new THREE.CircleGeometry(17, 26), new THREE.MeshStandardMaterial({ color: '#9fc4d8', roughness: 0.05, metalness: 0.3, transparent: true, opacity: 0.55, envMapIntensity: 4 })); p.rotation.x = -Math.PI / 2; p.scale.y = 0.66; sc.add(p); return p; });
+      this.puddles = [0, 1, 2, 3, 4].map(() => { const p = new THREE.Mesh(new THREE.CircleGeometry(17, 52), new THREE.MeshStandardMaterial({ color: '#9fc4d8', roughness: 0.05, metalness: 0.3, transparent: true, opacity: 0.55, envMapIntensity: 4 })); p.rotation.x = -Math.PI / 2; p.scale.y = 0.66; sc.add(p); return p; });
       const bars = new Build3(); for (let x = -19; x <= 19; x += 6.3) bars.box(x, 22, 0, 2, 44, 2, '#c3c9cf', 'metal'); bars.box(0, 43, 0, 44, 3, 3, '#8b929a', 'metal'); bars.box(0, 22, 0, 44, 4, 2.6, '#7c838b', 'metal'); bars.box(0, 2, 0, 44, 3, 3, '#8b929a', 'metal');
       this.doors = new THREE.InstancedMesh(bars.geo('metal'), this.mat.metal, 10); this.doors.castShadow = true; this.doors.frustumCulled = false; this.doorK = []; sc.add(this.doors);
       // portraits: one person, close up
       const ps = this.ps = new THREE.Scene(); ps.environment = this.env; ps.environmentIntensity = 0.6; this.pcam = new THREE.PerspectiveCamera(26, 1, 1, 400); ps.add(new THREE.HemisphereLight('#e8eeff', '#5a4a3a', 1.5)); const k = new THREE.DirectionalLight('#ffe9cc', 3); k.position.set(60, 70, 50); ps.add(k); const b = new THREE.DirectionalLight('#8fb8ff', 2.4); b.position.set(-60, 50, -50); ps.add(b); this.pcrowd = new Crowd3(ps, 2);
       this.ok = true; return true;
     } catch (e) { console.warn('3D is off:', e); this.ok = false; return false; }
+  },
+  /* first person: a real perspective camera standing where you stand, with a ceiling over the dayroom */
+  fpCam(f, w, h) {
+    const sc = this.sc; if (!this.fcam) { this.fcam = new THREE.PerspectiveCamera(74, 1, 1.2, 3200); this.fpl = new THREE.PointLight('#fff1dc', 0, 520, 1.4); sc.add(this.fpl); this.ceil = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshStandardMaterial({ color: '#9a9ca0', emissive: '#34363a', roughness: 0.95, side: THREE.DoubleSide })); this.ceil.rotation.x = Math.PI / 2; this.ceil.position.set(700, 118, 380); sc.add(this.ceil); }
+    const c = this.fcam; c.aspect = w / h; c.fov = f.fov || 74; c.up.set(0, 1, 0); c.position.set(f.p[0], f.p[1], f.p[2]); c.lookAt(f.l[0], f.l[1], f.l[2]); if (f.roll) c.rotateZ(f.roll); c.updateProjectionMatrix(); c.updateMatrixWorld();
+    this.ceil.visible = !!f.ceil && f.t !== 7; this.fpl.position.set(f.lp[0], f.lp[1], f.lp[2]); this.fpl.intensity = 2600; return c;
   },
   size(w, h) { const r = this.r; if (this.w !== w || this.h !== h) { this.w = w; this.h = h; r.setSize(w, h, false); } },
   /* o: t, F, mine, people, cos, me, extra, cx, cy, Z, night, hr, shut, own, doorsOpen, spills, focus */
@@ -54,15 +60,15 @@ const R3 = {
     this.pts.forEach((p, i) => { const l = near[i]; if (!l || (q === 'low' && i > 1)) { p.intensity = 0; return; } const fl = (F.id === 'riverside' || F.id === 'armoury') && !Save.s.reduce ? 0.86 + 0.14 * Math.sin(tm * 7 + i * 2.3) : 1; p.position.set(l[1][0], 62, l[1][1]); p.color.set(lamp); p.intensity = (night ? 1500 : 760) * fl; });
     // ---- doors that roll
     if (o.doors) { const m = new THREE.Matrix4(); o.doors.forEach((d, i) => { const shut = o.shut && !(o.own === d); const k = this.doorK[i] == null ? (shut ? 0 : 1) : this.doorK[i]; this.doorK[i] = k + ((shut ? 0 : 1) - k) * Math.min(1, (Game.rdt || 0.016) * 5); m.makeTranslation(d.x + 22 + this.doorK[i] * 41, 0, d.y + (d.y < 380 ? 2 : 6)); this.doors.setMatrixAt(i, m); }); this.doors.count = o.doors.length; this.doors.instanceMatrix.needsUpdate = true; } else this.doors.count = 0;
-    this.ring.visible = !!o.me && !o.noRing; if (o.me) { this.ring.position.set(o.me.x, 0.7, o.me.y + 6); this.ring.material.color.set(Look_E()); }
+    this.ring.visible = !!o.me && !o.noRing && !(o.fp && o.fp.hide); if (o.me) { this.ring.position.set(o.me.x, 0.7, o.me.y + 6); this.ring.material.color.set(Look_E()); }
     this.ring2.visible = !!o.focus; if (o.focus) { this.ring2.position.set(o.focus.x, 0.8, o.focus.y + 6); this.ring2.rotation.z = tm * 1.2; }
     this.puddles.forEach((p, i) => { const s = o.spills && o.spills[i]; p.visible = !!s; if (s) p.position.set(s.x, 0.6, s.y); });
     if (T.live) T.live(o, tm);
     // ---- people
     const C = this.crowd; C.begin(); const vis = p => p.x > o.cx - 40 && p.x < o.cx + vw + 40 && p.y > o.cy - 30 && p.y < o.cy + vh + 60;
-    for (const n of o.people) if (vis(n)) C.person(n, F, {}); for (const n of o.cos || []) if (vis(n)) C.person(n, F, { co: true }); for (const n of o.extra || []) C.person(n, F, n.opt || {}); if (o.me) C.person(o.me, F, { me: true });
+    for (const n of o.people) if (vis(n)) C.person(n, F, {}); for (const n of o.cos || []) if (vis(n)) C.person(n, F, { co: true }); for (const n of o.extra || []) C.person(n, F, n.opt || {}); if (o.me && !(o.fp && o.fp.hide)) C.person(o.me, F, { me: true });
     if (o.below && q !== 'low') for (const n of o.below) if (n.x > 290 && n.x < 1150 && n.y > 130 && n.y < 560) C.person(n, F, { y: T.drop, dim: 0.5 });
-    C.end(); this.r.setScissorTest(false); this.r.setViewport(0, 0, w, h); this.r.setClearColor('#07080a', 1); this.r.render(sc, c);
+    C.end(); this.r.setScissorTest(false); this.r.setViewport(0, 0, w, h); this.r.setClearColor('#07080a', 1); if (this.fpl && !o.fp) { this.fpl.intensity = 0; this.ceil.visible = false; } this.r.render(sc, o.fp ? this.fpCam(o.fp, w, h) : c); this.fcamOn = !!o.fp;
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(this.r.domElement, 0, 0, w, h, 0, 0, W, H); return true;
   },
   portrait(ctx, who, x, y, w, h, o) {
@@ -102,7 +108,7 @@ class Build3 {
     for (let i = 0; i < P.count; i++) { B.p.push(P.getX(i), P.getY(i), P.getZ(i)); B.n.push(N.getX(i), N.getY(i), N.getZ(i)); B.c.push(C.r, C.g, C.b); B.u.push(V ? V.getX(i) : 0, V ? V.getY(i) : 0); }
     if (q.index) for (let i = 0; i < q.index.count; i++) B.i.push(st + q.index.getX(i)); else for (let i = 0; i < P.count; i++) B.i.push(st + i); q.dispose(); return this;
   }
-  cyl(x, y, z, r, h, col, k, r2) { return this.add(new THREE.CylinderGeometry(r2 == null ? r : r2, r, h, 14), x, y, z, col, k); }
+  cyl(x, y, z, r, h, col, k, r2) { return this.add(new THREE.CylinderGeometry(r2 == null ? r : r2, r, h, 28), x, y, z, col, k); }
   geo(k) { const B = this.b[k], g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(B.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(B.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(B.c, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(B.u, 2)); g.setIndex(B.i); return g; }
   into(g, mats) { for (const k in this.b) { const m = new THREE.Mesh(this.geo(k), mats[k]); m.castShadow = k !== 'glow' && k !== 'glass'; m.receiveShadow = k !== 'glow'; m.frustumCulled = false; if (k === 'glass') m.renderOrder = 5; g.add(m); } return g; }
 }
@@ -113,30 +119,30 @@ class Crowd3 {
   constructor(scene, max) {
     this.max = max; this.p = {}; this.ang = {}; this.m = []; this.mi = 0; this.c = new THREE.Color();
     const cloth = new THREE.MeshStandardMaterial({ roughness: 0.92 }), skin = new THREE.MeshStandardMaterial({ roughness: 0.58 }), hair = new THREE.MeshStandardMaterial({ roughness: 0.8 }), shiny = new THREE.MeshStandardMaterial({ roughness: 0.3, metalness: 0.5 });
-    const cap = (r, l) => { const g = new THREE.CapsuleGeometry(r, Math.max(0.1, l - r), 5, 12); g.translate(0, -l / 2, 0); return g; }, sph = (r, x, y, z, a, b, c) => { const g = new THREE.SphereGeometry(r, 18, 14); g.scale(a || 1, b || 1, c || 1); g.translate(x || 0, y || 0, z || 0); return g; }, bx = (w, h, d, x, y, z) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x || 0, y || 0, z || 0); return g; };
+    const cap = (r, l) => { const g = new THREE.CapsuleGeometry(r, Math.max(0.1, l - r), 10, 24); g.translate(0, -l / 2, 0); return g; }, sph = (r, x, y, z, a, b, c) => { const g = new THREE.SphereGeometry(r, 36, 28); g.scale(a || 1, b || 1, c || 1); g.translate(x || 0, y || 0, z || 0); return g; }, bx = (w, h, d, x, y, z) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x || 0, y || 0, z || 0); return g; };
     const join = l => { const B = new Build3(); for (const g of l) B.add(g, 0, 0, 0, '#fff', 'a'); const g = B.geo('a'); g.deleteAttribute('color'); return g; };
-    const half = (r, from, sx) => { const g = new THREE.SphereGeometry(r, 20, 12, 0, TAU, 0, from); g.scale(sx || 1, 1, 1); return g; };
+    const half = (r, from, sx) => { const g = new THREE.SphereGeometry(r, 40, 24, 0, TAU, 0, from); g.scale(sx || 1, 1, 1); return g; };
     const add = (k, g, m) => { const q = new THREE.InstancedMesh(g, m, max * (/^(thigh|shin|shoe|sleeve|fore|hand)$/.test(k) ? 2 : 1)); q.count = 0; q.castShadow = true; q.receiveShadow = true; q.frustumCulled = false; q.setColorAt(0, new THREE.Color('#fff')); scene.add(q); this.p[k] = q; };
-    const chest = new THREE.CylinderGeometry(6.1, 5, 12.5, 18); chest.scale(0.74, 1, 1); chest.translate(0, 6.2, 0); const yoke = new THREE.CapsuleGeometry(3.3, 7.4, 5, 12); yoke.rotateX(Math.PI / 2); yoke.scale(1.12, 1, 1); yoke.translate(0, 11.6, 0); const hem = new THREE.CylinderGeometry(5.1, 5.7, 3.4, 18, 1, true); hem.scale(0.8, 1, 1); hem.translate(0, 0.2, 0);
+    const chest = new THREE.CylinderGeometry(6.1, 5, 12.5, 36); chest.scale(0.74, 1, 1); chest.translate(0, 6.2, 0); const yoke = new THREE.CapsuleGeometry(3.3, 7.4, 10, 24); yoke.rotateX(Math.PI / 2); yoke.scale(1.12, 1, 1); yoke.translate(0, 11.6, 0); const hem = new THREE.CylinderGeometry(5.1, 5.7, 3.4, 36, 1, true); hem.scale(0.8, 1, 1); hem.translate(0, 0.2, 0);
     add('torso', join([chest, yoke, hem]), cloth); add('pelvis', sph(5, 0, 0, 0, 0.82, 0.8, 1.02), cloth); add('belly', sph(5.4, 1.5, 4, 0, 0.9, 0.95, 1), cloth);
     add('thigh', cap(2.75, SK3.th + 2), cloth); add('shin', cap(2.35, SK3.sh + 0.6), cloth); add('shoe', join([sph(2.5, 1.2, 0, 0, 1.55, 0.66, 0.95), bx(6.6, 0.9, 4, 1.2, -1.5, 0)]), hair);
     add('sleeve', cap(2.35, SK3.arm), cloth); add('fore', cap(1.75, SK3.fore), skin); add('hand', sph(2.1, 0, -0.6, 0, 0.95, 1.12, 0.8), skin); add('foreco', cap(2.05, SK3.fore), cloth);
-    add('neck', new THREE.CylinderGeometry(2.1, 2.5, 4, 12), skin); const col = new THREE.TorusGeometry(2.7, 0.75, 6, 16); col.rotateX(Math.PI / 2); add('collar', col, cloth);
+    add('neck', new THREE.CylinderGeometry(2.1, 2.5, 4, 24), skin); const col = new THREE.TorusGeometry(2.7, 0.75, 12, 32); col.rotateX(Math.PI / 2); add('collar', col, cloth);
     add('head', join([sph(4.9, 0, 0, 0, 0.95, 1.1, 0.9), sph(3.9, 1, -2.6, 0, 0.85, 0.9, 0.86), sph(0.95, 4.7, -0.6, 0, 1, 1.05, 0.9), sph(1.1, 0, -0.3, 4.4, 0.8, 1.2, 0.5), sph(1.1, 0, -0.3, -4.4, 0.8, 1.2, 0.5)]), skin);
     add('whites', join([sph(0.98, 3.85, 0.9, 1.75, 0.6, 0.85, 1), sph(0.98, 3.85, 0.9, -1.75, 0.6, 0.85, 1)]), skin); add('eyes', join([sph(0.58, 4.3, 0.85, 1.75, 0.6, 1, 1), sph(0.58, 4.3, 0.85, -1.75, 0.6, 1, 1)]), shiny); add('mouth', bx(0.4, 0.42, 2.1, 4.35, -2.7, 0), hair); add('brow', join([bx(0.7, 0.55, 2, 4.3, 2.35, 1.8), bx(0.7, 0.55, 2, 4.3, 2.35, -1.8)]), hair);
     const H0 = half(5.15, Math.PI * 0.5), tilt = (g, a) => { g.rotateZ(a); g.translate(-0.2, 0.7, 0); return g; };
     add('short', join([tilt(half(5.2, Math.PI * 0.5), 0.42), sph(3, -2.6, 0.4, 0, 0.9, 1.1, 1.45)]), hair); add('buzz', tilt(half(5.02, Math.PI * 0.48), 0.4), hair); H0.dispose();
     const cur = []; for (let i = 0; i < 26; i++) { const a = i * 2.4, b = 0.12 + (i / 26) * 1.5; const x = Math.sin(b) * Math.cos(a), z = Math.sin(b) * Math.sin(a), y = Math.cos(b); if (x > 0.62 && y < 0.5) continue; cur.push(sph(1.75, x * 4.6 - 0.4, y * 5 + 0.7, z * 4.5)); } add('curly', join(cur), hair);
-    const loc = [tilt(half(5.2, Math.PI * 0.5), 0.42)]; for (let i = -4; i <= 4; i++) { const a = Math.PI + i * 0.34, g = new THREE.CapsuleGeometry(0.85, 7, 3, 6); g.translate(Math.cos(a) * 4.7 - 0.3, -2.4, Math.sin(a) * 4.6); loc.push(g); } add('locs', join(loc), hair);
-    const brd = []; for (let i = -2; i <= 2; i++) { const g = new THREE.TorusGeometry(5, 0.72, 5, 14, Math.PI * 0.92); g.translate(-0.3, 0.6, i * 1.75); const s = 1 - Math.abs(i) * 0.07; g.scale(s, s, 1); brd.push(g); const t = new THREE.CapsuleGeometry(0.7, 3, 3, 6); t.translate(-5, -1.6, i * 1.6); brd.push(t); } add('braids', join(brd), hair);
+    const loc = [tilt(half(5.2, Math.PI * 0.5), 0.42)]; for (let i = -4; i <= 4; i++) { const a = Math.PI + i * 0.34, g = new THREE.CapsuleGeometry(0.85, 7, 6, 12); g.translate(Math.cos(a) * 4.7 - 0.3, -2.4, Math.sin(a) * 4.6); loc.push(g); } add('locs', join(loc), hair);
+    const brd = []; for (let i = -2; i <= 2; i++) { const g = new THREE.TorusGeometry(5, 0.72, 10, 28, Math.PI * 0.92); g.translate(-0.3, 0.6, i * 1.75); const s = 1 - Math.abs(i) * 0.07; g.scale(s, s, 1); brd.push(g); const t = new THREE.CapsuleGeometry(0.7, 3, 6, 12); t.translate(-5, -1.6, i * 1.6); brd.push(t); } add('braids', join(brd), hair);
     add('long', join([tilt(half(5.35, Math.PI * 0.52), 0.42), sph(4, -2.2, -3.2, 0, 0.75, 1.55, 1.18)]), hair); const mo = []; for (let i = 0; i < 8; i++) { const a = 0.35 + i * 0.36; mo.push(sph(1.7, Math.cos(a) * 5.1, Math.sin(a) * 5.4 + 0.4, 0, 1.1, 1.25, 0.55)); } add('mohawk', join(mo), hair);
-    const brim = new THREE.CylinderGeometry(3.9, 3.9, 0.55, 18); brim.scale(1.15, 1, 1); brim.translate(4.4, 2.2, 0); add('cap', join([tilt(half(5.4, Math.PI * 0.46), 0.12), brim]), cloth); const roll = new THREE.TorusGeometry(4.75, 0.95, 7, 22); roll.rotateX(Math.PI / 2); roll.translate(0, 2, 0); add('beanie', join([tilt(half(5.35, Math.PI * 0.47), 0.1), roll, sph(1.4, -0.4, 6.1, 0)]), cloth);
+    const brim = new THREE.CylinderGeometry(3.9, 3.9, 0.55, 36); brim.scale(1.15, 1, 1); brim.translate(4.4, 2.2, 0); add('cap', join([tilt(half(5.4, Math.PI * 0.46), 0.12), brim]), cloth); const roll = new THREE.TorusGeometry(4.75, 0.95, 14, 44); roll.rotateX(Math.PI / 2); roll.translate(0, 2, 0); add('beanie', join([tilt(half(5.35, Math.PI * 0.47), 0.1), roll, sph(1.4, -0.4, 6.1, 0)]), cloth);
     add('bun', join([tilt(half(5.2, Math.PI * 0.5), 0.42), sph(2.5, -4.6, 3.4, 0)]), hair);
-    const bd = new THREE.SphereGeometry(4.5, 16, 10, 0, TAU, Math.PI * 0.55, Math.PI * 0.45); bd.scale(0.92, 1.12, 0.92); bd.translate(0.9, -0.9, 0); add('beard', join([bd, bx(0.8, 0.8, 3, 4.3, -1.75, 0)]), hair);
-    const gl = [1.8, -1.8].map(z => { const g = new THREE.TorusGeometry(1.45, 0.28, 6, 14); g.rotateY(Math.PI / 2); g.translate(4.75, 0.8, z); return g; }); add('glasses', join(gl.concat([bx(0.4, 0.4, 1, 4.9, 1, 0), bx(4.6, 0.35, 0.35, 2.4, 1, 4.3), bx(4.6, 0.35, 0.35, 2.4, 1, -4.3)])), shiny);
-    const peak = new THREE.CylinderGeometry(3.6, 3.6, 0.5, 18); peak.scale(1.1, 1, 1); peak.translate(3.8, 2.3, 0); const crown = new THREE.CylinderGeometry(6.1, 4.9, 2.8, 20); crown.translate(0, 4.2, 0); add('cocap', join([crown, peak]), cloth); add('gold', join([sph(0.9, 4.9, 4.2, 0, 0.5, 1.2, 1)]), shiny); add('vest', join([(() => { const g = new THREE.CylinderGeometry(6.5, 5.7, 10.6, 18); g.scale(0.8, 1, 1); g.translate(0, 6, 0); return g; })(), bx(2, 3, 3, 4.6, 7.4, 3), bx(2, 2.4, 2.4, 4.4, 3.6, -3)]), cloth); add('badge', join([bx(0.6, 1.8, 1.6, 5.2, 9, -2.9)]), shiny); add('belt', (() => { const g = new THREE.CylinderGeometry(5.6, 5.6, 1.9, 18); g.scale(0.84, 1, 1); return g; })(), shiny);
-    add('patch', join([bx(0.5, 1.9, 3.4, 4.6, 8.8, -2.7), bx(0.5, 3, 7.4, -4.55, 8.6, 0)]), cloth); add('ink', join([bx(0.2, 0.7, 2.5, 4.9, 8.8, -2.7), bx(0.2, 1.3, 5.4, -4.85, 8.6, 0)]), cloth); add('tat', new THREE.CylinderGeometry(1.86, 1.8, 2.6, 12), skin);
-    add('blanket', (() => { const g = new THREE.SphereGeometry(1, 18, 12); g.scale(15, 5.4, 8.6); return g; })(), cloth); add('stripe', join([bx(0.5, 7.6, 0.9, 0, -5, 2.6)]), cloth);
+    const bd = new THREE.SphereGeometry(4.5, 32, 20, 0, TAU, Math.PI * 0.55, Math.PI * 0.45); bd.scale(0.92, 1.12, 0.92); bd.translate(0.9, -0.9, 0); add('beard', join([bd, bx(0.8, 0.8, 3, 4.3, -1.75, 0)]), hair);
+    const gl = [1.8, -1.8].map(z => { const g = new THREE.TorusGeometry(1.45, 0.28, 12, 28); g.rotateY(Math.PI / 2); g.translate(4.75, 0.8, z); return g; }); add('glasses', join(gl.concat([bx(0.4, 0.4, 1, 4.9, 1, 0), bx(4.6, 0.35, 0.35, 2.4, 1, 4.3), bx(4.6, 0.35, 0.35, 2.4, 1, -4.3)])), shiny);
+    const peak = new THREE.CylinderGeometry(3.6, 3.6, 0.5, 36); peak.scale(1.1, 1, 1); peak.translate(3.8, 2.3, 0); const crown = new THREE.CylinderGeometry(6.1, 4.9, 2.8, 40); crown.translate(0, 4.2, 0); add('cocap', join([crown, peak]), cloth); add('gold', join([sph(0.9, 4.9, 4.2, 0, 0.5, 1.2, 1)]), shiny); add('vest', join([(() => { const g = new THREE.CylinderGeometry(6.5, 5.7, 10.6, 36); g.scale(0.8, 1, 1); g.translate(0, 6, 0); return g; })(), bx(2, 3, 3, 4.6, 7.4, 3), bx(2, 2.4, 2.4, 4.4, 3.6, -3)]), cloth); add('badge', join([bx(0.6, 1.8, 1.6, 5.2, 9, -2.9)]), shiny); add('belt', (() => { const g = new THREE.CylinderGeometry(5.6, 5.6, 1.9, 36); g.scale(0.84, 1, 1); return g; })(), shiny);
+    add('patch', join([bx(0.5, 1.9, 3.4, 4.6, 8.8, -2.7), bx(0.5, 3, 7.4, -4.55, 8.6, 0)]), cloth); add('ink', join([bx(0.2, 0.7, 2.5, 4.9, 8.8, -2.7), bx(0.2, 1.3, 5.4, -4.85, 8.6, 0)]), cloth); add('tat', new THREE.CylinderGeometry(1.86, 1.8, 2.6, 24), skin);
+    add('blanket', (() => { const g = new THREE.SphereGeometry(1, 36, 24); g.scale(15, 5.4, 8.6); return g; })(), cloth); add('stripe', join([bx(0.5, 7.6, 0.9, 0, -5, 2.6)]), cloth);
   }
   begin() { for (const k in this.p) this.p[k].count = 0; }
   end() { for (const k in this.p) { const q = this.p[k]; if (q.count) { q.instanceMatrix.needsUpdate = true; q.instanceColor.needsUpdate = true; } q.visible = q.count > 0; } }
