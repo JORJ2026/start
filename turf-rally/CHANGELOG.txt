@@ -837,3 +837,19 @@ UPDATE 11 - PERFORMANCE, SECOND PASS
   7 Shaders are compiled during loading instead of on the first frame of the stage
 Measured in the test browser on the same head-to-head start frame: 3610 draw calls and 2.03 million triangles before the two performance updates, 1450 draw calls and 1.31 million triangles on Auto now.
 Not measured: real frame rates on real graphics hardware.
+
+=====================================================================
+UPDATE 12 - NEW LOOK (menus, results, HUD)
+=====================================================================
+  1 Two surfaces: the road (dark) for the title, pickers and HUD; time-card paper for pause, results, standings, garage and options
+  2 Every timing table is a ruled time card with monospaced times; your row is marked in highlighter yellow
+  3 Title screen: one Quick race board, then a plain index (Race, Garage, Help) showing your round, credits and team
+  4 New type: Barlow Condensed and Barlow Semi Condensed (from road signs), IBM Plex Mono for times. Built into index.html
+  5 Square corners everywhere; no glass blur, animated stripes, shine sweeps or bouncing medals
+  6 Medals are text badges (Gold, Silver, Bronze) instead of emoji
+  7 Loading screen shows the stage's own photo, with the name where the flyover title appears
+  8 Volume choices show their level, brightness choices show their shade
+  9 Fitting parts shows a level ladder; buttons you can't afford are dashed
+ 10 Fix: the hub's "All apps" link no longer covers the Back button on the vehicle, map and set-up screens (Back is now top right)
+ 11 Phones: one corner call under the clock, gauges below it, view buttons down the right edge; results drop the crew and vehicle columns
+ 12 "Last updated" stamp bottom right; reduced-motion setting respected; touch targets at least 44 px

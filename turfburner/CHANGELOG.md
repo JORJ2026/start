@@ -1,5 +1,18 @@
 # OffCourseRally (formerly TURFBURNER) changelog — Produced by Jack Orville Rose Jr.
 
+## v2.1 — New look
+- Menus are painted tee signs: deep green boards, cream lettering, square corners. Paperwork (results, pause, questions) is a cream scorecard
+- **Stage scorecard:** your splits run across like holes, your record is par, splits faster than the record are boxed and slower ones are red
+- Title screen: one Quick race board, then a plain menu in three groups showing credits, crew and whether the tutorial is done
+- New type: Big Shoulders Display for signs and stage names, Archivo for text, Chivo Mono for times and prices (fonts.css)
+- Drawn sliders, tick boxes and drop-down menus instead of the browser's own
+- Medals are coloured squares and words instead of emoji; emoji and arrows removed from buttons and tabs
+- Loading screen shows the stage's own photo
+- Buttons you can't afford are dashed; Back buttons say "Back"
+- Fix: the hub's "All apps" link no longer covers the Back button on the vehicle, map and set-up screens (Back is now top right)
+- Phones: one corner call, placed below the gauges, no keyboard card; touch buttons say Pause, View and Reset
+- "Last updated" stamp bottom right; reduced-motion setting respected
+
 ## v2.0 — Vehicles, weapons, off-road maps and new menus
 - **Select vehicle** and **Select map** on the title screen, with a picture of every choice, vehicle figures, route map and height
 - Start each map from end A or end B, fly over it first, or practise with no damage and no time saved

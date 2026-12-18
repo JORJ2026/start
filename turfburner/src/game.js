@@ -6479,7 +6479,7 @@ var _o = class {
       (n.innerHTML = `<div class="tzone"><div class="tknob"></div><span>STEER</span></div>
       <button class="tb gas" data-k="throttle">GAS</button><button class="tb brk" data-k="brake">BRAKE</button>
       <button class="tb hb" data-k="handbrake">HAND<br>BRAKE</button><button class="tb bst" data-k="boost">BOOST</button>
-      <button class="tsm pause" data-x="pause">\u275A\u275A</button><button class="tsm cam" data-x="cam">\u{1F3A5}</button><button class="tsm rst" data-x="reset">R</button>`),
+      <button class="tsm pause" data-x="pause" aria-label="Pause">Pause</button><button class="tsm cam" data-x="cam" aria-label="Next view">View</button><button class="tsm rst" data-x="reset" aria-label="Recover to road">Reset</button>`),
       t.uiRoot.appendChild(n));
     let i = n.querySelector('.tzone'),
       r = n.querySelector('.tknob'),
@@ -6514,7 +6514,7 @@ var _o = class {
         if (u) {
           if ((c.dataset.x === 'pause' && t.menu.togglePause(), c.dataset.x === 'cam')) {
             let d = u.rig.cycle();
-            ((t.settings.camera = u.rig.mode), u.hud.camLabel(`\u{1F3A5} ${u.rig.mode + 1}/${$s.length} \xB7 ${d}`));
+            ((t.settings.camera = u.rig.mode), u.hud.camLabel(`${u.rig.mode + 1}/${$s.length} \xB7 ${d}`));
           }
           c.dataset.x === 'reset' && t.input.pressed.add('r');
         }
@@ -6741,7 +6741,7 @@ var _y = { cart: 'beep', mower: 'toot', kart: 'beep', atv: 'honk', utv: 'honk', 
         a = e.input.update(t);
       if (e.input.wasPressed('c', 'v')) {
         let u = this.rig.cycle(e.input.wasPressed('v') ? -1 : 1);
-        ((e.settings.camera = this.rig.mode), this.hud.camLabel(`\u{1F3A5} ${this.rig.mode + 1}/${$s.length} \xB7 ${u}`));
+        ((e.settings.camera = this.rig.mode), this.hud.camLabel(`${this.rig.mode + 1}/${$s.length} \xB7 ${u}`));
       }
       let o = a;
       if (this.state === 'countdown') {
@@ -7166,7 +7166,7 @@ function Sf(s, t) {
       let a = this.prRating(i, r.setup),
         o = a >= 420 ? 'S' : a >= 380 ? 'A' : a >= 340 ? 'B' : a >= 300 ? 'C' : 'D',
         l = r.stats || {};
-      return `<p class="meta"><span class="pr pr${o}">${o} \xB7 PR ${a}</span> \xB7 \u{1F6E3} ${(l.km || 0).toFixed(1)} km \xB7 ${l.stages || 0} stages \xB7 ${l.wins || 0} wins</p>`;
+      return `<p class="meta"><span class="pr pr${o}">${o} \xB7 PR ${a}</span> \xB7 ${(l.km || 0).toFixed(1)} km \xB7 ${l.stages || 0} stages \xB7 ${l.wins || 0} wins</p>`;
     }),
     (e.s_garage = function () {
       let i = this.app.profile,
@@ -7178,11 +7178,11 @@ function Sf(s, t) {
           .map((u) => `<button class="veh-chip ${u.id === r.id ? 'sel' : ''}" data-a="gsel" data-v="${u.id}">${On.find((d) => d.id === me[u.id].cls).icon} ${Wn(me[u.id].name)}</button>`)
           .join(''),
         c = [
-          ['perf', '\u2699\uFE0F Performance'],
-          ['tyres', '\u{1F6DE} Tyres'],
-          ['tune', '\u{1F39B}\uFE0F Tuning'],
-          ['paint', '\u{1F3A8} Paint & Parts'],
-          ['share', '\u{1F517} Share Build'],
+          ['perf', 'Performance'],
+          ['tyres', 'Tyres'],
+          ['tune', 'Tuning'],
+          ['paint', 'Paint & Parts'],
+          ['share', 'Share Build'],
         ]
           .map(([u, d]) => `<button class="tab ${this.gtab === u ? 'sel' : ''}" data-a="gtab" data-v="${u}">${d}</button>`)
           .join(''),
@@ -7200,12 +7200,12 @@ function Sf(s, t) {
                   ? (h = this.g_dealer())
                   : (h = this.g_share(r, a)),
         `<div class="panel left wide garage">
-      <div class="hdr"><button class="back" data-a="nav" data-v="title">\u2039</button><h1>Garage</h1><div class="credits">\u{1F4B0} ${i.credits.toLocaleString()} cr</div></div>
+      <div class="hdr"><button class="back" data-a="nav" data-v="title">Back</button><h1>Garage</h1><div class="credits">${i.credits.toLocaleString()} cr</div></div>
       <div class="veh-list">${l}</div>
       <div class="gtop"><div><h2 class="vname">${Wn(a.name)}</h2><p class="meta">${Wn(a.desc)}</p>
         <p class="meta">${a.drive} \xB7 ${a.engine === 'electric' ? 'Electric' : 'Petrol'} \xB7 ${a.mass} kg \xB7 Boost: ${a.boost === 'regen' ? 'Regen (brake & downhill)' : a.boost === 'mulch' ? 'Mulch (cut grass)' : 'Nitro'}</p>
         ${this.prBadge(a, r)}
-        ${i.current === r.id ? '<span class="badge">\u2605 Your active vehicle</span>' : `<button class="mini" data-a="gactive" data-v="${r.id}">Make active</button>`}</div>
+        ${i.current === r.id ? '<span class="badge">Your active vehicle</span>' : `<button class="mini" data-a="gactive" data-v="${r.id}">Make active</button>`}</div>
         ${this.perfStats(a, r.setup)}</div>
       <div class="tabs">${c}</div>
       <div class="tabbody">${h}</div>
@@ -7263,9 +7263,9 @@ function Sf(s, t) {
         <label>Accessory ${l('accessory', dh, wf)}</label>
         <label>Underglow ${l('underglow', Object.keys(Th), Th)}</label>
         <label>Headlights ${l('headlight', Object.keys(Ah), Ah)}</label>
-        <label>Horn (H key / L3) ${l('horn', Object.keys(Rh), Rh)} <button class="mini ghost" data-a="ghorn">\u{1F50A} Test</button></label>
+        <label>Horn (H key / L3) ${l('horn', Object.keys(Rh), Rh)} <button class="mini ghost" data-a="ghorn">Test</button></label>
         <label>Boost flame colour ${l('flame', Object.keys(Ch), Ch)}</label>
-        <label>&nbsp;<button class="mini" data-a="grandom">\u{1F3B2} Randomise look</button> <button class="mini ghost" data-a="glookreset">Reset</button></label>
+        <label>&nbsp;<button class="mini" data-a="grandom">Randomise look</button> <button class="mini ghost" data-a="glookreset">Reset</button></label>
       </div>`;
     }),
     (e.g_dealer = function () {
@@ -7275,7 +7275,7 @@ function Sf(s, t) {
           let o = !!i.garage[a.id];
           return `<div class="dcard ${this.preview === a.id ? 'sel' : ''}"><b>${On.find((l) => l.id === a.cls).icon} ${Wn(a.name)}</b><small>${Wn(a.desc)}</small>
         <div class="dstats">${a.top} km/h \xB7 ${a.drive} \xB7 ${a.mass} kg \xB7 PR ${this.prRating(a)}</div>
-        <div class="drow"><button class="mini ghost" data-a="gpreview" data-v="${a.id}">\u{1F441} View</button>${o ? '<span class="maxed">OWNED</span>' : `<button class="buy ${i.credits >= a.price ? '' : 'no'}" data-a="gbuyveh" data-v="${a.id}">${a.price.toLocaleString()} cr</button>`}</div></div>`;
+        <div class="drow"><button class="mini ghost" data-a="gpreview" data-v="${a.id}">View</button>${o ? '<span class="maxed">OWNED</span>' : `<button class="buy ${i.credits >= a.price ? '' : 'no'}" data-a="gbuyveh" data-v="${a.id}">${a.price.toLocaleString()} cr</button>`}</div></div>`;
         })
         .join('')}</div>`;
     }),
@@ -7283,7 +7283,7 @@ function Sf(s, t) {
       let a = 'TB1-' + btoa(unescape(encodeURIComponent(JSON.stringify({ id: i.id, tune: i.setup.tune, look: i.look, tyre: i.setup.mods.tyreType }))));
       return `<p class="meta">Share your paint job and tuning setup with friends. Codes carry the look and tuning; performance parts still have to be bought.</p>
       <label>Your build code for ${Wn(r.name)}<textarea readonly class="code">${a}</textarea></label>
-      <button class="mini" data-a="gcopy">\u{1F4CB} Copy code</button>
+      <button class="mini" data-a="gcopy">Copy code</button>
       <label>Paste a build code<textarea class="code" id="importcode" placeholder="TB1-..."></textarea></label>
       <button class="mini" data-a="gimport">\u2B07 Apply code</button>`;
     }));
@@ -7435,7 +7435,7 @@ function Sf(s, t) {
     (e.s_crew = function () {
       let i = this.app.profile;
       return `<div class="panel left wide">
-      <div class="hdr"><button class="back" data-a="nav" data-v="title">\u2039</button><h1>Pick Your Crew</h1></div>
+      <div class="hdr"><button class="back" data-a="nav" data-v="title">Back</button><h1>Pick Your Crew</h1></div>
       <p class="meta">Your co-driver calls the pace notes in their own voice. Your mechanic keeps the machine alive. Each crew brings one perk.</p>
       <div class="crews">${Ih.map(
         (r) => `<div class="crew ${i.crew === r.id ? 'sel' : ''}" style="--cc:${r.color}">
@@ -7445,9 +7445,9 @@ function Sf(s, t) {
           .slice(0, 2)
           .map((a) => a[0])
           .join('')}</div><div><b>${Wn(r.team)}</b><small>Co-driver: ${Wn(r.codriver)}<br>Mechanic: ${Wn(r.mechanic)}</small></div></div>
-        <div class="perk">\u2605 ${Lr[r.perk].name}: <span>${Lr[r.perk].desc}</span></div>
+        <div class="perk">${Lr[r.perk].name}: <span>${Lr[r.perk].desc}</span></div>
         <p>${Wn(r.bio)}</p>
-        <div class="drow"><button class="mini ghost" data-a="crewvoice" data-v="${r.id}">\u{1F50A} Hear co-driver</button>${i.crew === r.id ? '<span class="maxed">YOUR CREW</span>' : `<button class="buy" data-a="crewpick" data-v="${r.id}">Sign crew</button>`}</div>
+        <div class="drow"><button class="mini ghost" data-a="crewvoice" data-v="${r.id}">Hear co-driver</button>${i.crew === r.id ? '<span class="maxed">YOUR CREW</span>' : `<button class="buy" data-a="crewpick" data-v="${r.id}">Sign crew</button>`}</div>
       </div>`,
       ).join('')}</div></div>`;
     }),
@@ -7737,15 +7737,15 @@ function Cf(s, t) {
         c = Ri.map((u) => `<button class="opt ${i.diff === u.key ? 'sel' : ''}" data-a="csdiff" data-v="${u.key}"><b>${u.name}</b><small>${u.desc}</small></button>`).join(''),
         h = Lh.map((u) => `<button class="opt ${i.len === u.key ? 'sel' : ''}" data-a="cslen" data-v="${u.key}"><b>${u.name}</b><small>${u.desc}</small></button>`).join('');
       return `<div class="panel left wide champ">
-      <div class="hdr"><button class="back" data-a="nav" data-v="title">\u2039</button><h1>New Championship</h1></div>
+      <div class="hdr"><button class="back" data-a="nav" data-v="title">Back</button><h1>New Championship</h1></div>
       <p class="meta">Rally against 11 rival crews. The last stage of every rally is the <b>Power Stage</b> with bonus points. New-world rallies have 5 stages each.</p>
       <h3>Calendar</h3><div class="opts">${Dh.map((u) => `<button class="opt ${i.tour === u.key ? 'sel' : ''}" data-a="cstour" data-v="${u.key}"><b>${u.name}</b><small>${u.desc}</small></button>`).join('')}</div>
       <h3>Cup</h3><div class="opts">${o}</div>
       <h3>Vehicle</h3><div class="veh-list">${l}</div>
       <h3>Difficulty</h3><div class="opts four">${c}</div>
       <h3>Season length</h3><div class="opts four">${h}</div>
-      <h3>Crew</h3><p class="meta">${a ? `<b>${cn(a.team)}</b> \u2014 co-driver ${cn(a.codriver)} \xB7 \u2605 ${Lr[a.perk].name}` : 'No crew signed'} <button class="mini ghost" data-a="nav" data-v="crew">Change</button> <small>(locked for the season)</small></p>
-      <button class="go" data-a="csstart" ${i.vehicle ? '' : 'disabled'}>START SEASON \u25B6</button>
+      <h3>Crew</h3><p class="meta">${a ? `<b>${cn(a.team)}</b> \u2014 co-driver ${cn(a.codriver)} \xB7 ${Lr[a.perk].name}` : 'No crew signed'} <button class="mini ghost" data-a="nav" data-v="crew">Change</button> <small>(locked for the season)</small></p>
+      <button class="go" data-a="csstart" ${i.vehicle ? '' : 'disabled'}>START SEASON</button>
     </div>`;
     }),
     (e.a_cscls = function (n) {
@@ -7777,7 +7777,7 @@ function Cf(s, t) {
           .map((d, f) => {
             let m = nn[d],
               x = n.history[f],
-              p = x ? `<span class="done">${Nr(x.pos)} \xB7 +${x.points} pts</span>` : f === n.round ? '<span class="now">\u25B6 NOW</span>' : '<span class="up">upcoming</span>';
+              p = x ? `<span class="done">${Nr(x.pos)} \xB7 +${x.points} pts</span>` : f === n.round ? '<span class="now">NOW</span>' : '<span class="up">upcoming</span>';
             return `<div class="cal ${f === n.round ? 'cur' : ''}" style="--acc:${m.accent}">${Mn(d)}<b>${m.name}</b><small>${m.rally}</small>${p}</div>`;
           })
           .join(''),
@@ -7803,7 +7803,7 @@ function Cf(s, t) {
         c = `<div class="cols2"><div><h3>${Mn(r.world, 'flagimg sm')} ${d.rally} \u2014 Stages</h3><div class="slist">${f}</div>
         <p class="meta">Damage carried: ${v}${r.penalties ? ` \xB7 Penalties: +${r.penalties}s` : ''}</p></div>
         <div><h3>Rally Overall</h3>${p}</div></div>
-        <button class="go" data-a="chdrive">\u25B6 DRIVE SS${r.next + 1}: ${cn(g.name)}${g.power ? ' (POWER STAGE)' : ''}</button>`;
+        <button class="go" data-a="chdrive">DRIVE SS${r.next + 1}: ${cn(g.name)}${g.power ? ' (POWER STAGE)' : ''}</button>`;
       }
       let u = `<table class="ctab">${Ao(n)
         .map(
@@ -7812,12 +7812,12 @@ function Cf(s, t) {
         )
         .join('')}</table>`;
       return `<div class="panel left wide champ">
-      <div class="hdr"><button class="back" data-a="nav" data-v="title">\u2039</button><h1>${a.icon} ${a.cup}</h1><div class="credits">\u{1F4B0} ${i.credits.toLocaleString()} cr</div></div>
+      <div class="hdr"><button class="back" data-a="nav" data-v="title">Back</button><h1>${a.icon} ${a.cup}</h1><div class="credits">${i.credits.toLocaleString()} cr</div></div>
       <p class="meta">${o.name} \xB7 ${n.len} stages per rally \xB7 ${cn(me[n.vehicle].name)} \xB7 ${cn(We[n.crew]?.team || '')}</p>
       <div class="calendar">${l}</div>
       ${c}
       <h3>Championship Standings</h3>${u}
-      <div class="btns left">${r && r.next === 0 ? '<button data-a="nav" data-v="garage">\u{1F527} Garage (upgrade before the rally)</button>' : ''}<button data-a="chabandon" class="danger">Abandon season</button></div>
+      <div class="btns left">${r && r.next === 0 ? '<button data-a="nav" data-v="garage">Garage (upgrade before the rally)</button>' : ''}<button data-a="chabandon" class="danger">Abandon season</button></div>
     </div>`;
     }),
     (e.stageName = function (n, i) {
@@ -7895,7 +7895,7 @@ function Cf(s, t) {
       <h2>SS${x}: ${cn(l.name)}${l.power ? ' \u26A1' : ''}</h2><p class="meta">${m.rally}${i ? ' \xB7 <b style="color:#ff5a3c">RETIRED \u2014 time penalty applied</b>' : ''}</p>
       <div class="bigtime">${Ie(c)}</div><div class="pb">${Nr(h.pos)} ON STAGE \xB7 +${d} cr</div>
       <div class="cols2"><div><h3>Stage</h3>${this.classTable(r, h.cls, p, 8)}</div><div><h3>Rally Overall</h3>${this.classTable(r, g, g[0].t, 8)}</div></div>
-      <div class="btns"><button data-a="chcontinue">Continue \u25B6</button></div></div>`),
+      <div class="btns"><button data-a="chcontinue">Continue</button></div></div>`),
         this.app.audio.cash());
     }),
     (e.a_chcontinue = function () {
@@ -7919,7 +7919,7 @@ function Cf(s, t) {
         let u = Ao(n),
           d = u.findIndex((f) => f.id === 'you') + 1;
         (d === 1
-          ? ((c += 15e3), i.stats.titles++, (h = `<div class="trophy">\u{1F3C6}</div><h2>CHAMPION!</h2><p>You are the ${cn(On.find((f) => f.id === n.cls).cup)} champion! +15,000 cr bonus.</p>`))
+          ? ((c += 15e3), i.stats.titles++, (h = `<h2>Champions</h2><p>You are the ${cn(On.find((f) => f.id === n.cls).cup)} champion! +15,000 cr bonus.</p>`))
           : (h = `<h2>Season complete</h2><p>You finished ${Nr(d)} in the championship.</p>`),
           (h += `<h3>Final Standings</h3><table class="ctab">${u
             .slice(0, 12)
@@ -7935,7 +7935,7 @@ function Cf(s, t) {
       <div class="pb">${Nr(o.pos)} OVERALL \xB7 +${o.pts.you || 0} POINTS \xB7 +${c.toLocaleString()} cr</div>
       ${this.classTable(n, o.overall, o.overall[0].t, 10)}
       ${h}
-      <div class="btns"><button data-a="closeov">${o.seasonOver ? 'Finish' : 'Next Rally \u25B6'}</button></div></div>`),
+      <div class="btns"><button data-a="closeov">${o.seasonOver ? 'Finish' : 'Next Rally'}</button></div></div>`),
         this.app.audio.cash());
     }),
     (e.a_closeov = function () {
@@ -7962,12 +7962,12 @@ function Cf(s, t) {
         m = (a.tyres || ['stock']).map((p) => `<option value="${p}" ${c.tyre === p ? 'selected' : ''}>${Pr.find((g) => g.key === p).name}</option>`).join(''),
         x = Dr(n);
       return `<div class="panel left champ">
-      <div class="hdr"><h1>\u{1F527} Service Park</h1></div>
-      <p class="meta">${cn(o?.mechanic || 'Your mechanic')} has <b>${Xs} minutes</b>. Going over costs 10 s per minute late. ${o?.perk === 'repair' ? '\u2605 Pit Wizards: repairs 35% faster.' : ''}</p>
+      <div class="hdr"><h1>Service Park</h1></div>
+      <p class="meta">${cn(o?.mechanic || 'Your mechanic')} has <b>${Xs} minutes</b>. Going over costs 10 s per minute late. ${o?.perk === 'repair' ? 'Pit Wizards: repairs 35% faster.' : ''}</p>
       ${f}
       <label>Tyres for the next stages (${Ve[x.surface].name} next) <select data-c="svctyre">${m}</select></label>
       <div class="svcsum ${d ? 'over' : ''}">Time used: <b>${u} / ${Xs} min</b>${d ? ` \xB7 Late by ${d} min \u2192 +${d * 10}s penalty` : ''}</div>
-      <button class="go" data-a="svcdone">LEAVE SERVICE \u25B6</button></div>`;
+      <button class="go" data-a="svcdone">LEAVE SERVICE</button></div>`;
     }),
     (e.c_svcfix = function (n, i) {
       ((this.svc.fix[i.dataset.k] = n), this.rerender());
@@ -8061,7 +8061,7 @@ var Vh = ['cart', 'mower', 'kart', 'atv', 'utv', 'buggy', 'tuktuk', 'kei', 'scoo
       }
       let n = e ? landOf(e) : null,
         i = e ? this.app.profile.bests[e.id] : null;
-      ((this.loader.innerHTML = `<div class="ld"><div class="ldflag">${n ? Mn(n.id, 'flagimg lg') : ''}</div><h2>${e ? e.name : ''}</h2><p>${n ? n.rally : ''} \xB7 ${e ? (e.length / 1e3).toFixed(2) + ' km \xB7 ' + Ve[e.surface].name + ' \xB7 ' + (_n[e.weather]?.name || '') : ''}</p>${e ? `<div class="ldmap">${this.stageMap(e)}</div><p class="meta">${i ? 'Your record: ' + Ie(i.time) : 'No record yet'}</p>` : ''}<div class="spin"></div><p class="tip">${Pf[Math.floor(Math.random() * Pf.length)]}</p></div>`),
+      ((this.loader.style.backgroundImage = e && e.id ? `url(stages/${String(e.id).replace(/-r$/, '')}.webp)` : ''), (this.loader.innerHTML = `<div class="ld"><div class="ldflag">${n ? Mn(n.id, 'flagimg lg') : ''}</div><h2>${e ? e.name : ''}</h2><p>${n ? n.rally : ''} \xB7 ${e ? (e.length / 1e3).toFixed(2) + ' km \xB7 ' + Ve[e.surface].name + ' \xB7 ' + (_n[e.weather]?.name || '') : ''}</p>${e ? `<div class="ldmap">${this.stageMap(e)}</div><p class="meta">${i ? 'Your record: ' + Ie(i.time) : 'No record yet'}</p>` : ''}<div class="spin" role="progressbar" aria-label="Loading the stage"><i></i></div><p class="tip">${Pf[Math.floor(Math.random() * Pf.length)]}</p></div>`),
         (this.loader.className = 'loader on'));
     }
     _click(t) {
@@ -8092,14 +8092,14 @@ var Vh = ['cart', 'mower', 'kart', 'atv', 'utv', 'buggy', 'tuktuk', 'kei', 'scoo
       return `<div class="title-screen">
       <div class="logo"><div class="l1">Off<span>Course</span>Rally</div><div class="l2">WORLD MOWER &amp; CART RALLY</div></div>
       <div class="main-menu">
-        <button class="big" data-a="nav" data-v="quick">\u{1F3C1} Quick Race</button>
-        <button class="big" data-a="nav" data-v="champ">\u{1F3C6} Championship <small>${t.champ && t.champ.active ? `Season in progress \xB7 Rally ${t.champ.round + 1} of ${t.champ.order.length}` : '15 worlds \xB7 11 rival crews \xB7 Power Stages'}</small></button>
-        <button class="big" data-a="nav" data-v="garage">\u{1F527} Garage &amp; Mods <small>parts \xB7 tyres \xB7 tuning \xB7 paint \xB7 dealer</small></button>
-        <button class="big" data-a="nav" data-v="crew">\u{1F465} Pick Your Crew <small>${We[t.crew]?.team || 'No crew signed'}</small></button>
-        <button class="big" data-a="nav" data-v="settings">\u2699\uFE0F Settings</button>
+        <button class="big" data-a="nav" data-v="quick">Quick Race</button>
+        <button class="big" data-a="nav" data-v="champ">Championship <small>${t.champ && t.champ.active ? `Season in progress \xB7 Rally ${t.champ.round + 1} of ${t.champ.order.length}` : '15 worlds \xB7 11 rival crews \xB7 Power Stages'}</small></button>
+        <button class="big" data-a="nav" data-v="garage">Garage &amp; Mods <small>parts \xB7 tyres \xB7 tuning \xB7 paint \xB7 dealer</small></button>
+        <button class="big" data-a="nav" data-v="crew">Pick Your Crew <small>${We[t.crew]?.team || 'No crew signed'}</small></button>
+        <button class="big" data-a="nav" data-v="settings">Settings</button>
         <button class="big" data-a="nav" data-v="about">\u2139\uFE0F About</button>
       </div>
-      <div class="profile-chip">\u{1F4B0} ${t.credits.toLocaleString()} cr \xB7 ${me[t.current]?.name || ''}</div>
+      <div class="profile-chip">${t.credits.toLocaleString()} cr \xB7 ${me[t.current]?.name || ''}</div>
       <div class="credit">Produced by Jack Orville Rose Jr.</div>
     </div>`;
     }
@@ -8132,7 +8132,7 @@ var Vh = ['cart', 'mower', 'kart', 'atv', 'utv', 'buggy', 'tuktuk', 'kei', 'scoo
         c = i[t.stage],
         h = me[t.vehicle];
       return `<div class="panel left wide">
-      <div class="hdr"><button class="back" data-a="nav" data-v="title">\u2039</button><h1>Quick Race</h1><button class="mini" data-a="qrandom">\u{1F3B2} Random stage</button><div class="credits">${this.medalCount()}</div></div>
+      <div class="hdr"><button class="back" data-a="nav" data-v="title">Back</button><h1>Quick Race</h1><button class="mini" data-a="qrandom">Random stage</button><div class="credits">${this.medalCount()}</div></div>
       <div class="world-row">${r}</div>
       <p class="blurb">${Mn(n.id, 'flagimg sm')} <b>${n.rally}</b> \u2014 ${n.blurb}</p>
       <div class="cols">
@@ -8147,7 +8147,7 @@ var Vh = ['cart', 'mower', 'kart', 'atv', 'utv', 'buggy', 'tuktuk', 'kei', 'scoo
           <div class="veh-list">${o}</div>
           <p class="meta">${h.desc}</p>
           ${this.statBars(h)}
-          <button class="go" data-a="qstart">START STAGE \u25B6</button>
+          <button class="go" data-a="qstart">START STAGE</button>
         </div>
       </div>
     </div>`;
@@ -8193,7 +8193,7 @@ var Vh = ['cart', 'mower', 'kart', 'atv', 'utv', 'buggy', 'tuktuk', 'kei', 'scoo
     }
     medalCount() {
       let t = Object.values(this.app.profile.medals || {});
-      return `${Ii.gold} ${t.filter((e) => e === 'gold').length} \xB7 ${Ii.silver} ${t.filter((e) => e === 'silver').length} \xB7 ${Ii.bronze} ${t.filter((e) => e === 'bronze').length} <small>/ ${K_MAPS.length}</small>`;
+      return `${Ii.gold} ${t.filter((e) => e === 'gold').length} gold \xB7 ${Ii.silver} ${t.filter((e) => e === 'silver').length} silver \xB7 ${Ii.bronze} ${t.filter((e) => e === 'bronze').length} bronze <small>of ${K_MAPS.length} maps</small>`;
     }
     medalLine(t) {
       let e = me[this.q.vehicle]?.cls || 'cart',
@@ -8215,9 +8215,9 @@ var Vh = ['cart', 'mower', 'kart', 'atv', 'utv', 'buggy', 'tuktuk', 'kei', 'scoo
           `<label class="sld"><span>${d}</span><output>${this.showVal(u, t[u])}</output><input type="range" min="${f}" max="${m}" step="${x}" value="${t[u]}" data-c="set" data-k="${u}">${p ? `<small>${p}</small>` : ''}</label>`,
         l = (u, d, f) => o(u, d, 0, 1, 0.05, f),
         c = [
-          ['sound', '\u{1F50A} Sound'],
-          ['picture', '\u{1F5A5}\uFE0F Picture'],
-          ['driving', '\u{1F3AE} Driving'],
+          ['sound', 'Sound'],
+          ['picture', 'Picture'],
+          ['driving', 'Driving'],
         ]
           .map(([u, d]) => `<button class="tab ${u === e ? 'sel' : ''}" data-a="stab" data-v="${u}" aria-pressed="${u === e}">${d}</button>`)
           .join(''),
@@ -8290,7 +8290,7 @@ var Vh = ['cart', 'mower', 'kart', 'atv', 'utv', 'buggy', 'tuktuk', 'kei', 'scoo
         n.race ? 'Changes on the next stage.' : '',
       )}
       <h3>Controls</h3>
-      <p class="meta">\u{1F3AE} Controller: ${n.input.padName ? 'connected \u2014 ' + n.input.padName.slice(0, 40) : 'none detected yet (press any button on it)'}<br>Menus: D-pad or left stick to move \xB7 left and right change a setting \xB7 A select \xB7 B back \xB7 LB and RB change tab \xB7 right stick scrolls.</p>
+      <p class="meta">Controller: ${n.input.padName ? 'connected \u2014 ' + n.input.padName.slice(0, 40) : 'none detected yet (press any button on it)'}<br>Menus: D-pad or left stick to move \xB7 left and right change a setting \xB7 A select \xB7 B back \xB7 LB and RB change tab \xB7 right stick scrolls.</p>
       <p class="meta">Keyboard: W/\u2191 throttle \xB7 S/\u2193 brake &amp; reverse \xB7 A/D or \u2190/\u2192 steer \xB7 Space handbrake \xB7 Shift boost \xB7 R reset to road (+5s) \xB7 C / V next view \xB7 Esc pause.<br>Controller: RT throttle \xB7 LT brake and reverse \xB7 left stick steer \xB7 A or RB handbrake \xB7 LB boost \xB7 B fire \xB7 X recover to road \xB7 Select (View) or Y next view \xB7 hold D-pad down to restart \xB7 L3 or R3 horn \xB7 Start pause. Keyboard extras: F fire \xB7 T restart.</p>`),
         `<div class="tabs">${c}</div><div class="setbody">${h}</div><button class="mini wide" data-a="sreset">\u21BA Reset ${e === 'sound' ? 'sound' : e === 'picture' ? 'picture' : 'driving'} settings</button>`
       );
@@ -8300,7 +8300,7 @@ var Vh = ['cart', 'mower', 'kart', 'atv', 'utv', 'buggy', 'tuktuk', 'kei', 'scoo
     }
     s_settings() {
       return `<div class="panel left settings">
-      <div class="hdr"><button class="back" data-a="nav" data-v="title">\u2039</button><h1>Settings</h1></div>
+      <div class="hdr"><button class="back" data-a="nav" data-v="title">Back</button><h1>Settings</h1></div>
       ${this.settingsPanel()}
     </div>`;
     }
@@ -8337,7 +8337,7 @@ var Vh = ['cart', 'mower', 'kart', 'atv', 'utv', 'buggy', 'tuktuk', 'kei', 'scoo
         (this.app.audio.hush(!0),
         this.app.audio.ctx?.resume(),
         (this.overlay.className = 'overlay on'),
-        (this.overlay.innerHTML = `<div class="dialog settings"><div class="hdr"><button class="back" data-a="psback" aria-label="Back to the pause menu">\u2039</button><h1>Settings</h1></div>${this.settingsPanel()}</div>`));
+        (this.overlay.innerHTML = `<div class="dialog settings"><div class="hdr"><button class="back" data-a="psback" aria-label="Back to the pause menu">Back</button><h1>Settings</h1></div>${this.settingsPanel()}</div>`));
     }
     a_psback() {
       (this.app.audio.stopPreview(), this.app.audio.hush(!1), window.speechSynthesis && window.speechSynthesis.cancel(), this.showPause());
@@ -8375,7 +8375,7 @@ var Vh = ['cart', 'mower', 'kart', 'atv', 'utv', 'buggy', 'tuktuk', 'kei', 'scoo
     }
     s_about() {
       return `<div class="panel left">
-      <div class="hdr"><button class="back" data-a="nav" data-v="title">\u2039</button><h1>About</h1></div>
+      <div class="hdr"><button class="back" data-a="nav" data-v="title">Back</button><h1>About</h1></div>
       <h2 class="about-logo">OffCourseRally</h2>
       <p>Rally ${Gs.length} vehicles, from golf carts and 1900s cars to tanks and hoverboards, over ${K_MAPS.length} maps in 15 countries and an off-road category. Corner calls, weapons, damage, crews, parts and a championship.</p>
       <p>The cars are original designs in the style of 1900 to 1970. The military machines are original designs too, at about 70% of full size so they fit the roads. Nobody rides on anything. They drive themselves.</p>
@@ -8459,15 +8459,12 @@ var Vh = ['cart', 'mower', 'kart', 'atv', 'utv', 'buggy', 'tuktuk', 'kei', 'scoo
           .map(([d, f]) => `<span class="dmgchip ${Math.abs(f) > 0.5 ? 'bad' : Math.abs(f) > 0.15 ? 'mid' : ''}">${d} ${(Math.abs(f) * 100).toFixed(0)}%</span>`)
           .join('');
       ((this.overlay.innerHTML = `<div class="dialog results">
-      <div class="rflag">${Mn(h.id, 'flagimg lg')}</div>
-      <h2>${t.stage.name}</h2><p class="meta">${h.rally} \xB7 Stage ${t.stage.index + 1}</p>
-      <div class="bigtime">${Ie(t.time)}</div>
-      ${o ? `<div class="medal-won">${Ii[o]} ${o.toUpperCase()} MEDAL</div>` : `<p class="meta">Bronze target: ${Ie(a.bronze)}</p>`}
-      ${r ? '<div class="pb">\u2605 NEW STAGE RECORD \u2605</div>' : `<p class="meta">Record: ${Ie(i.time)} (${Ie(t.time - i.time, !0)})</p>`}
-      <table class="rt"><tr><td>Driving time</td><td>${Ie(t.rawTime)}</td></tr><tr><td>Penalties</td><td>+${t.penalty.toFixed(0)}s (${t.resets} resets)</td></tr>
-      ${t.splits.map((d, f) => `<tr><td>Split ${f + 1}</td><td>${Ie(d)}</td></tr>`).join('')}<tr><td>Credits earned</td><td>+${this.results.earn} cr</td></tr></table>
+      <div class="rhead"><div class="rflag">${Mn(h.id, 'flagimg lg')}</div><div><h2>${t.stage.name}</h2><p class="meta">${h.rally} \xB7 Stage ${t.stage.index + 1}</p></div></div>
+      <div class="rsum"><div class="bigtime">${Ie(t.time)}</div><div>${o ? `<div class="medal-won">${Ii[o]} ${o[0].toUpperCase() + o.slice(1)} medal</div>` : `<p class="meta">Bronze target ${Ie(a.bronze)}</p>`}${r ? '<div class="pb">New stage record</div>' : `<p class="meta">Record ${Ie(i.time)} (${Ie(t.time - i.time, !0)})</p>`}</div></div>
+      ${((sp, pv) => { const col = sp.length + 1, own = [...sp, t.time], par = pv ? [...(pv.splits || []), pv.time] : null, cell = (v, k) => { if (!par || par[k] == null) return `<td>${Ie(v)}</td>`; const d = v - par[k]; return `<td class="${d < 0 ? 'u' : d > 0 ? 'o' : ''}"><span>${Ie(v)}</span></td>`; }; return `<div class="scard"><table class="sc"><tr><th>Split</th>${sp.map((x, k) => `<th>${k + 1}</th>`).join('')}<th>Finish</th></tr>${par ? `<tr class="par"><th>Record</th>${par.map((v) => `<td>${v == null ? '' : Ie(v)}</td>`).join('')}</tr>` : ''}<tr class="you"><th>This run</th>${own.map(cell).join('')}</tr>${par ? `<tr class="dif"><th>Difference</th>${own.map((v, k) => (par[k] == null ? '<td></td>' : `<td>${Ie(v - par[k], !0)}</td>`)).join('')}</tr>` : ''}</table></div>`; })(t.splits || [], r ? i : i)}
+      <div class="rfacts"><span>Driving <b>${Ie(t.rawTime)}</b></span><span${t.penalty ? ' class="bad"' : ''}>Penalties <b>+${t.penalty.toFixed(0)}s</b> (${t.resets} resets)</span><span>Earned <b>+${this.results.earn} cr</b></span><span>Targets ${Ii.gold} <b>${Ie(a.gold)}</b> ${Ii.silver} <b>${Ie(a.silver)}</b> ${Ii.bronze} <b>${Ie(a.bronze)}</b></span></div>
       <div class="dmgrow">${u}</div>
-      <div class="btns"><button data-a="restart">\u21BB Restart</button><button data-a="nextstage">Next Stage \u25B6</button><button data-a="tomenu">Menu</button></div>
+      <div class="btns"><button class="pri" data-a="nextstage">Next map</button><button data-a="restart">Drive it again</button><button data-a="tomenu">Menu</button></div>
     </div>`),
         this.app.audio.cash());
     }
@@ -8515,7 +8512,7 @@ var Vh = ['cart', 'mower', 'kart', 'atv', 'utv', 'buggy', 'tuktuk', 'kei', 'scoo
       let e = t.cfg.mode === 'champ',
         n = this.app.profile.champ,
         i = !e || Ri.find((r) => r.key === n?.diff)?.restarts;
-      this.overlay.innerHTML = `<div class="dialog"><h2>Paused</h2><div class="btns col"><button data-a="resume">\u25B6 Resume</button>${i ? '<button data-a="restart">\u21BB Restart Stage</button>' : ''}<button data-a="psettings">\u2699\uFE0F Settings</button><button data-a="camcycle">\u{1F3A5} ${this.app.race.rig.name()}</button>${e ? '<button data-a="retire">\u{1F3F3} Retire from Stage (time penalty)</button>' : '<button data-a="tomenu">\u2716 Quit to Menu</button>'}</div></div>`;
+      this.overlay.innerHTML = `<div class="dialog"><h2>Paused</h2><div class="btns col"><button data-a="resume">Resume</button>${i ? '<button data-a="restart">Restart Stage</button>' : ''}<button data-a="psettings">Settings</button><button data-a="camcycle">${this.app.race.rig.name()}</button>${e ? '<button data-a="retire">Retire from Stage (time penalty)</button>' : '<button data-a="tomenu">Quit to Menu</button>'}</div></div>`;
     }
     a_retire() {
       let t = this.app.race;
@@ -8529,7 +8526,7 @@ var Vh = ['cart', 'mower', 'kart', 'atv', 'utv', 'buggy', 'tuktuk', 'kei', 'scoo
       let n = this.app.race;
       if (!n) return;
       let i = n.rig.cycle();
-      ((this.app.settings.camera = n.rig.mode), (e.textContent = `\u{1F3A5} ${i}`));
+      ((this.app.settings.camera = n.rig.mode), (e.textContent = `${i}`));
     }
     toast(t) {
       let e = document.createElement('div');
@@ -8538,7 +8535,7 @@ var Vh = ['cart', 'mower', 'kart', 'atv', 'utv', 'buggy', 'tuktuk', 'kei', 'scoo
   };
 Sf(qs, Vh);
 Cf(qs, Vh);
-var Ii = { gold: '\u{1F947}', silver: '\u{1F948}', bronze: '\u{1F949}' },
+var Ii = { gold: '<i class="md gold" title="Gold"></i>', silver: '<i class="md silver" title="Silver"></i>', bronze: '<i class="md bronze" title="Bronze"></i>' },
   Pf = [
     'Tap the handbrake (Space) to flick the back end round hairpins.',
     'Mowers recharge Mulch Boost by cutting grass off the racing line.',
@@ -9008,9 +9005,9 @@ const K_ROUTES = window.RALLY_ROUTES || {}, kspeed = (a, v) => a.settings.units 
 const kown = (app, id) => app.profile.garage[id] || (app.profile.garage[id] = eo(id));
 const kstats = (v) => ({ 'Top speed': kcl((v.top - 45) / 65, 0.04, 1), Accel: kcl((v.power - 2.4) / 4, 0.04, 1), Handling: kcl((v.steer * 0.6 + v.grip * 0.6 - 0.55) * 1.15, 0.04, 1), Toughness: kcl(v.durability / 1.8, 0.04, 1), 'Rough ground': v.floats ? 0.95 : v.tracked ? 0.95 : v.offroad ? 0.82 : 0.4 });
 function kitApp(app) {
-  Kit.theme('#c8f03c', '#0d150f', getComputedStyle(document.body).fontFamily); const menu = app.menu, pr = app.profile, S = app.pick = Object.assign({ veh: pr.current, map: 'scotland-1', rev: false, wx: 'default', tod: 'default', practice: false, weapon: 'fitted' }, pr.pick || {}); if (!me[S.veh]) S.veh = 'fairway'; if (!K_MAPS.includes(S.map)) S.map = 'scotland-1'; S.veh = me[pr.current] ? pr.current : S.veh;
+  Kit.theme('#c8f03c', '#10241a', getComputedStyle(document.body).fontFamily); const menu = app.menu, pr = app.profile, S = app.pick = Object.assign({ veh: pr.current, map: 'scotland-1', rev: false, wx: 'default', tod: 'default', practice: false, weapon: 'fitted' }, pr.pick || {}); if (!me[S.veh]) S.veh = 'fairway'; if (!K_MAPS.includes(S.map)) S.map = 'scotland-1'; S.veh = me[pr.current] ? pr.current : S.veh;
   const DR = { AWD: 'all wheels', RWD: 'rear', FWD: 'front' }, vlist = () => Gs.map((v) => ({ id: v.id, name: v.name, year: v.year || '', kind: v.kind || On.find((c) => c.id === v.cls).name.replace(/s$/, ''), cls: v.group || On.find((c) => c.id === v.cls).name, desc: v.desc, stats: kstats(v), facts: [['Top speed', kspeed(app, v.top)], ['Pull', v.power.toFixed(1) + ' m/s²'], ['Weight', v.mass + ' kg in the game'], ['Drive', v.floats ? 'floats, no wheels' : v.tracked ? 'tracks' : DR[v.drive]], ['Gears', v.gears > 1 ? v.gears + '-speed' : 'single speed'], ['Weapon', v.weapon && v.weapon !== 'none' ? v.weapon : 'none fitted, add one before the race']] }));
-  const maps = K_MAPS.map((id) => { const d = defOf(id), W = landOf(d), t = () => (K_ROUTES[id] || {}).d || {}, r = (x) => pr.bests[x]; return { id, name: d.name, place: d.off ? 'Off-road' : W.name, photo: 'stages/' + id + '.webp', get info() { return kdist(app, d.length) + ' · ' + Ve[d.surface].name + (d.off ? ' · ' + K_CHAR[d.char] : d.expert ? ' · Expert' : ''); }, blurb: d.off ? nn[d.world].name + '. ' + d.blurb : W.rally + '. ' + W.blurb, wxName: _n[d.weather].name, get tag() { const m = (pr.medals || {})[id], b = r(id); return (m ? Ii[m] + ' ' : '') + (b ? Ie(b.time) : ''); }, get facts() { const q = t(), a = r(id), b = r(id + '-r'); return [['Length', kdist(app, d.length)], ['Surface', Ve[d.surface].name], ['Corners', q.c ? `${q.c}, ${q.tight} of them tight` : ''], ['Climb and drop', q.up != null ? `${q.up} m up, ${q.dn} m down` : ''], ['Jumps', q.j != null ? String(q.j) : ''], ['Width', q.w ? q.w + ' m' : ''], ['Weather', _n[d.weather].name + (d.weather2 ? ', then ' + _n[d.weather2].name.toLowerCase() : '')], ['Best from A', a ? Ie(a.time) : 'not set'], ['Best from B', b ? Ie(b.time) : 'not set']].filter((x) => x[1]); } }; });
+  const maps = K_MAPS.map((id) => { const d = defOf(id), W = landOf(d), t = () => (K_ROUTES[id] || {}).d || {}, r = (x) => pr.bests[x]; return { id, name: d.name, place: d.off ? 'Off-road' : W.name, photo: 'stages/' + id + '.webp', get info() { return kdist(app, d.length) + ' · ' + Ve[d.surface].name + (d.off ? ' · ' + K_CHAR[d.char] : d.expert ? ' · Expert' : ''); }, blurb: d.off ? nn[d.world].name + '. ' + d.blurb : W.rally + '. ' + W.blurb, wxName: _n[d.weather].name, get tag() { const m = (pr.medals || {})[id], b = r(id); return (m ? m[0].toUpperCase() + m.slice(1) + ' \xB7 ' : '') + (b ? Ie(b.time) : ''); }, get facts() { const q = t(), a = r(id), b = r(id + '-r'); return [['Length', kdist(app, d.length)], ['Surface', Ve[d.surface].name], ['Corners', q.c ? `${q.c}, ${q.tight} of them tight` : ''], ['Climb and drop', q.up != null ? `${q.up} m up, ${q.dn} m down` : ''], ['Jumps', q.j != null ? String(q.j) : ''], ['Width', q.w ? q.w + ' m' : ''], ['Weather', _n[d.weather].name + (d.weather2 ? ', then ' + _n[d.weather2].name.toLowerCase() : '')], ['Best from A', a ? Ie(a.time) : 'not set'], ['Best from B', b ? Ie(b.time) : 'not set']].filter((x) => x[1]); } }; });
   app.thumbs = new Kit.Thumbs(KT, (id) => { const g = pr.garage[id], M = Qa(me[id], g && g.look); M.mats.tail.emissiveIntensity = 0.4; return M.root; }, { exp: 1.0, env: (sc, r) => { const pm = new Is(r), t = new si(); t.background = new ct('#9fb4c4'); const m = new ut(new Gt(6, 1, 6), new he({ color: '#ffffff' })); m.position.y = 6; t.add(m); sc.environment = pm.fromScene(t, 0.03).texture; } });
   app.kmenu = new Kit.Menu({ state: S, thumbs: app.thumbs, click: () => app.audio.click(), save: () => { kown(app, S.veh); pr.current = S.veh; menu.q.vehicle = S.veh; pr.pick = Object.assign({}, S); app.save(); }, opened: () => { app.thumbsOn = true; }, vehicles: vlist, maps: () => maps,
     route: (id) => { const r = K_ROUTES[id]; return r && { p: r.p, h: r.h, ends: [0, 1].map((e) => { const a = r.h[0], b = r.h[r.h.length - 1], d = e ? a - b : b - a; return Math.abs(d) < 3 ? 'Much the same height at both ends' : d > 0 ? 'Finishes ' + Math.round(d) + ' m higher than it starts' : 'Finishes ' + Math.round(-d) + ' m lower than it starts'; }) }; },
@@ -9042,10 +9039,14 @@ const k0_frame = $h.prototype.frame; $h.prototype.frame = function (t, e = true)
 const kq = qs.prototype, kbar = (n, f) => `<div class="stat"><span>${n}</span><i style="--v:${Math.round(f * 100)}%"></i></div>`;
 kq.s_title = function () {
   const a = this.app, t = a.profile, v = me[t.current] || me.fairway, s = kstats(v); a.pick.veh = v.id; this._after = () => { a.kmenu.paint(this.el); for (const b of this.el.querySelectorAll('[data-rk]')) b.addEventListener('click', () => { a.audio.click(); a.kmenu.home(b.dataset.rk, () => this.go('title')); }); };
+  const ch = t.champ && t.champ.active ? t.champ : null, ix = (act, v, label, meta = '') => `<button class="ix" data-a="${act}"${v ? ` data-v="${v}"` : ''}><span>${label}</span>${meta ? `<small>${meta}</small>` : ''}</button>`;
   return `<div class="title-screen kit"><div class="logo"><div class="l1">Off<span>Course</span>Rally</div><div class="l2">${Gs.length} vehicles · ${K_MAPS.length} maps · 15 countries and an off-road category</div></div>
-    <div class="kt-two"><div>${a.kmenu.cards()}<div class="stats">${Object.entries(s).map(([k, f]) => kbar(k, f)).join('')}</div><p class="meta">${kspeed(a, v.top)} · ${v.mass} kg · ${v.floats ? 'floats' : v.tracked ? 'tracks' : v.drive} · ${this.medalCount()}</p></div>
-    <nav class="kt-nav"><button class="big pri" data-a="krace">Quick race</button><button class="big" data-a="krnd">Surprise me: go now</button><button class="big" data-a="kchamp">${t.champ && t.champ.active ? 'Continue championship' : 'Championship'}</button><button class="big" data-a="kteach">Tutorial, two minutes</button><button class="big" data-a="nav" data-v="garage">Garage and parts</button><button class="big" data-a="nav" data-v="crew">Pick your crew</button><button class="big" data-a="nav" data-v="settings">Settings</button><button class="big" data-a="nav" data-v="about">About</button></nav></div>
-    <div class="profile-chip">${t.credits.toLocaleString()} credits · ${We[t.crew]?.team || ''}</div><div class="credit">Produced by Jack Orville Rose Jr.</div></div>`;
+    <div class="kt-two"><div>${a.kmenu.cards()}<div class="stats">${Object.entries(s).map(([k, f]) => kbar(k, f)).join('')}</div><p class="meta">${kspeed(a, v.top)} · ${v.mass} kg · ${v.floats ? 'floats' : v.tracked ? 'tracks' : v.drive}</p>
+    <button class="big pri tgo" data-a="krace"><b>Quick race</b><small>Set up the map, end and weather, then go</small></button></div>
+    <nav class="kt-nav" aria-label="Main menu"><h4>Race</h4>${ix('krnd', '', 'Surprise me: go now', 'any map, any weather')}${ix('kchamp', '', ch ? 'Continue championship' : 'Championship', ch ? 'in progress' : 'a season of rallies')}${ix('kteach', '', 'Tutorial, two minutes', t.taught ? 'done' : '')}
+    <h4>Garage</h4>${ix('nav', 'garage', 'Garage and parts', t.credits.toLocaleString() + ' cr')}${ix('nav', 'crew', 'Pick your crew', We[t.crew]?.team || '')}
+    <h4>Help</h4>${ix('nav', 'settings', 'Settings')}${ix('nav', 'about', 'About')}</nav></div>
+    <div class="profile-chip">${this.medalCount()}</div><div class="credit">Produced by Jack Orville Rose Jr.</div></div>`;
 };
 const k0_go = kq.go; kq.go = function (t, e) { if (t === 'quick') { k0_go.call(this, 'title'); return; } if (this.screen === 'garage' && t === 'title' && this.garageBack) { const b = this.garageBack; this.garageBack = null; this.app.pick.veh = this.gv || this.app.pick.veh; k0_go.call(this, 'title'); this.app.thumbs.forget(this.gv); b(); return; } if (this.screen === 'garage') this.app.thumbs.forget(this.garageEntry().id); k0_go.call(this, t, e); };
 kq.a_krace = function () { this.app.kmenu.home('race', () => this.go('title')); };
@@ -9063,11 +9064,11 @@ kq.a_csv = function () { const back = () => { this.app.kmenu.close(); this.go('c
 const k0_garage = kq.s_garage; kq.s_garage = function () { this.gv = this.gv || this.app.profile.current; kown(this.app, this.gv); if (this.gtab === 'dealer') this.gtab = 'perf'; const h = k0_garage.call(this), a = h.indexOf('<div class="veh-list">'), b = h.indexOf('<div class="gtop">'); return h.slice(0, a) + '<button class="mini" data-a="gpick">Change vehicle</button>' + h.slice(b); };
 kq.a_gpick = function () { const back = () => { this.app.kmenu.close(); const g = this.garageBack; this.garageBack = null; this.go('garage'); this.garageBack = g; }; this.app.thumbs.forget(this.gv); this.app.kmenu.vehicles(back, (id) => { kown(this.app, id); this.gv = id; back(); }); };
 const k0_paint = kq.g_paint; kq.g_paint = function (i, r) { let h = k0_paint.call(this, i, r); if (r.kit) h = h.replace(/<label>(Rims|Rim style|Livery|Race number|Accessory)[\s\S]*?<\/label>/g, ''); return h; };
-const k0_pause = kq.showPause; kq.showPause = function () { k0_pause.call(this); this.app.coach.show(false); if (this.app.race && this.app.race.guns) this.app.race.guns.show(false); const r = this.overlay.querySelector('[data-a=restart]'); if (r) r.textContent = '↻ Restart stage (T)'; const b = this.overlay.querySelector('[data-a=resume]'); if (b && this.app.race.state === 'racing') b.insertAdjacentHTML('afterend', '<button data-a="krec">Recover to road (R)</button>'); };
+const k0_pause = kq.showPause; kq.showPause = function () { k0_pause.call(this); this.app.coach.show(false); if (this.app.race && this.app.race.guns) this.app.race.guns.show(false); const r = this.overlay.querySelector('[data-a=restart]'); if (r) r.textContent = 'Restart stage (T)'; const b = this.overlay.querySelector('[data-a=resume]'); if (b && this.app.race.state === 'racing') b.insertAdjacentHTML('afterend', '<button data-a="krec">Recover to road (R)</button>'); };
 kq.a_krec = function () { this.a_resume(); this.app.coach.o.recover(); };
 const k0_resume = kq.a_resume; kq.a_resume = function () { k0_resume.call(this); if (this.app.race) { this.app.coach.show(true); if (this.app.race.guns) this.app.race.guns.show(true); } };
 const k0_fin = kq.finished; kq.finished = function (t, e) {
-  const R = this.app.race, k = R && R.cfg.kit || {}; this.app.coach.stop(); if (R && R.guns) R.guns.show(false); if (!k.practice) { k0_fin.call(this, t, e); const n = this.overlay.querySelector('[data-a=nextstage]'); if (n) n.textContent = 'Next map ▶'; return; }
+  const R = this.app.race, k = R && R.cfg.kit || {}; this.app.coach.stop(); if (R && R.guns) R.guns.show(false); if (!k.practice) { k0_fin.call(this, t, e); const n = this.overlay.querySelector('[data-a=nextstage]'); if (n) n.textContent = 'Next map'; return; }
   if (k.tutorial) { this.app.profile.taught = true; this.app.save(); } R.hud.show(false); this.screen = 'results'; this.overlay.className = 'overlay on'; this.overlay.innerHTML = `<div class="dialog results"><h2>${k.tutorial ? 'Tutorial finished' : 'Practice finished'}</h2><p class="meta">${t.stage.name}</p><div class="bigtime">${Ie(t.time)}</div><p>Practice runs take no damage and save no time.</p><div class="btns"><button data-a="${k.tutorial ? 'ktorace' : 'kreal'}">${k.tutorial ? 'Pick a race' : 'Race it for real'}</button><button data-a="restart">Drive it again</button><button data-a="tomenu">Menu</button></div></div>`;
 };
 kq.a_kreal = function () { this.overlay.className = 'overlay'; this.overlay.innerHTML = ''; this.app.pick.practice = false; this.app.kitRace(Object.assign({}, this.app.pick, { map: this.kopt.map, weapon: this.kopt.weapon })); };

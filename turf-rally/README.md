@@ -6,4 +6,5 @@ A 3D rally game with 291 vehicles and 125 maps. The vehicles, scenery, menus and
 
 - **Play:** open `index.html` (works by double-click, and as the GitHub Pages entry page).
 - **Build from source:** `npm install` then `node build.mjs` (writes `dist/index.html`).
+- **Look:** `DESIGN.md` explains the colours, type and layout rules. Fonts (Barlow, IBM Plex Mono, both SIL Open Font License) live in `fonts/` and are built into `index.html`.
 - `README.txt` has controls and features; `CHANGELOG.txt` lists every update.

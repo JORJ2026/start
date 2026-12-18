@@ -46,7 +46,8 @@ See CHANGELOG.md for the full list.
 | `dist/turfburner.js` | the built game |
 | `src/game.js` | the game. It was recovered from an earlier build, so many names are short. The newest part, at the end, is readable |
 | `src/three-part.js`, `src/end.js` | three.js, and the closing lines |
+| `styles.css`, `fonts.css`, `fonts/` | the look (see DESIGN.md), and the fonts: Big Shoulders Display, Archivo and Chivo Mono, all SIL Open Font License |
 | `routes.js`, `stages/` | outline, facts and a photo of every map |
 | `../rally-kit/` | parts shared by the three rally games |
 
-To rebuild: `npm install esbuild`, then `node build.mjs`.
+To rebuild: `npm install esbuild`, then `node build.mjs`. It also rewrites `fonts.css` and the "Last updated" stamp in `index.html`.
