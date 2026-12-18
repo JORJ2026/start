@@ -1,5 +1,18 @@
 # ManicRulesGuitar changelog
 
+## 3.1 update, 18 Dec 2026 – a calmer default look
+
+Changes the default (Light) theme only; every other theme looks exactly as before.
+
+- Sections are plain white sheets with a thin edge: no blue stripe down the left side and no drop shadow. An open section has a navy rule under its title, and the setting shown next to the title is plain grey text instead of a grey box
+- Buttons have three looks: outlined for ordinary buttons, navy for the option that is on, and red for every Play button (header, Fretboard and Jam Band)
+- On the Fretboard toolbar the chosen value (C, Major, Guitar, classical) is in bold and the word before it is quieter
+- The export button in each section title is a drawn arrow-out-of-tray instead of an emoji, and decorative emoji at the start of buttons and titles are gone ("Master Settings", "Diagrams only", "Bass neck"). Icon-only buttons, ★ favourites, ♭ ♯ and ▶ are unchanged
+- The tip line is a single ruled line instead of a tinted box; the selected header tab is flat mint without the glow
+- The intro screen is flat brand navy without the glow behind the name
+- Buttons and fields are at least 36 px tall, and 44 px on touch screens; keyboard focus is a navy ring
+- Produced by Jack Orville Rose Jr.
+
 ## 3.1 – 🎼 Song Library: every song in the volumes for the Jam Band, Jam DAW and progressions
 
 - **🎼 Song Library** (Beta, Menu ▸ Practice & play, and a 🎼 Songs button in the header): 9,720 songs from 34 of the song volumes, each with its chord chart by section, key, mode, tempo, meter, feel, line-up and form. Search by title, band, genre or chords, and filter by volume, genre, key, mode, meter and tempo.

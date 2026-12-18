@@ -43527,11 +43527,160 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 setTimeout(boot,500);setTimeout(boot,2000);
 })();
 </script>
-<div id="lastUpdateStamp" style="position:fixed;right:6px;bottom:4px;font-size:8pt;line-height:1.2;color:#777;background:transparent;border-radius:0;z-index:2147483647;pointer-events:none;user-select:none;margin:0;padding:0">Last updated: 2026-12-07 11:39 EST</div>
+<div id="lastUpdateStamp" style="position:fixed;right:6px;bottom:4px;font-size:8pt;line-height:1.2;color:#777;background:transparent;border-radius:0;z-index:2147483647;pointer-events:none;user-select:none;margin:0;padding:0">Last updated: 2026-12-18 17:30 EST</div>
 <script id="bvLoader">/* Build a Volume: the engine, studio and page load the first time the section opens */
 (function(){function go(){var card=document.getElementById('buildvol'),body=document.getElementById('buildvolBody');if(!card||!body)return;
  function load(){if(!card.open||body.dataset.bvMounted)return;(window.__flLazy?window.__flLazy('buildvol'):Promise.reject(new Error('loader'))).then(function(){window.BVUI.mount(body)}).catch(function(e){body.innerHTML='<p>Build a Volume could not load ('+(e&&e.message||e)+'). Check that buildvol.js is next to this page.</p>'})}
  card.addEventListener('toggle',load);load()}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go()})();</script>
+<style id="mrgChart">
+/* ManicRulesGuitar default look ("light" theme only): the fret chart on a music-shop teaching-room wall.
+   Navy ink on white card, ruled like a ledger, the red PLAY sticker on the practice amp, and nothing louder
+   than the neck itself. Other themes are untouched: every rule starts with html[data-theme="light"]. */
+html[data-theme="light"] {
+  --mc-navy: #163c7c;    /* brand navy: header bar, chosen options, section rules */
+  --mc-ink: #14213d;     /* brand ink: text */
+  --mc-pencil: #4a5873;  /* secondary text, legends */
+  --mc-card: #ffffff;    /* each section is a printed sheet */
+  --mc-wall: #eceee9;    /* the wall the sheets are pinned to */
+  --mc-rule: #c5ccd7;    /* hairlines */
+  --mc-rule-hi: #8f9bb0; /* control outlines */
+  --mc-mint: #a4e2cf;    /* brand mint: "you are here" (the open tab) and nothing else */
+  --mc-red: #c4342b;     /* brand red: Play */
+  --mc-fill: #f3f5f8;    /* pressed-in field */
+  --mc-r: 3px;           /* buttons and fields; sheets stay square */
+  --mc-hit: 36px;
+}
+@media (pointer: coarse) { html[data-theme="light"] { --mc-hit: 44px; } }
+
+html[data-theme="light"] body { background: var(--mc-wall) !important; color: var(--mc-ink); }
+html[data-theme="light"] body :focus-visible { outline: 3px solid var(--mc-navy) !important; outline-offset: 2px !important; }
+
+/* header: the navy bar stays, but the open tab is a flat mint tab, not a glowing pill */
+html[data-theme="light"] body header.top { box-shadow: none !important; border-bottom: 1px solid #0f2c5c; }
+html[data-theme="light"] body .fl-tab { min-height: var(--mc-hit); font-size: 15px !important; font-weight: 500; }
+html[data-theme="light"] body .fl-tab.on { box-shadow: none !important; font-weight: 700; }
+html[data-theme="light"] body .fl-b { min-height: var(--mc-hit); border-radius: var(--mc-r) !important; font-size: 15px !important; }
+html[data-theme="light"] body .fl-b.fl-main { font-weight: 700; }
+
+/* sections: square white sheets on the wall, a hairline edge, no side stripe, no drop shadow */
+html[data-theme="light"] body details.card, html[data-theme="light"] body #appRoot > details.card {
+  border: 1px solid var(--mc-rule) !important; border-left: 1px solid var(--mc-rule) !important;
+  box-shadow: none !important; background: var(--mc-card) !important; border-radius: 0 !important;
+}
+html[data-theme="light"] body details.card[open] > summary { border-bottom: 2px solid var(--mc-navy); margin-bottom: 10px; }
+html[data-theme="light"] body details.card > summary:not(#_) { background-color: var(--mc-card) !important; }
+html[data-theme="light"] body details.card > summary:not(#_):hover { background-color: var(--mc-fill) !important; }
+html[data-theme="light"] body details.card > summary .stt { font-size: 20px; font-weight: 700; color: var(--mc-ink); letter-spacing: -.005em; }
+/* the section's current setting reads as a caption, not a grey pill */
+html[data-theme="light"] body details.card > summary .sth { background: none !important; padding: 0 0 0 4px !important; color: var(--mc-pencil) !important; font-size: 14px !important; }
+
+/* buttons: three jobs.
+   neutral = outlined, so 300 of them don't read as 300 grey slabs;
+   chosen = navy; play = red. */
+html[data-theme="light"] body .btn,
+html[data-theme="light"] body .x20b,
+html[data-theme="light"] body .x10pin,
+html[data-theme="light"] body .x106info,
+html[data-theme="light"] body button.lg {
+  background: var(--mc-card) !important; color: var(--mc-ink) !important;
+  border: 1px solid var(--mc-rule-hi) !important; border-radius: var(--mc-r) !important;
+  min-height: var(--mc-hit); box-shadow: none !important;
+}
+html[data-theme="light"] body .btn:hover,
+html[data-theme="light"] body .x20b:hover,
+html[data-theme="light"] body .x10pin:hover,
+html[data-theme="light"] body .x106info:hover,
+html[data-theme="light"] body button.lg:hover { background: var(--mc-fill) !important; border-color: var(--mc-navy) !important; }
+html[data-theme="light"] body .btn.main:not(#_) { background: var(--mc-navy) !important; border-color: var(--mc-navy) !important; color: #fff !important; }
+html[data-theme="light"] body .btn.main:not(#_):hover { background: #1f4f9e !important; }
+html[data-theme="light"] body button.btn.main[data-x="boardPlay"]:not(#_), html[data-theme="light"] body button.btn.main[data-x$="Play"]:not(#_), html[data-theme="light"] body button.main[data-do="play"]:not(#_) { color: #fff !important; background: var(--mc-red) !important; border-color: var(--mc-red) !important; }
+html[data-theme="light"] body button.btn.main[data-x="boardPlay"]:not(#_):hover { background: #a92a22 !important; }
+html[data-theme="light"] body .btn.on,
+html[data-theme="light"] body .btn[aria-pressed="true"],
+html[data-theme="light"] body .x10pin[aria-pressed="true"],
+html[data-theme="light"] body .x20b[aria-expanded="true"] { background: var(--mc-navy) !important; border-color: var(--mc-navy) !important; color: #fff !important; }
+html[data-theme="light"] body button.lg[aria-pressed="false"] { opacity: .55; }
+/* toolbar picks: the set value is the loud part, the word before it is the legend */
+html[data-theme="light"] body .x20b { color: var(--mc-pencil) !important; font-weight: 500 !important; }
+html[data-theme="light"] body .x20b .x20v { color: var(--mc-ink); font-weight: 700; }
+html[data-theme="light"] body .x20b[aria-expanded="true"] .x20v { color: #fff; }
+html[data-theme="light"] body .x20b[style*="inset"], html[data-theme="light"] body .x20b.on { box-shadow: inset 0 -3px 0 var(--mc-navy) !important; }
+/* the about-this-section button: a plain circled i drawn in the ink colour */
+html[data-theme="light"] body .x106info { min-width: var(--mc-hit); border-radius: 50% !important; font-size: 15px !important; color: var(--mc-pencil) !important; }
+
+/* the export button in every section header was a tray emoji: draw it instead */
+html[data-theme="light"] body summary .xhsum { font-size: 0 !important; min-width: var(--mc-hit); position: relative; }
+html[data-theme="light"] body summary .xhsum::before {
+  content: ""; position: absolute; inset: 0; margin: auto; width: 18px; height: 18px; background: var(--mc-ink);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='black' stroke-width='2' stroke-linecap='square'%3E%3Cpath d='M9 12V2M5 6l4-4 4 4M2 11v5h14v-5'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='black' stroke-width='2' stroke-linecap='square'%3E%3Cpath d='M9 12V2M5 6l4-4 4 4M2 11v5h14v-5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* buttons the app never styled fall back to the browser's grey slab; give them the outlined look.
+   :where() keeps this at zero specificity, so every state the app sets itself (on, playing, step lit) still wins. */
+:where(html[data-theme="light"] #appRoot) :where(button:not([class])) {
+  background-color: var(--mc-card); color: var(--mc-ink); border: 1px solid var(--mc-rule-hi); border-radius: var(--mc-r); min-height: 32px;
+}
+:where(html[data-theme="light"] #appRoot) :where(button:not([class]):hover) { border-color: var(--mc-navy); }
+
+/* fields */
+html[data-theme="light"] body select,
+html[data-theme="light"] body input[type="search"],
+html[data-theme="light"] body input[type="text"],
+html[data-theme="light"] body input[type="number"] { border: 1px solid var(--mc-rule-hi) !important; border-radius: var(--mc-r) !important; min-height: var(--mc-hit); background-color: var(--mc-card) !important; color: var(--mc-ink) !important; }
+html[data-theme="light"] body input[type="checkbox"], html[data-theme="light"] body input[type="radio"], html[data-theme="light"] body input[type="range"] { accent-color: var(--mc-navy); }
+
+/* the tip line: one ruled strip under the search, not another tinted box */
+html[data-theme="light"] body #x_banner { background: none !important; border: 0 !important; border-bottom: 1px solid var(--mc-rule) !important; padding: 6px 2px !important; font-size: 14px !important; color: var(--mc-pencil); }
+html[data-theme="light"] body #x_banner b { color: var(--mc-ink); }
+
+/* numbers line up */
+html[data-theme="light"] body .sth, html[data-theme="light"] body .x20v, html[data-theme="light"] body output { font-variant-numeric: tabular-nums; }
+
+/* the intro: flat brand navy, the wordmark without a glow, the red Enter as the one thing to press */
+html[data-theme="light"] body #flIntro:not(#_) { background: var(--mc-navy) !important; }
+html[data-theme="light"] body #flIntro .fi-enter-page h1, html[data-theme="light"] body #flIntro .fi-title { text-shadow: none !important; letter-spacing: -.01em; }
+html[data-theme="light"] body #flIntro .fi-enter-page button.main { border-radius: var(--mc-r) !important; box-shadow: none !important; outline-offset: 3px; min-width: 180px; }
+@media (prefers-reduced-motion: reduce) { html[data-theme="light"] body #flIntro * { animation-duration: .01s !important; animation-delay: 0s !important; } }
+</style>
+<script id="mrgChartJs">
+/* Label clean-up for the default look: a decorative emoji at the start of a button, heading or label is removed when
+   words follow it ("⚙ Master Settings" becomes "Master Settings"). Icon-only buttons keep their symbol, and the symbols
+   the app reads back or that carry meaning (▶ ■ ★ ☆ ✓ ✕ ♭ ♯ ♩ ♪ ⚠) are never touched. Other themes keep every emoji. */
+(function () {
+  var LEAD = /^\s*(?:(?:[\u{1F300}-\u{1FAFF}]|[\u2699\u2B50\u{1F004}\u{1F0CF}])\uFE0F?\u200D?)+\s*/u;
+  var SEL = 'button, summary, summary .stt, label, h2, h3, h4, .tipx, .x20b';
+  function on() { return document.documentElement.getAttribute('data-theme') === 'light'; }
+  function fix(el) {
+    var t = el.firstChild;
+    while (t && t.nodeType === 3 && !t.nodeValue.trim()) t = t.nextSibling;
+    if (!t || t.nodeType !== 3 || !LEAD.test(t.nodeValue)) return;
+    var rest = t.nodeValue.replace(LEAD, '');
+    var after = rest + Array.prototype.slice.call(el.childNodes, 1).map(function (n) { return n.textContent; }).join('');
+    if (!/[A-Za-z0-9]/.test(after)) return; // icon-only: keep the symbol
+    t.nodeValue = rest;
+  }
+  function sweep(root) {
+    if (!on() || !root || !root.querySelectorAll) return;
+    if (root.matches && root.matches(SEL)) fix(root);
+    root.querySelectorAll(SEL).forEach(fix);
+  }
+  var queued = [];
+  function flush() { var q = queued; queued = []; q.forEach(sweep); }
+  function boot() {
+    sweep(document.body);
+    new MutationObserver(function (ms) {
+      if (!on()) return;
+      ms.forEach(function (m) {
+        if (m.type === 'childList') { m.addedNodes.forEach(function (n) { if (n.nodeType === 1) queued.push(n); }); if (m.target.nodeType === 1 && m.target.matches && m.target.matches(SEL)) queued.push(m.target); }
+      });
+      if (queued.length && !flush.t) flush.t = setTimeout(function () { flush.t = 0; flush(); }, 60);
+    }).observe(document.body, { childList: true, subtree: true });
+    new MutationObserver(function () { if (on()) sweep(document.body); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+</script>
 </body>
 </html>
