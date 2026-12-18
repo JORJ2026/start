@@ -2,7 +2,8 @@
 // ---- 00_util.js
 'use strict';
 // ============================================================================
-//  WRC — World Rough Championship
+//  TurfWarRally (first released as World Rough Championship)
+//  Produced by Jack Orville Rose Jr
 //  util: math, RNG, noise, spatial hashing
 // ============================================================================
 const TAU = Math.PI * 2;
@@ -5366,7 +5367,7 @@ class UI {
     const p = this.g.profile;
     this.menu.innerHTML = `
       <div class="m-panel">
-        <div class="logo"><div class="logo-wrc">WRC</div><div class="logo-sub">World Rough Championship</div><div class="logo-tag">Golf carts · Riding mowers · 20 countries · 150 stages</div></div>
+        <div class="logo"><div class="logo-twr">Turf<i>War</i>Rally</div><div class="logo-tag">Golf carts · Riding mowers · 20 countries · 150 stages</div></div>
         <nav class="m-nav">
           <button class="btn big" data-act="pick" data-mode="quick">Quick Race</button>
           <button class="btn" data-act="pick" data-mode="tt">Time Trial</button>
@@ -5570,7 +5571,7 @@ UI.prototype.showMenu = function () {
   const g = this.g, ch = g.save.champ, crew = g.playerCrew();
   this.menu.innerHTML = `
     <div class="m-panel">
-      <div class="logo"><div class="logo-wrc">WRC</div><div class="logo-sub">World Rough Championship</div><div class="logo-tag">Golf carts · mowers · karts · quads · side-by-sides · buggies · kei trucks · tuk-tuks · sleds · tractors</div></div>
+      <div class="logo"><div class="logo-twr">Turf<i>War</i>Rally</div><div class="logo-tag">Golf carts · mowers · karts · quads · side-by-sides · buggies · kei trucks · tuk-tuks · sleds · tractors</div></div>
       <div class="m-crew"><span>${crew.flag}</span><div><b>${escHtml(crew.driver)} / ${escHtml(crew.codriver)}</b><small>${escHtml(crew.team)} · ${fmtNum(g.save.credits || 0)} credits</small></div></div>
       <nav class="m-nav">
         <button class="btn big" data-act="champ">${ch && !ch.done ? 'Continue Championship' : 'Championship'}</button>
@@ -5582,7 +5583,7 @@ UI.prototype.showMenu = function () {
         <button class="btn" data-act="settings">Settings</button>
         <button class="btn" data-act="help">How to play</button>
       </nav>
-      <div class="m-foot">Release 1.3 · 22 vehicles · 20 countries · 150 stages</div>
+      <div class="m-foot">Release 1.4 · 22 vehicles · 20 countries · 150 stages<br>Produced by Jack Orville Rose Jr</div>
     </div>`;
   this.menu.classList.add('show');
 };

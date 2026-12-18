@@ -1,10 +1,12 @@
-# WRC — World Rough Championship
+# TurfWarRally
+
+Produced by Jack Orville Rose Jr. First released as World Rough Championship; the folder name, web address and saved-game key still use the old name so links and saves keep working.
 
 A 3D rally game for the browser, raced in golf carts, riding mowers, go-karts, four-wheelers, side-by-sides, dune buggies, mini trucks, tuk-tuks, snowmobiles and compact tractors. There are 22 vehicles across 10 classes, 20 countries and 150 stages (10 stages in each of the original 10 countries, 5 in each of the 10 new ones), and a co-driver who reads the pace notes aloud.
 
 ## Play
 
-* **Offline:** open `WRC-World-Rough-Championship.html` in Chrome, Edge, Safari or Firefox. It's a single self-contained file.
+* **Offline:** open the single-file version (`WRC-World-Rough-Championship.html`, made under the old name) in Chrome, Edge, Safari or Firefox. It's a single self-contained file.
 * **Web build:** the `web/` folder (`index.html`, `three.min.js`, `game.js`) can be dropped onto any static host, such as GitHub Pages.
 
 ## Controls

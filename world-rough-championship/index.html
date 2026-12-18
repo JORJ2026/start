@@ -3,8 +3,8 @@
 <head><script src="../hub/pad.js"></script><script src="../hub/back.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>WRC — World Rough Championship</title>
-<meta name="claude:search" content="A 3D rally racing game in the browser where you drive golf carts and riding mowers against the clock on procedurally generated rally stages across ten countries. A co-driver reads pace notes aloud while you drift through hairpins, jump crests and splash through water. It looks like a TV rally broadcast with a dark green and yellow overlay. Other names: rally game, WRC parody, lawn mower racing, golf cart racing.">
+<title>TurfWarRally</title>
+<meta name="claude:search" content="A 3D rally racing game in the browser where you drive golf carts and riding mowers against the clock on procedurally generated rally stages across ten countries. A co-driver reads pace notes aloud while you drift through hairpins, jump crests and splash through water. It looks like a TV rally broadcast with a dark green and yellow overlay. Other names: World Rough Championship, rally game, rally parody, lawn mower racing, golf cart racing.">
 <meta name="theme-color" content="#0b1510">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,800;1,600;1,800;1,900&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -32,14 +32,14 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;border
 #boot,#loading{position:fixed;inset:0;display:none;place-items:center;background:radial-gradient(ellipse at 30% 30%,#173a26,#07100b 70%);z-index:50;text-align:center}
 #boot.show,#loading.show{display:grid}
 #loading{background:rgba(5,12,8,.86)}
-.logo-wrc{font:italic 900 clamp(84px,16vw,150px)/.85 var(--cond);color:var(--acc);letter-spacing:-.02em;text-shadow:6px 6px 0 #0f5a2f}
+.logo-twr{font:italic 900 clamp(46px,17vw,82px)/.9 var(--cond);color:var(--acc);letter-spacing:-.02em;white-space:nowrap;padding-bottom:.16em;text-shadow:4px 4px 0 #0f5a2f}.logo-twr i{color:#fff}#boot .logo-twr{font-size:clamp(46px,17vw,130px)}
 .logo-sub{font:italic 800 clamp(22px,4vw,34px)/1 var(--cond);text-transform:uppercase;letter-spacing:.03em;margin-top:6px}
 .logo-tag{font:500 15px Barlow;color:var(--dim);margin-top:8px}
 .b-text,.l-text{font:600 16px Barlow;color:var(--dim);margin-top:22px}
 .bar{width:220px;height:6px;background:rgba(255,255,255,.12);margin:16px auto 0;overflow:hidden}.bar i{display:block;height:100%;width:40%;background:var(--acc);animation:ld 1.1s linear infinite}
 @keyframes ld{from{transform:translateX(-100%)}to{transform:translateX(260%)}}
 </style>
-<div id="boot" class="show"><div><div class="logo-wrc">WRC</div><div class="logo-sub">World Rough Championship</div><div class="b-text">Rolling out the carts…</div><div class="bar"><i></i></div></div></div>
+<div id="boot" class="show"><div><div class="logo-twr">Turf<i>War</i>Rally</div><div class="b-text">Rolling out the carts…</div><div class="bar"><i></i></div></div></div>
 <div id="loading"><div><div class="logo-sub">Building stage</div><div class="l-text">…</div><div class="bar"><i></i></div></div></div>
 
 <style>
@@ -288,7 +288,7 @@ body.tm-tilt #tc-steer{display:none}
 <div class="rp-tag">REPLAY</div>
 <div id="toast"></div>
 <script src="three.min.js"></script>
-<script src="stage-maps.js?v=1.3"></script>
-<script src="game.js?v=1.3"></script>
+<script src="stage-maps.js?v=1.4"></script>
+<script src="game.js?v=1.4"></script>
 </body>
 </html>
