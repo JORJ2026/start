@@ -1,0 +1,100 @@
+INTAKE|o|Property bag|They bag your belt, shoelaces and dignity. You get a receipt for two of the three.|m-3
+INTAKE|o|The mugshot|You were told to smile. You did. It is now the worst photo of you ever taken.|m-2 r1
+INTAKE|o|Fingerprints|Ten fingers inked and scanned. Your thumb is apparently "not cooperating".|m-1
+INTAKE|o|The strip search, with commentary|Nobody wants to be here. The officer's sigh says it for both of you.|m-3
+INTAKE|o|The orange jumpsuit|One size. Fits nobody. Somehow it fits everybody worse than you.|m-2
+INTAKE|o|Medical screening|A nurse asks 40 questions in four minutes and writes "OK" on all of them.|h2
+INTAKE|o|The booking fee|They charge you a fee for being arrested. You were not consulted.|b-5
+INTAKE|o|The starter kit|One toothbrush with half a handle, one soap, one blanket with opinions.|m1
+INTAKE|o|Your number|You are now a number. Yours is easy to remember, which is more than they will do for your name.|r1
+INTAKE|o|The phone book rule|You may call three numbers. Mom's, your own, and "that guy". One of them is disconnected.|m-1
+COUNT|d|Standing count|Count is off by one. Everyone stands very still while a man re-counts to ten.|.02|m-2
+COUNT|d|Count, again|They counted you twice and got two different answers. You are asked to pick one.|.015|m-1
+COUNT|d|Lights out, lights on|The lights go out at 10. A guy two bunks over keeps narrating his day anyway.|.02|m-2 h-1
+COUNT|d|Wake-up call|The wake-up announcement is a man yelling "BREAKFAST" in a voice that suggests it is not.|.02|m-1
+COUNT|d|Count time cat|A cat wanders through count. Nobody knows whose it is. Everybody is counted.|.008|m4
+COUNT|d|Lockdown for a lost spoon|The whole block is locked down until a spoon turns up. It turns up in an officer's pocket.|.01|m-3 r1
+COUNT|r|Roll call rhythm|Everything happens on a bell. Your stomach has started to answer the bell.|m1
+COUNT|r|The clock on the wall|It is always wrong by eleven minutes. Everyone is wrong with it, together.|m0
+COUNT|r|Headcount choir|Sixty men saying "here" in sixty different tones. It is almost music.|m1
+COUNT|d|Fire drill|A fire drill at 3 a.m. You learn the exit and what 60 men look like in a towel.|.008|m-2
+MONEY|d|Commissary markup|Soup costs 40 cents more than last week. Economists call it "inflation". The guard calls it "Tuesday".|.02|b-2
+MONEY|d|Phone minutes tax|A call costs more per minute than the person you are calling is worth. They are worth it.|.02|b-2
+MONEY|d|Sick call co-pay|You pay five bucks to be told to drink water.|.015|b-5 h4
+MONEY|d|A deposit from home|Somebody put money on your books with a note: "DON'T SPEND IT ALL ON CHIPS".|.015|b6 m3
+MONEY|d|Haircut price|A haircut costs two soups and your faith in barbers.|.01|b-2 m1
+MONEY|d|The mystery fee|A line on your account reads "ADMIN". Nobody knows what it administers.|.015|b-3 m-1
+MONEY|d|Found a stamp|A stamp. An actual stamp. In a library book. You are now a rich man.|.01|b2 m2
+MONEY|d|The raffle|The chaplain raffles a brand-new pair of socks. You win. They are not new.|.008|m3
+MONEY|r|The inmate economy|Soup is currency, stamps are gold and a good pen is a luxury yacht.|m0
+MONEY|d|Overdrawn|Your balance is minus one dollar. You are in debt to the state of ONE dollar.|.01|b-1 m-2
+MAIL|d|A letter from home|A letter. Seven pages. Page four is only a drawing of the dog. Perfect.|.02|m6
+MAIL|d|Mail call mix-up|You got a stranger's letter. It is a love letter. You feel like a spy.|.01|m2
+MAIL|d|Postcards only|New rule: only postcards. The mail is now 80 percent "wish you were here".|.01|m-1
+MAIL|d|The censored letter|Half your letter is blacked out. It was the half about the weather.|.01|m-2
+MAIL|d|Wrong number|A wrong-number call from a stranger turns into 20 minutes of gossip. Best call of the month.|.008|m4
+MAIL|d|Phone line|A line of 14 for one phone, and the man on it is explaining his entire marriage.|.025|m-3
+MAIL|r|Everything is monitored|"THIS CALL MAY BE RECORDED." The recording is of you saying "yeah" 30 times.|m0
+MAIL|d|Care package ban|The state would like you to know that you may not receive cookies. Cookies are dangerous.|.01|m-2
+MAIL|d|Newspaper days late|Your newspaper is nine days old. Everything in it has already happened. Twice.|.012|m-1
+MAIL|d|Photo day|A photo from home. They look good. You say so out loud. A guy says "aww". Nobody speaks of it.|.01|m5 r-1
+LEGAL|d|Library closed|The law library is closed for "inventory". The inventory is one copy of a book.|.02|m-2
+LEGAL|d|Lawyer's voicemail|Your lawyer's voicemail is full. His voicemail is also his hobby.|.012|m-2
+LEGAL|d|Court date moved|Your hearing was moved. "Due to scheduling." Nobody is scheduled.|.01|m-3
+LEGAL|d|Paperwork cheer|You filed the right form on the first try. The clerk takes a photo for the wall.|.008|m5 r1
+LEGAL|d|Jailhouse lawyer|A guy gives you legal advice. He is wrong, confident and now your friend.|.015|m1 r1
+LEGAL|d|Typewriter shortage|The typewriter is shared by 80 men. Its E is gone. Your motion has no Es.|.012|m-2
+LEGAL|d|Judge sneezes|The judge sneezed on your file. Technically it is still a valid file.|.006|m2
+LEGAL|r|Everything needs a form|There is a form to request a form. There is a form for the form request form.|m-1
+LEGAL|d|Bar exam guy|A man who failed the bar four times explains "reasonable doubt" to you. It almost helps.|.01|m2
+LEGAL|d|Courtesy copy|The clerk made you a free copy. It is of the wrong case. It is a great story though.|.008|m3
+HEALTH|d|Sick call line|You wait 90 minutes to be told it is a "wait and see". You waited. You saw.|.02|m-2 h-1
+HEALTH|d|The dentist visits|The dentist comes by. He does three teeth in an hour and a half and some opinions.|.008|h-2 m-1
+HEALTH|d|Flu going round|The whole tier sneezes in turn like a wave at a stadium.|.015|h-6 m-2
+HEALTH|d|Mystery pill|A pill in a little cup. "What is it?" "A pill." "For what?" "Take it."|.01|h1 m-1
+HEALTH|d|Bunk back|The bunk is a board with a rumour of a mattress. Your back files a complaint.|.02|h-2
+HEALTH|d|Sunburn in the yard|You got a sunburn in 20 minutes of yard time. In a rectangle.|.008|h-2 m-1
+HEALTH|d|Good night's sleep|You slept 7 hours straight. Nobody screamed. You call it "a spa".|.015|h4 m4
+HEALTH|d|Exercise craze|Push-up contest on the tier. You do eleven and call it "strategic stopping".|.015|h3 r1
+HEALTH|d|Hiccups|Hiccups for six hours. The whole tier offers cures. All involve terrifying you.|.006|m-1 r0
+HEALTH|r|Recycled air|The air has been breathed by everyone. Twice. Your sinuses have opinions.|h-0.2
+FOOD|d|Mystery meat Monday|It is Monday. The meat is a mystery. The mystery is not a good one.|.025|m-2 h-1
+FOOD|d|Pancake day|Pancakes! Flat, grey and warm. A man cries and says it is the syrup.|.01|m6
+FOOD|d|Cold tray|Your tray is cold. It was cold when it left the kitchen. It was cold in the kitchen.|.02|m-2
+FOOD|d|The sandwich|You got a sandwich. Both slices of bread are the same slice.|.012|m-1
+FOOD|d|Ramen economy|Ramen soup is the only thing that is worth anything. Your noodle portfolio is up.|.012|b2 m2
+FOOD|d|Birthday cake|A tiny cake in a cup for a guy's birthday. Everyone sings badly and means it.|.008|m6
+FOOD|d|Hot sauce rumours|Someone has hot sauce. Everyone has become friends with him.|.01|m3 r1
+FOOD|d|Short of trays|There are 60 men and 58 trays. The two last men eat out of the lid of a bin. Not you. Not today.|.008|m-2 h-1
+FOOD|d|Vegetable day|A vegetable appears on your tray. It is unrecognizable and green and everyone applauds.|.008|h3 m2
+FOOD|d|Coffee|The coffee has the colour of coffee and the courage of water.|.02|m1
+DISC|d|Cell search|Officers toss your cell. They find nothing, then leave it looking like a magician's closet.|.02|m-2
+DISC|d|Write-up for nothing|You get a write-up for "attitude". You have been smiling.|.008|m-4 l1
+DISC|d|Shakedown snack|An officer confiscates your emergency snack and eats it in front of you. Not allowed. Allowed for him.|.008|m-3 r-1
+DISC|d|Gold star|An officer gives you a gold star for neatly made bed. It means nothing. You keep it forever.|.008|m4 g1
+DISC|d|Bunk inspection|The officer runs a white glove over the bed. The glove comes away white. He is furious.|.012|m-1 g1
+DISC|d|Silent hour|"Silent hour" is declared. 60 men whisper. It is the loudest hour of the day.|.012|m1
+DISC|d|The loud neighbor|The guy next door sings opera at midnight. He is... frankly... good.|.012|m2 h-1
+DISC|d|Clean record bonus|You keep your hands clean and your tray clean. The officer almost nods.|.01|g1 m2
+DISC|d|Wrong cell|You walk into the wrong cell. Two guys look at you. You say "sorry, wrong planet" and leave.|.006|m-1 r1
+DISC|r|Rules of the tier|The rules are posted on the wall. Everyone follows the unwritten ones instead.|r0
+FACILITY|d|The leaky pipe|A pipe drips on your bunk. Drip. Drip. By week three it is a pet named Gerald.|.015|m-1
+FACILITY|d|Hot water day|There is hot water for 90 seconds. You use all of them and write a poem.|.01|m5 h2
+FACILITY|d|No hot water|No hot water again. The shower is a polar expedition.|.02|m-2 h-1
+FACILITY|d|The broken toilet|The toilet has been broken for three days. The sign says "Out of order". The toilet agrees.|.012|m-2
+FACILITY|d|TV fight|The TV channel is a battle. The guy with the remote is a king. Today it is the weather.|.02|m-1 r0
+FACILITY|d|Yard time|Yard time: 40 minutes of sky, a basketball with no air and a bird who judges you.|.02|m3 h1
+FACILITY|d|Heater on|The heater comes on. It is July. Nobody asks. It goes off in December.|.008|m-2 h-1
+FACILITY|d|Library cart|The book cart comes by. You get a cookbook and a western. The western is also a cookbook.|.01|m3
+FACILITY|d|Power flicker|The power flickers. Sixty men all say "ooooh" in perfect harmony.|.006|m1
+FACILITY|r|The echo|Everything echoes. Whispers echo. Your thoughts echo. Even the echo echoes.|m-0.2
+PEOPLE|d|A new cellie story|Your cellie tells you the story of his life. It is 40 minutes and has a plot twist.|.015|m3 r1
+PEOPLE|d|The snorer|The guy under you snores like a tractor with a grudge. You time it. It is jazz.|.02|m-2 h-1
+PEOPLE|d|Chess game|You play chess against the tier champion. He is awful. He gets away with everything.|.012|m3 r1
+PEOPLE|d|The new fish|A new guy arrives crying. The tier gives him a soup and a lecture. He is fine by dinner.|.01|m2 r1
+PEOPLE|d|Prison nickname|You are given a nickname by the tier. It is not flattering. It will follow you home.|.006|r1 m-1
+PEOPLE|d|Bible study|Bible study, but it turns into a trivia night. The chaplain is the host. Nobody wins.|.008|m3
+PEOPLE|d|Tier talent show|A guy juggles three oranges. A second guy eats one. The crowd goes wild.|.006|m6
+PEOPLE|d|Someone leaves|A man gets released. He gives you his lucky towel. It is not lucky. You keep it.|.01|m2 b1
+PEOPLE|d|Argument over nothing|Two men argue about whether a hot dog is a sandwich for 90 minutes. No winner. Both lose a tooth of patience.|.012|m-1
+PEOPLE|d|Prison pen pal|You get a pen pal from a school class. They ask if there is a pool. There is a puddle.|.008|m4
