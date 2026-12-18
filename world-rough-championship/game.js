@@ -913,12 +913,12 @@ class Stage {
 }
 
 // first successful generation attempt per course (pre-computed so stages load fast)
-const COURSE_ATT = {"monaco-6":1,"mexico-5":1,"kenya-6":1,"finland-6":1,"finland-7":1,"finland-8":1,"greece-3":1,"greece-10":1,"wales-6":2,"wales-10":2,"japan-8":1,"croatia-5":1,"argentina-5":1,"newzealand-5":1,"canada-4":1,"canada-5":1};
+const COURSE_ATT = {"monaco-6":1,"mexico-5":1,"kenya-6":1,"finland-6":1,"finland-7":1,"finland-8":1,"greece-3":1,"greece-10":1,"wales-6":2,"wales-10":2,"japan-8":1,"croatia-4":1,"croatia-5":1,"argentina-5":1,"newzealand-5":1,"canada-4":1,"canada-5":1,"offroad-15":1};
 function generateStage(world, course) {
   const base = hashStr(world.id + '/' + course.index + '/' + course.name);
   for (let attempt = COURSE_ATT[course.id] || 0; attempt < 16; attempt++) {
     const st = tryBuildStage(world, course, (base + attempt * 104729) >>> 0);
-    if (st) return st;
+    if (st) { st.attempt = attempt; return st; }
   }
   throw new Error('Stage generation failed: ' + course.name);
 }
@@ -952,9 +952,12 @@ function buildCenterline(W, C, rng, totalLen) {
       const lim = base + j - EXC;
       let bad = false;
       hash.query(px, pz, minSep, (i) => {
-        if (bad || i >= base || i > lim) return;
-        const dx = X[i] - px, dz = Z[i] - pz;
-        if (dx * dx + dz * dz < r2) bad = true;
+        if (bad || i >= base) return;
+        const dx = X[i] - px, dz = Z[i] - pz, d2 = dx * dx + dz * dz;
+        if (i <= lim) { if (d2 < r2) bad = true; return; }
+        // the last 170 m too: a road must never curl back over itself, only run beside itself round a hairpin
+        const arc = base + j - i; if (arc < 34) return;
+        const need = 13 + Math.max(0, arc - 50) * 0.08; if (d2 < need * need) bad = true;
       });
       if (bad) return false;
     }
@@ -1020,7 +1023,8 @@ function buildCenterline(W, C, rng, totalLen) {
     }
   }
   // straighten out a little at the end
-  commit(integrate(0, Math.max(3, Math.round(Math.abs(k) > 0 ? 10 : 0)), 30));
+  const tail = integrate(0, Math.max(3, Math.round(Math.abs(k) > 0 ? 10 : 0)), 30); if (!valid(tail)) return null;
+  commit(tail);
   return { X, Z, H, K };
 }
 
@@ -1037,6 +1041,24 @@ function smoothArr(a, r, passes) {
     src = Float64Array.from(out);
   }
   return src;
+}
+
+// where the road runs beside itself, keep both legs at heights a bank can join without turning into a wall
+function easeLegs(st, y, hw, gmax) {
+  const N = st.N, pairs = [];
+  for (let i = 0; i < N; i++) for (let j = i + 14; j < Math.min(N, i + 110); j++) {
+    const d = Math.hypot(st.x[i] - st.x[j], st.z[i] - st.z[j]); if (d > 34) { j += Math.max(0, Math.floor((d - 34) / DS / 2) - 1); continue; }
+    pairs.push(i, j, 0.5 + Math.max(0.5, d - 2 * hw - 2) * 0.62);
+  }
+  for (let pass = 0; pass < 60; pass++) {
+    let worst = 0;
+    for (let q = 0; q < pairs.length; q += 3) { const i = pairs[q], j = pairs[q + 1], dy = y[i] - y[j], ex = Math.abs(dy) - pairs[q + 2]; if (ex <= 0) continue; worst = Math.max(worst, ex); const m = Math.sign(dy) * ex * 0.25; y[i] -= m; y[j] += m; }
+    if (worst < 0.12) break;
+    y = smoothArr(y, 3, 1);
+    for (let i = 1; i < N; i++) y[i] = clamp(y[i], y[i - 1] - gmax, y[i - 1] + gmax);
+    for (let i = N - 2; i >= 0; i--) y[i] = clamp(y[i], y[i + 1] - gmax, y[i + 1] + gmax);
+  }
+  return y;
 }
 
 function tryBuildStage(W, C, seed) {
@@ -1073,6 +1095,7 @@ function tryBuildStage(W, C, seed) {
   for (let i = 1; i < N; i++) y[i] = clamp(y[i], y[i - 1] - gmax, y[i - 1] + gmax);
   for (let i = N - 2; i >= 0; i--) y[i] = clamp(y[i], y[i + 1] - gmax, y[i + 1] + gmax);
   y = smoothArr(y, 4, 2);
+  y = easeLegs(st, y, hw, gmax);
   if (W.bump) { const bn = new Noise2(seed + 991); for (let i = 0; i < N; i++) y[i] += (bn.noise(i * DS / 7.5, 3.1) + 0.6 * bn.noise(i * DS / 3.4, 9.7)) * W.bump; }
   // keep the start and finish areas level-ish
   st.features = [];
@@ -1099,10 +1122,11 @@ function tryBuildStage(W, C, seed) {
     const i = rng.int(st.startIdx + 60, st.finishIdx - 40);
     let ok = free(i, 35);
     for (let j = -8; ok && j <= 8; j++) if (Math.abs(st.k[clamp(i + j, 0, N - 1)]) > 1 / 90) ok = false;
-    if (!ok) continue;
-    const w = 13, r = Math.ceil(w / DS), depth = 0.6;
-    for (let j = -r; j <= r; j++) { const ii = i + j; if (ii > 0 && ii < N) y[ii] -= depth * 0.5 * (1 + Math.cos(Math.PI * j * DS / w)); }
-    const wy = y[i] + 0.34;
+    const w = 13, r = Math.ceil(w / DS);
+    // water lies level, so it only goes where the road is close to level too; on a slope it would stand up like a wall
+    if (!ok || i - r < 1 || i + r > N - 2 || Math.abs(y[i + r] - y[i - r]) > (tries < 220 ? 0.5 : 1)) continue;
+    const wy = Math.min(y[i - r], y[i + r]) - 0.06;
+    for (let j = -r; j <= r; j++) y[i + j] += (wy - 0.34 - y[i + j]) * Math.min(1, 0.65 * (1 + Math.cos(Math.PI * j * DS / w)));
     st.fords.push({ i, s: i * DS, wy, w });
     st.features.push({ type: 'ford', i, s: i * DS });
     used.push(i); nF--;
@@ -1120,7 +1144,8 @@ function tryBuildStage(W, C, seed) {
     for (let q = 0; q < n; q++) {
       const s0 = rng.range(st.startS + 60, st.finishS - 60), L = rng.range(m.len);
       const a = st.idxAtS(s0), b = st.idxAtS(s0 + L);
-      for (let i = a; i <= b; i++) st.surf[i] = m.s;
+      // no ice on a real climb: leaving a hairpin from a standstill, a cart cannot pull itself up it
+      for (let i = a; i <= b; i++) if (m.s !== SURF.ICE || Math.abs(y[Math.min(N - 1, i + 4)] - y[Math.max(0, i - 4)]) < 0.06 * 8 * DS) st.surf[i] = m.s;
     }
   }
   for (const f of st.fords) for (let j = -8; j <= 8; j++) { const ii = f.i + j; if (ii > 0 && ii < N && st.y[ii] < f.wy) st.surf[ii] = SURF.WATER; }
@@ -1681,31 +1706,6 @@ function noteShort(n) {
   if (n.kind === 'finish') return 'FINISH';
   if (n.kind === 'surface') return SURFACES[n.surf].name.toUpperCase();
   return '';
-}
-
-// SVG icon for the HUD
-function noteIconSVG(n) {
-  const col = n.caution ? '#ffd400' : '#ffffff';
-  if (n.kind === 'corner') {
-    const flip = n.dir === 'L' ? -1 : 1;
-    const ang = [175, 135, 115, 95, 75, 55, 38, 22][n.grade];
-    const r = [10, 14, 17, 20, 24, 30, 38, 52][n.grade];
-    // arc that starts going up from (32,56) and bends by ang degrees
-    const pts = [];
-    const steps = 14; let x = 32, y = 58, h = -Math.PI / 2;
-    pts.push([x, y - 0]);
-    const seg0 = 14; y -= seg0; pts.push([x, y]);
-    const sweep = ang * DEG, ds = (sweep * r) / steps;
-    for (let s = 0; s < steps; s++) { h += flip * sweep / steps; x += Math.cos(h) * ds; y += Math.sin(h) * ds; pts.push([x, y]); }
-    const ex = x + Math.cos(h) * 8, ey = y + Math.sin(h) * 8;
-    const d = 'M' + pts.map((p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L') + ' L' + ex.toFixed(1) + ' ' + ey.toFixed(1);
-    const ah = h, ax1 = ex + Math.cos(ah + 2.5) * 9, ay1 = ey + Math.sin(ah + 2.5) * 9, ax2 = ex + Math.cos(ah - 2.5) * 9, ay2 = ey + Math.sin(ah - 2.5) * 9;
-    return `<svg viewBox="0 0 64 64" width="64" height="64"><path d="${d}" fill="none" stroke="${col}" stroke-width="6" stroke-linecap="square" stroke-linejoin="miter"/><path d="M${ax1.toFixed(1)} ${ay1.toFixed(1)} L${ex.toFixed(1)} ${ey.toFixed(1)} L${ax2.toFixed(1)} ${ay2.toFixed(1)}" fill="none" stroke="${col}" stroke-width="6"/></svg>`;
-  }
-  if (n.kind === 'jump' || n.kind === 'crest') return `<svg viewBox="0 0 64 64" width="64" height="64"><path d="M6 50 Q32 ${n.kind === 'jump' ? 6 : 22} 58 50" fill="none" stroke="${col}" stroke-width="6"/>${n.kind === 'jump' ? '<path d="M26 14 L32 4 L38 14" fill="none" stroke="' + col + '" stroke-width="5"/>' : ''}</svg>`;
-  if (n.kind === 'dip') return `<svg viewBox="0 0 64 64" width="64" height="64"><path d="M6 20 Q32 60 58 20" fill="none" stroke="${col}" stroke-width="6"/></svg>`;
-  if (n.kind === 'finish') return `<svg viewBox="0 0 64 64" width="64" height="64"><rect x="10" y="10" width="44" height="30" fill="#fff"/><path d="M10 10h11v10H10zM32 10h11v10H32zM21 20h11v10H21zM43 20h11v10H43zM10 30h11v10H10zM32 30h11v10H32z" fill="#000"/><rect x="8" y="8" width="4" height="50" fill="#fff"/></svg>`;
-  return `<svg viewBox="0 0 64 64" width="64" height="64"><path d="M32 6 L60 56 L4 56 Z" fill="none" stroke="#ffd400" stroke-width="5"/><rect x="29" y="24" width="6" height="16" fill="#ffd400"/><rect x="29" y="45" width="6" height="6" fill="#ffd400"/></svg>`;
 }
 
 // ---- runtime caller ---------------------------------------------------------
@@ -2849,7 +2849,7 @@ class StageView {
       g.setIndex(new THREE.BufferAttribute(idx, 1));
       g.computeBoundingSphere();
       const m = new THREE.Mesh(g, mat);
-      m.receiveShadow = true;
+      m.receiveShadow = true; m.userData.part = 'terrain';
       this.root.add(m);
     }
     // skirt: extrude the terrain's outer edge outwards so the world has no edge
@@ -2927,7 +2927,7 @@ class StageView {
     if (!this[key]) this[key] = this.track(new THREE.MeshLambertMaterial({ map: roadTexture(surf, W), bumpMap: this.settings.quality === 'potato' ? null : roadTexture(surf, W), bumpScale: surf === SURF.TARMAC || surf === SURF.ICE ? 0.6 : 2.0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
     if (richQ(this.settings)) RICH.road(this[key], surf === SURF.TARMAC ? 'tarmac' : surf === SURF.SNOW || surf === SURF.ICE ? 'snow' : surf === SURF.SAND ? 'sand' : 'gravel', { q: richQ(this.settings) });
     const m = new THREE.Mesh(g, this[key]);
-    m.receiveShadow = true;
+    m.receiveShadow = true; m.userData.part = 'road';
     this.root.add(m);
   }
 
@@ -2943,18 +2943,19 @@ class StageView {
       const m = new THREE.Mesh(g, mat);
       m.rotation.x = -Math.PI / 2;
       m.position.set(T.x0 + (T.nx * T.sp) / 2, wl, T.z0 + (T.nz * T.sp) / 2);
-      m.receiveShadow = ice;
+      m.receiveShadow = ice; m.userData.part = 'lake';
       this.root.add(m);
       this.lake = m;
     }
     if (st.fords.length) {
-      const mat = this.track(new THREE.MeshStandardMaterial({ color: '#5b6a62', roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.82, normalMap: rippleTexture(), normalScale: new THREE.Vector2(0.8, 0.8) }));
+      const mat = this.track(new THREE.MeshStandardMaterial({ color: '#5b6a62', roughness: 0.08, metalness: 0.1, transparent: true, vertexColors: true, side: THREE.DoubleSide, depthWrite: false, opacity: 0.82, normalMap: rippleTexture(), normalScale: new THREE.Vector2(0.8, 0.8) }));
       this.fordMat = mat;
       for (const f of st.fords) {
-        const g = this.track(new THREE.PlaneGeometry(st.hw * 2 + 10, 30));
-        const m = new THREE.Mesh(g, mat);
-        m.rotation.order = 'YXZ'; m.rotation.y = st.hd[f.i]; m.rotation.x = -Math.PI / 2;
-        m.position.set(st.x[f.i], f.wy, st.z[f.i]);
+        // the sheet follows the ground where the banks fall away, and thins out at its edges
+        const X = st.hw * 2 + 9, Z = f.w * 2, nx = 16, nz = 26, g = this.track(new THREE.PlaneGeometry(X, Z, nx, nz)), P = g.attributes.position, col = new Float32Array(P.count * 4), sn = Math.sin(st.hd[f.i]), cs = Math.cos(st.hd[f.i]);
+        for (let k = 0; k < P.count; k++) { const a = P.getX(k), b = -P.getY(k), x = st.x[f.i] + a * cs + b * sn, z = st.z[f.i] - a * sn + b * cs, h = Math.max(st.terrain.heightAt(x, z), Math.abs(a) < st.hw + 1.5 ? st.y[clamp(Math.round(f.i + b / DS), 0, st.N - 1)] : -1e9), edge = Math.min(X / 2 - Math.abs(a), Z / 2 - Math.abs(b)); P.setXYZ(k, x, Math.min(f.wy, h + 0.36), z); col.set([1, 1, 1, clamp(edge / 1.6, 0, 1)], k * 4); }
+        g.setAttribute('color', new THREE.BufferAttribute(col, 4)); g.computeVertexNormals();
+        const m = new THREE.Mesh(g, mat); m.userData.part = 'ford'; m.renderOrder = 4;
         this.root.add(m);
       }
     }
@@ -5203,43 +5204,40 @@ class HUD {
     this.el = $('#hud');
     this.el.innerHTML = `
       <div class="h-top">
-        <div class="h-stage"><span class="h-flag"></span><div><b class="h-sname"></b><small class="h-wname"></small></div></div>
+        <div class="h-stage"><b class="h-sname"></b><small class="h-wname"></small></div>
         <div class="h-timer"><div class="h-time">0.00</div><div class="h-pen"></div></div>
         <div class="h-right"><div class="h-dist"></div><div class="h-cam"></div></div>
       </div>
       <div class="h-prog"><div class="h-prog-fill"></div></div>
       <div class="h-split"></div>
       <div class="h-msg"></div>
-      <div class="h-notes"></div>
-      <div class="h-speed"><div class="h-gear">N</div><div class="h-kmh">0</div><small class="h-unit">KM/H</small><div class="h-rpm"><i></i><b class="h-red"></b></div>
-        <div class="h-gauges"><div class="h-g h-temp"><span>TEMP</span><i><b></b></i></div><div class="h-g h-boost"><span>BOOST</span><i><b></b></i></div></div></div>
+      <div class="h-speed"><div class="h-gear">N</div><div class="h-kmh">0</div><small class="h-unit">km/h</small><div class="h-rpm"><i></i><b class="h-red"></b></div>
+        <div class="h-gauges"><div class="h-g h-temp"><span>Heat</span><i><b></b></i></div><div class="h-g h-boost"><span>Boost</span><i><b></b></i></div></div></div>
       <div class="h-dmg">
-        <div data-d="engine"><span>ENG</span></div><div data-d="steer"><span>STR</span></div><div data-d="susp"><span>SUS</span></div><div data-d="tires"><span>TYR</span><em class="h-wear"><i></i><i></i><i></i><i></i></em></div><div data-d="body"><span>BOD</span></div>
+        <div data-d="engine"><span>Engine</span></div><div data-d="steer"><span>Steering</span></div><div data-d="susp"><span>Springs</span></div><div data-d="tires"><span>Tyres</span><em class="h-wear"><i></i><i></i><i></i><i></i></em></div><div data-d="body"><span>Body</span></div>
       </div>
       <canvas class="h-map" width="150" height="150"></canvas>`;
     this.q = {
-      time: $('.h-time', this.el), pen: $('.h-pen', this.el), msg: $('.h-msg', this.el), notes: $('.h-notes', this.el),
+      time: $('.h-time', this.el), pen: $('.h-pen', this.el), msg: $('.h-msg', this.el),
       kmh: $('.h-kmh', this.el), unit: $('.h-unit', this.el), rpm: $('.h-rpm i', this.el), dist: $('.h-dist', this.el),
       prog: $('.h-prog', this.el), fill: $('.h-prog-fill', this.el), split: $('.h-split', this.el), cam: $('.h-cam', this.el),
       gear: $('.h-gear', this.el), spd: $('.h-speed', this.el), temp: $('.h-temp', this.el), tempB: $('.h-temp b', this.el), boost: $('.h-boost', this.el), boostB: $('.h-boost b', this.el),
       wear: $$('.h-wear i', this.el),
-      sname: $('.h-sname', this.el), wname: $('.h-wname', this.el), flag: $('.h-flag', this.el), map: $('.h-map', this.el),
+      sname: $('.h-sname', this.el), wname: $('.h-wname', this.el), map: $('.h-map', this.el),
     };
     this.dmgEls = {}; $$('.h-dmg > div', this.el).forEach((d) => (this.dmgEls[d.dataset.d] = d));
-    this.msgT = 0; this.splitT = 0; this.noteKey = '';
+    this.msgT = 0; this.splitT = 0;
   }
   show(on) { this.el.classList.toggle('show', !!on); }
   setup(sess) {
     const st = sess.st, W = st.world;
     this.q.sname.textContent = st.course.name;
-    this.q.wname.textContent = W.name + ' · ' + st.course.km.toFixed(1) + ' km';
-    this.q.flag.textContent = W.flag;
+    this.q.wname.textContent = W.name + ', ' + dist(this.g, st.course.km);
     this.q.prog.querySelectorAll('.h-mark').forEach((m) => m.remove());
     const D = st.finishS - st.startS;
     st.splits.forEach((s) => { const m = document.createElement('i'); m.className = 'h-mark'; m.style.left = ((s - st.startS) / D * 100) + '%'; this.q.prog.appendChild(m); });
-    this.q.notes.innerHTML = ''; this.noteKey = '';
     this.q.msg.textContent = ''; this.q.split.textContent = ''; this.q.split.className = 'h-split';
-    this.q.unit.textContent = this.g.settings.units === 'mph' ? 'MPH' : 'KM/H';
+    this.q.unit.textContent = this.g.settings.units === 'mph' ? 'mph' : 'km/h';
     this.drawMapBase(st);
     this.q.map.style.display = this.g.settings.minimap ? '' : 'none';
   }
@@ -5320,13 +5318,6 @@ class HUD {
     if (this.wearT > 0.5) { this.wearT = 0; this.q.wear.forEach((el, i) => { const w = D2.tires[i] > 0.9 ? 1 : wear[i]; el.style.height = Math.round((1 - w) * 100) + '%'; el.className = D2.tires[i] > 0.9 ? 'flat' : w > 0.6 ? 'worn' : ''; }); }
     const vals = { engine: D2.engine, steer: D2.steer, susp: D2.susp, tires: tyre, body: D2.body };
     for (const k in vals) this.dmgEls[k].className = 'd' + lvl(vals[k]);
-    // notes
-    const up = sess.caller ? sess.caller.notes.filter((n) => n.endS > sess.maxS - 2 && n.s - sess.maxS < Math.max(70, car.speed * sess.caller.lead + 30)).slice(0, 3) : [];
-    const key = up.map((n) => n.s).join(',');
-    if (key !== this.noteKey) {
-      this.noteKey = key;
-      this.q.notes.innerHTML = up.map((n, k) => `<div class="note ${k === 0 ? 'cur' : ''} ${n.caution ? 'caution' : ''}">${noteIconSVG(n)}<b>${escHtml(n.short)}</b><small>${escHtml(n.mods.join(' ') + (n.link ? ' ' + n.link : n.dist ? ' ' + n.dist : ''))}</small></div>`).join('');
-    }
     if (this.msgT > 0) { this.msgT -= dt; if (this.msgT <= 0) this.q.msg.className = 'h-msg'; }
     if (this.splitT > 0) { this.splitT -= dt; if (this.splitT <= 0) this.q.split.className = 'h-split'; }
     this.mapT2 = (this.mapT2 || 0) + dt;
@@ -5336,11 +5327,55 @@ class HUD {
 
 // ---- 41_ui.js
 // ============================================================================
-//  Menus and screens
+//  Menus and screens. The look lives in ui.css; every screen here is drawn as
+//  a golf scorecard kept by a rally co-driver.
 // ============================================================================
 const SURF_ICON = ['Tarmac', 'Gravel', 'Snow', 'Ice', 'Mud', 'Sand', 'Fairway', 'Red dirt', 'Rocky'];
 const CHAR_LABEL = { mixed: 'Mixed', twisty: 'Twisty', fast: 'Fast', technical: 'Technical', jumps: 'Jumps', hairpins: 'Hairpins' };
 const READY_CLASSES = CLASSES.map((c) => c.id);
+const CLASS_CHAMP_NAME = { cart: 'Golf Cart Cup', mower: 'Mower Masters', kart: 'Kart Classic', atv: 'Quad Cup', utv: 'Side-by-Side Series', buggy: 'Buggy Bash', kei: 'Kei Truck Trophy', tuktuk: 'Tuk-Tuk Trophy', sled: 'Snowmobile Series', tractor: 'Tractor Pull Tour', open: 'Open Championship' };
+
+// ---- golf notation: a ring is a birdie, two rings an eagle, a filled ring an albatross, a square is over par
+const SCORE_SAY = { albatross: 'Albatross', eagle: 'Eagle', birdie: 'Birdie', par: 'Par', over: 'Over par' };
+const scoreKey = (medal) => (medal || 'over').toLowerCase();
+function scoreHTML(t, medal) { const k = scoreKey(medal); return `<span class="sc ${k}" title="${SCORE_SAY[k]}">${fmtTime(t)}</span>`; }
+function recordHTML(r) { return r ? scoreHTML(r.t, r.medal) : '<span class="sc none">–</span>'; }
+const SCORE_KEY = `<div class="key"><span><span class="sc albatross">0:58</span>albatross</span><span><span class="sc eagle">1:02</span>eagle</span><span><span class="sc birdie">1:06</span>birdie</span><span><span class="sc par">1:11</span>par</span><span><span class="sc over">1:19</span>over par</span></div>`;
+// the line of words under a result
+function scoreWords(total, par, medal) {
+  const list = [['Albatross', par.albatross], ['Eagle', par.eagle], ['Birdie', par.birdie], ['Par', par.par]], i = medal ? list.findIndex((m) => m[0] === medal) : 4;
+  if (i === 0) return 'Albatross. There is nothing better on the card.';
+  const up = list[i - 1], gap = Math.max(0.01, total - up[1]).toFixed(2);
+  return (medal ? medal + '. ' : 'Over par. ') + `${gap} s quicker makes ${up[0] === 'Par' ? 'par' : /^[AE]/.test(up[0]) ? 'an ' + up[0].toLowerCase() : 'a ' + up[0].toLowerCase()}.`;
+}
+const ordinal = (n) => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+
+// ---- route outlines, measured from the real road (routes.js). Drawn the way they are printed on a course card.
+function routeSVG(id, o) {
+  o = o || {}; const r = (window.RALLY_ROUTES || {})[id]; if (!r || !r.p || r.p.length < 4) return '';
+  const n = r.p.length / 2, W = o.big ? 440 : 100, H = o.big ? (o.h || 250) : 100, pad = o.big ? 22 : 9; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+  const X = (i) => -r.p[i * 2], Z = (i) => -r.p[i * 2 + 1]; for (let i = 0; i < n; i++) { x0 = Math.min(x0, X(i)); x1 = Math.max(x1, X(i)); z0 = Math.min(z0, Z(i)); z1 = Math.max(z1, Z(i)); }
+  const turn = !!o.big && z1 - z0 > x1 - x0, w = turn ? z1 - z0 : x1 - x0, h = turn ? x1 - x0 : z1 - z0, sc = Math.min((W - pad * 2) / Math.max(w, 1), (H - pad * 2) / Math.max(h, 1)), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+  const P = (i) => { const a = turn ? Z(i) - cz : X(i) - cx, b = turn ? cx - X(i) : Z(i) - cz; return [+(W / 2 + a * sc).toFixed(1), +(H / 2 + b * sc).toFixed(1)]; };
+  let d = ''; for (let i = 0; i < n; i++) { const q = P(i); d += (i ? 'L' : 'M') + q[0] + ' ' + q[1]; } const A = P(0), B = P(n - 1), end = (q, t) => `<g class="${(t === 'A') !== !!o.rev ? 'go' : 'end'}"><circle cx="${q[0]}" cy="${q[1]}" r="13"/><text x="${q[0]}" y="${q[1]}">${t}</text></g>`;
+  return `<svg class="route${o.big ? ' big' : ''}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${d}"/>${o.big ? end(A, 'A') + end(B, 'B') : `<circle cx="${A[0]}" cy="${A[1]}" r="7"/>`}</svg>`;
+}
+// the side view of the road, from the end you start on
+function profileSVG(id, rev) {
+  const r = (window.RALLY_ROUTES || {})[id]; if (!r || !r.h || r.h.length < 3) return ''; const h = rev ? r.h.slice().reverse() : r.h, lo = Math.min(...h), hi = Math.max(...h), k = 38 / Math.max(14, hi - lo);
+  return `<svg class="yard" viewBox="0 0 440 56" preserveAspectRatio="none" aria-hidden="true"><path d="M-4 60L${h.map((v, i) => (i / (h.length - 1) * 440).toFixed(1) + ' ' + (48 - (v - lo) * k).toFixed(1)).join('L')}L444 60Z"/></svg>`;
+}
+// road-book tulip for one corner, traced from the road itself: enter at the dot, leave at the arrow
+function tulipSVG(st, n) {
+  if (n.kind !== 'corner') return ''; const a = st.idxAtS(Math.max(0, n.s - 12)), b = st.idxAtS(Math.min(st.length - 4, n.endS + 12)); if (b - a < 4) return '';
+  const h = st.hd[a], pts = []; for (let i = a; i <= b; i++) { const dx = st.x[i] - st.x[a], dz = st.z[i] - st.z[a]; pts.push([-dx * Math.cos(h) + dz * Math.sin(h), -(dx * Math.sin(h) + dz * Math.cos(h))]); }
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const p of pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); } const sc = 40 / Math.max(x1 - x0, y1 - y0, 1), q = pts.map((p) => [32 + (p[0] - (x0 + x1) / 2) * sc, 32 + (p[1] - (y0 + y1) / 2) * sc]);
+  const e = q[q.length - 1]; let k = q.length - 2; while (k > 0 && Math.hypot(e[0] - q[k][0], e[1] - q[k][1]) < 5) k--; const g = Math.atan2(e[1] - q[k][1], e[0] - q[k][0]), t = (r, w) => (e[0] + Math.cos(g + w) * r).toFixed(1) + ' ' + (e[1] + Math.sin(g + w) * r).toFixed(1);
+  return `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M${q.map((p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L')}"/><circle cx="${q[0][0].toFixed(1)}" cy="${q[0][1].toFixed(1)}" r="6.5"/><path class="tip" d="M${t(10, 0)}L${t(10, 2.1)}L${t(10, -2.1)}Z"/></svg>`;
+}
+
+const stageFacts = (g, C) => `${dist(g, C.km)}, ${CHAR_LABEL[C.char].toLowerCase()}, ${TOD[C.tod].label.toLowerCase()}, ${WEATHER[C.weather].label.toLowerCase()}`;
+const pageHead = (title, back, extra) => `<header class="s-head">${back === false ? '' : `<button class="btn back" data-act="${back || 'back'}">‹ Back</button>`}<h2>${title}</h2>${extra || ''}</header>`;
 
 class UI {
   constructor(game) {
@@ -5349,17 +5384,14 @@ class UI {
     this.menu = $('#menu');
     this.root.addEventListener('click', (e) => this.onClick(e));
     this.menu.addEventListener('click', (e) => this.onClick(e));
-    this.sel = { wi: 0, ci: 0, mode: 'quick' };
-    this.stack = [];
   }
   click() { this.g.audio && this.g.audio.ui(); }
   onClick(e) {
     const el = e.target.closest('[data-act]');
-    if (!el) return;
+    if (!el || el.disabled) return;
     e.preventDefault();
     this.click();
-    const a = el.dataset.act, d = el.dataset;
-    const h = this['act_' + a];
+    const d = el.dataset, h = this['act_' + d.act];
     if (h) h.call(this, d, el);
   }
   hideAll() { this.root.classList.remove('show'); this.menu.classList.remove('show'); this.root.innerHTML = ''; }
@@ -5370,91 +5402,51 @@ class UI {
     this.root.scrollTop = 0;
     showVehiclePics(this.g, this.root);
   }
-  // ---- main menu
-  showMenu() {
-    this.root.classList.remove('show'); this.root.innerHTML = '';
-    const p = this.g.profile;
-    this.menu.innerHTML = `
-      <div class="m-panel">
-        <div class="logo"><div class="logo-twr">Turf<i>War</i>Rally</div><div class="logo-tag">Golf carts · Riding mowers · 20 countries · 150 stages</div></div>
-        <nav class="m-nav">
-          <button class="btn big" data-act="pick" data-mode="quick">Quick Race</button>
-          <button class="btn" data-act="pick" data-mode="tt">Time Trial</button>
-          <button class="btn ghosted" data-act="soon" data-what="Championship mode">Championship <em>next update</em></button>
-          <button class="btn ghosted" data-act="soon" data-what="Crews">Crew <em>next update</em></button>
-          <button class="btn ghosted" data-act="soon" data-what="Garage mods">Garage <em>next update</em></button>
-          <button class="btn" data-act="records">Records</button>
-          <button class="btn" data-act="settings">Settings</button>
-          <button class="btn" data-act="help">How to play</button>
-        </nav>
-        <div class="m-foot">Milestone 2 · worlds &amp; graphics</div>
-      </div>`;
-    this.menu.classList.add('show');
-  }
-  act_soon(d) { this.g.toast(d.what + ' arrives in the next milestone.'); }
   act_back() { this.g.toMenu(); }
 
-  // ---- world → course → vehicle
-  act_pick(d) { this.sel.mode = d.mode; this.showWorlds(); }
-  showWorlds() {
-    const rec = this.g.save.records;
-    const cards = WORLDS.map((w, wi) => {
-      const done = w.courses.filter((c) => rec[c.id]).length;
-      return `<button class="card world pic" data-act="world" data-wi="${wi}" style="--a:${w.colors.ground};--b:${w.colors.verge}">
-        ${stageImg(worldPic(w))}<span class="w-flag">${w.flag}</span><b>${escHtml(w.name)}</b><small>${escHtml(w.country)} · ${SURF_ICON[w.surface]}</small><i class="w-done">${done}/${w.courses.length}</i></button>`;
-    }).join('');
-    this.screen(`<header class="s-head"><button class="btn back" data-act="back">‹ Back</button><h2>${this.sel.mode === 'tt' ? 'Time Trial' : 'Quick Race'} · choose a country</h2></header><div class="grid worlds">${cards}</div>`);
+  // ---- title: the card for the next race, with the live stage beside it
+  showMenu() {
+    this.root.classList.remove('show'); this.root.innerHTML = '';
+    const g = this.g, S = g.pick, ch = g.save.champ, crew = g.playerCrew(), v = VEHICLE_BY_ID[g.save.vehicle] || VEHICLES[0], R = vehicleRatings(v), C = courseById(S.map), W = C.land || WORLDS[C.world];
+    S.veh = v.id; const start = S.practice ? 'Start practice' : S.mode === 'tt' ? 'Start time trial' : 'Start race';
+    this.menu.innerHTML = `<div class="sheet home">
+      <div class="mark"><div class="logo-twr">Turf<i>War</i>Rally</div></div>
+      <button class="pick" data-rk="veh"><canvas data-veh="${v.id}"></canvas><span><b>${escHtml(v.name)}</b><small>${escHtml([v.year, v.kind || CLASS_BY_ID[v.cls].one].filter(Boolean).join(', '))}. ${kph(g, v.top)}, ${v.drive === 'AWD' ? 'all-wheel drive' : 'rear-wheel drive'}</small></span><u>Change<i> vehicle</i></u></button>${ratingHTML(R)}
+      <button class="pick" data-rk="map">${stageImg(C)}<span><b>${escHtml(C.name)}</b><small>${escHtml(WORLDS[C.world].country)}. ${dist(g, C.km)}, ${SURF_ICON[W.surface].toLowerCase()}, ${CHAR_LABEL[C.char].toLowerCase()}</small></span><u>Change<i> map</i></u></button>
+      <div class="ends"><span>Start from</span><div class="seg"><button class="${S.rev ? '' : 'on'}" data-act="kend" data-val="0">End A</button><button class="${S.rev ? 'on' : ''}" data-act="kend" data-val="1">End B</button></div></div>
+      <div class="go2"><button class="btn big go" data-first data-act="kstart">${start}</button><button class="btn" data-act="krace">Race options</button></div>
+      <nav class="links"><button data-act="krnd">Pick a race for me</button><button data-act="kteach">Learn to drive</button><button data-act="kchamp">${ch && !ch.done ? 'Carry on the championship' : 'Championship'}</button><button data-act="garage">Garage</button><button data-act="records">Records</button><button data-act="crew">Team</button><button data-act="settings">Settings</button><button data-act="help">Controls and help</button></nav>
+      <p class="foot">${escHtml(crew.team)}, ${fmtNum(g.save.credits || 0)} credits. Version 2.1, produced by Jack Orville Rose Jr.</p></div>`;
+    this.menu.classList.add('show'); g.kmenu.paint(this.menu);
+    for (const b of this.menu.querySelectorAll('[data-rk]')) b.addEventListener('click', () => { this.click(); g.kmenu.home(b.dataset.rk, () => this.showMenu()); });
   }
-  act_world(d) { this.sel.wi = +d.wi; this.showCourses(); }
-  showCourses() {
-    const W = WORLDS[this.sel.wi], rec = this.g.save.records;
-    const rows = W.courses.map((c, ci) => {
-      const r = rec[c.id];
-      return `<button class="card stage" data-act="course" data-ci="${ci}">${stageCard(c, ci + 1)}
-        <span class="c-rec">${r ? 'Best ' + fmtTime(r.t) + (r.medal ? ' · ' + r.medal : '') : 'Not driven yet'}</span></button>`;
-    }).join('');
-    this.screen(`<header class="s-head"><button class="btn back" data-act="pick" data-mode="${this.sel.mode}">‹ Countries</button><h2>${W.flag} ${escHtml(W.name)}</h2></header>
-      <p class="blurb">${escHtml(W.blurb)}</p><div class="grid stages">${rows}</div>`);
+  act_kend(d) { this.g.pick.rev = d.val === '1'; this.g.kmenu.h.save(); const top = this.menu.scrollTop; this.showMenu(); this.menu.scrollTop = top; }
+  act_kstart() { this.g.kmenu.start(); }
+  act_krace() { this.g.kmenu.home('race', () => this.showMenu()); }
+  act_krnd() { this.g.kmenu.surprise(); }
+  act_kteach() { this.g.tutorial(); }
+  act_pick(d) { if (d && d.mode) this.g.pick.mode = d.mode; this.act_krace(); }
+  act_kchamp() {
+    if (this.g.save.taught || (this.g.save.champ && !this.g.save.champ.done)) return this.act_champ();
+    this.screen(`<div class="pause"><h2>First championship?</h2><p>A championship runs over many stages, and damage carries on from one to the next. The lesson takes about two minutes and covers the controls, the corner calls and getting back on the road.</p><button class="btn big go" data-act="kteach">Take the lesson first</button><button class="btn" data-act="kskip">Go to the championship</button><button class="btn" data-act="back">Back to the menu</button></div>`, 'clear');
   }
-  act_course(d) { this.sel.ci = +d.ci; this.showVehicles(); }
-  showVehicles() {
-    const cur = this.g.save.vehicle;
-    const tabs = CLASSES.map((c) => `<button class="tab ${READY_CLASSES.includes(c.id) ? '' : 'locked'} ${this.sel.cls === c.id ? 'on' : ''}" data-act="cls" data-cls="${c.id}">${escHtml(c.name)}</button>`).join('');
-    if (!this.sel.cls) this.sel.cls = VEHICLE_BY_ID[cur] ? VEHICLE_BY_ID[cur].cls : 'cart';
-    const cls = CLASS_BY_ID[this.sel.cls];
-    const ready = READY_CLASSES.includes(cls.id);
-    const list = vehiclesOfClass(cls.id).map((v) => {
-      const R = vehicleRatings(v);
-      const bar = (k, n) => `<div class="stat"><span>${n}</span><i><b style="width:${Math.round(R[k] * 100)}%"></b></i></div>`;
-      return `<button class="card veh ${cur === v.id ? 'on' : ''} ${ready ? '' : 'locked'}" data-act="${ready ? 'veh' : 'soon'}" data-id="${v.id}" data-what="The ${escHtml(cls.name)} class">
-        <div class="v-swatch" style="background:linear-gradient(135deg,${v.paint[0]} 0 60%,${v.paint[1]} 60%)"></div>
-        ${vehPic(v)}
-        <b>${escHtml(v.name)}</b><small>${escHtml(v.desc)}</small>
-        ${bar('speed', 'Top speed')}${bar('accel', 'Accel')}${bar('handling', 'Handling')}${bar('tough', 'Toughness')}${bar('rough', 'Rough roads')}
-        <span class="v-spec">${v.top} km/h · ${v.kw} kW · ${v.mass} kg · ${v.drive}</span></button>`;
-    }).join('');
-    const W = WORLDS[this.sel.wi], C = W.courses[this.sel.ci];
-    this.screen(`<header class="s-head"><button class="btn back" data-act="world" data-wi="${this.sel.wi}">‹ Stages</button><h2>Choose your ride</h2></header>
-      <div class="tabs">${tabs}</div>
-      <p class="blurb">${escHtml(cls.desc)}${ready ? '' : ' <b>Arrives in the final update.</b>'}</p>
-      <div class="grid vehs">${list}</div>
-      <footer class="s-foot"><div class="f-stage">${stagePic(C)}<span><b>${W.flag} ${escHtml(C.name)}</b> · ${C.km.toFixed(1)} km · ${TOD[C.tod].label} · ${WEATHER[C.weather].label}</span></div>
-      <button class="btn big go" data-act="start">Start stage ›</button></footer>`);
-  }
-  act_cls(d) { this.sel.cls = d.cls; this.showVehicles(); }
-  act_veh(d) { this.g.save.vehicle = d.id; this.g.persist(); this.showVehicles(); }
-  act_start() { this.g.startStage({ wi: this.sel.wi, ci: this.sel.ci, mode: this.sel.mode, vehicle: this.g.save.vehicle }); }
+  act_kskip() { this.g.save.taught = true; this.g.persist(); this.act_champ(); }
 
-  // ---- records
+  // ---- records: the whole card, one box a stage
   act_records() {
-    const rec = this.g.save.records;
-    const body = WORLDS.map((w) => `<h3>${w.flag} ${escHtml(w.name)}</h3><div class="list compact">${w.courses.map((c) => { const r = rec[c.id]; return `<div class="row"><b>${escHtml(c.name)}</b><span>${r ? fmtTime(r.t) : '—'}</span><span class="dim">${r ? escHtml((VEHICLE_BY_ID[r.v] || {}).name || '') + (r.medal ? ' · ' + r.medal : '') : ''}</span></div>`; }).join('')}</div>`).join('');
-    this.screen(`<header class="s-head"><button class="btn back" data-act="back">‹ Back</button><h2>Records</h2></header><div class="records">${body}</div>`);
+    const rec = this.g.save.records, old = this.g.save.recordsOld || {}, done = ALL_COURSES.filter((c) => rec[c.id] || rec[c.id + '-r']).length;
+    const order = [...WORLDS.slice(0, -1), WORLDS[WORLDS.length - 1]];
+    const body = order.map((w) => { const n = w.courses.filter((c) => rec[c.id] || rec[c.id + '-r']).length;
+      return `<section class="round"><header><h3>${escHtml(w.name)}</h3><small>${escHtml(w.country)}</small><span>${n} of ${w.courses.length} driven</span></header><div class="nine${w.courses.length <= 5 ? ' five' : ''}">${w.courses.map((c) => { const a = rec[c.id], b = rec[c.id + '-r'], o = old[c.id], v = a || b; return `<button data-act="recgo" data-id="${c.id}"><b><i>${c.index + 1}</i>${escHtml(c.name)}</b>${recordHTML(a)}${b ? `<small>From B ${fmtTime(b.t)}</small>` : ''}<small>${v ? escHtml((VEHICLE_BY_ID[v.v] || {}).name || '') : o ? 'Old road ' + fmtTime(o.t) : ''}</small></button>`; }).join('')}</div></section>`; }).join('');
+    this.screen(`${pageHead('Records', 'back', `<span class="right">${done} of ${ALL_COURSES.length} driven</span>`)}
+      <p class="blurb">${done ? 'Your best time on every map, from end A. Choose a box to race that map.' : 'No times yet. Finish any race and its time is written in here. Choose a box to race that map.'}</p>${SCORE_KEY}<div class="card">${body}</div>`);
   }
+  act_recgo(d) { this.g.pick.map = d.id; this.g.kmenu.h.save(); this.g.kmenu.home('race', () => this.act_records()); }
+
   // ---- settings
   act_settings(d) { this.showSettings(d && d.from); }
   act_stab(d) { this.stab = d.tab; this.showSettings(d.from || null, `[data-act=stab][data-tab=${d.tab}]`); }
-  act_fullscreen() { try { const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => this.g.toast('Full screen needs a click or a key press. Try F11.')); } catch (e) { this.g.toast('Full screen is not available here.'); } }
+  act_fullscreen() { try { const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => this.g.toast('Full screen needs a click or a key press. Try F11.')); } catch (e) { this.g.toast('This browser has no full screen. On an iPhone, add the page to your Home Screen instead.'); } }
   showSettings(from, refocus) {
     const s = this.g.settings, tab = this.stab || 'sound', live = from === 'pause';
     const opt = (key, vals, labels) => `<div class="seg" data-key="${key}">${vals.map((v, i) => `<button class="${String(s[key]) === String(v) ? 'on' : ''}" data-act="set" data-key="${key}" data-val="${v}">${labels ? labels[i] : v}</button>`).join('')}</div>`;
@@ -5470,29 +5462,29 @@ class UI {
         <label>Corner call volume</label>${opt('voiceVol', [0.2, 0.4, 0.6, 0.8, 1], ['20%', '40%', '60%', '80%', '100%'])}`
       : tab === 'picture' ? `
         <label>Graphics</label>${opt('quality', ['potato', 'low', 'medium', 'high', 'ultra'], ['Potato', 'Low', 'Medium', 'High', 'Ultra'])}
-        ${live ? '<span></span><p class="dim s-hint">Scenery, grass and shadow detail change on the next stage. The rest changes right away.</p>' : ''}
-        <label>Resolution</label>${opt('scale', [0.5, 0.75, 1, 1.25], ['50% · fastest', '75%', '100%', '125% · sharpest'])}
+        ${live ? '<label></label><p class="dim s-hint">Scenery, grass and shadow detail change on the next stage. The rest changes right away.</p>' : ''}
+        <label>Resolution</label>${opt('scale', [0.5, 0.75, 1, 1.25], ['50%, fastest', '75%', '100%', '125%, sharpest'])}
         <label>Shadows</label>${onoff('shadows')}
         <label>Glow and color</label>${opt('glow', ['auto', true, false], ['Match graphics', 'On', 'Off'])}
         <label>Brightness</label>${opt('brightness', [0.7, 0.85, 1, 1.2, 1.4], ['70%', '85%', '100%', '120%', '140%'])}
         <label>Field of view</label>${opt('fovAdd', [-8, 0, 8, 16], ['Narrow', 'Normal', 'Wide', 'Extra wide'])}
         <label>Camera shake</label>${onoff('shake')}
-        <label>Frame rate limit</label>${opt('fpsCap', [0, 60, 30], ['None', '60', '30 · saves battery'])}
+        <label>Frame rate limit</label>${opt('fpsCap', [0, 60, 30], ['None', '60', '30, saves battery'])}
         <label>Show frame rate</label>${onoff('showFps')}
         <label>Stage map</label>${opt('minimap', [true, false], ['Show', 'Hide'])}
-        <label>Full screen</label><div class="seg"><button data-act="fullscreen">On or off</button></div>`
+        <label>Full screen</label><div><button class="btn small" data-act="fullscreen">${document.fullscreenElement ? 'Leave full screen' : 'Go full screen'}</button></div>`
       : `
         <label>Speed units</label>${opt('units', ['kmh', 'mph'], ['km/h', 'mph'])}
-        <label>Driving assists</label>${opt('assist', [0, 0.35, 0.6, 0.9], ['Off', 'Low', 'Medium', 'High'])}
-        <label>Transmission</label>${opt('trans', ['auto', 'manual'], ['Automatic', 'Manual (E / Q, RB / LB)'])}
-        <label>Default camera</label><div class="seg wrap">${CAMERAS.map((c, i) => `<button class="${s.camera === i ? 'on' : ''}" data-act="set" data-key="camera" data-val="${i}">${escHtml(c.name)}</button>`).join('')}</div>
+        <label>Driving help</label>${opt('assist', [0, 0.35, 0.6, 0.9], ['Off', 'Low', 'Medium', 'High'])}
+        <label>Gears</label>${opt('trans', ['auto', 'manual'], ['Automatic', 'Manual (E and Q, or RB and LB)'])}
+        <label>View at the start</label><div class="seg wrap">${CAMERAS.map((c, i) => `<button class="${s.camera === i ? 'on' : ''}" data-act="set" data-key="camera" data-val="${i}">${escHtml(c.name)}</button>`).join('')}</div>
         <label>Touch steering</label>${opt('touch', ['slide', 'buttons', 'tilt'], ['Slide', 'Buttons', 'Tilt'])}
-        <label>Touch controls</label>${opt('touchShow', ['auto', 'on', 'off'], ['Auto', 'Always', 'Hidden'])}
-        <label>Help with the first seconds</label>${onoff('startHelp')}
+        <label>Touch controls</label>${opt('touchShow', ['auto', 'on', 'off'], ['On touch screens', 'Always', 'Hidden'])}
+        <label>Steer for me at the start</label>${onoff('startHelp')}
         <label>Controller rumble</label>${onoff('rumble')}
-        <label>Stick response</label>${opt('stick', [1, 1.4, 2], ['Linear', 'Default', 'Smooth center'])}`;
+        <label>Stick response</label>${opt('stick', [1, 1.4, 2], ['Even', 'Standard', 'Gentle in the middle'])}`;
     const top = this.root.scrollTop;
-    this.screen(`<header class="s-head"><button class="btn back" data-act="${live ? 'pauseback' : 'back'}">‹ Back</button><h2>Settings</h2></header>
+    this.screen(`${pageHead('Settings', live ? 'pauseback' : 'back')}
       <div class="tabs">${[['sound', 'Sound'], ['picture', 'Picture'], ['driving', 'Driving']].map(([id, n]) => `<button class="tab ${id === tab ? 'on' : ''}" data-act="stab" data-tab="${id}" data-from="${live ? 'pause' : ''}">${n}</button>`).join('')}</div>
       <div class="settings">${body}
       </div>`);
@@ -5503,7 +5495,7 @@ class UI {
     const s = this.g.settings;
     let v = d.val; if (v === 'true') v = true; else if (v === 'false') v = false; else if (!isNaN(+v) && d.key !== 'quality') v = +v;
     s[d.key] = v;
-    if (d.key === 'touch' && v === 'tilt') this.g.input.enableTilt().then((ok) => { if (!ok) this.g.toast('Tilt steering needs motion access, which this browser frame does not allow. Using slide steering.'); });
+    if (d.key === 'touch' && v === 'tilt') this.g.input.enableTilt().then((ok) => { if (!ok) this.g.toast('This browser did not allow tilt steering, so slide steering is on. Allow motion access for this site to use tilt.'); });
     this.g.applySettings();
     this.g.persist();
     const A = this.g.audio, car = this.g.session && this.g.session.mode !== 'attract' ? this.g.session.veh : VEHICLE_BY_ID[this.g.save.vehicle];
@@ -5512,104 +5504,109 @@ class UI {
     this.showSettings(this.root.querySelector('[data-act=pauseback]') ? 'pause' : null, `[data-key="${d.key}"][data-val="${d.val}"]`);
   }
   act_pauseback() { this.g.audio.stopPreview(); this.showPause(); }
+
   // ---- help
   act_help() {
-    this.screen(`<header class="s-head"><button class="btn back" data-act="back">‹ Back</button><h2>How to play</h2></header>
+    const rows = [['Go', 'W or ↑', 'RT'], ['Brake, then reverse', 'S or ↓', 'LT'], ['Steer', 'A D or ← →', 'Left stick or D-pad'], ['Handbrake', 'Space', 'A'], ['Next view, last view', 'C, V', 'Select, Y or RB. Back: LB'], ['Recover to road', 'R', 'X'], ['Restart the stage', 'T', 'Hold D-pad down'], ['Fire, if armed', 'F', 'B'], ['Horn', 'H', 'B, if unarmed'], ['Lights', 'L', 'D-pad up'], ['Gear up, gear down', 'E, Q', 'RB, LB on manual'], ['Mower blades', 'B', ''], ['Corner calls on or off', 'M', ''], ['Pause', 'Esc or P', 'Start']];
+    const demo = (g, d, w) => { const sweep = [2.95, 2.2, 1.25, 0.55][g] * (d === 'L' ? -1 : 1), L = [40, 46, 60, 80][g], st = { x: [], z: [], hd: [], length: 999, idxAtS: (s) => clamp(Math.round(s), 0, L) }; let x = 0, z = 0, h = 0; for (let i = 0; i <= L; i++) { if (i > L * 0.3 && i < L * 0.72) h -= sweep / (L * 0.42); st.x.push(x); st.z.push(z); st.hd.push(h); x += Math.sin(h); z += Math.cos(h); } return `<figure>${tulipSVG(st, { kind: 'corner', s: 12, endS: L - 12 })}<figcaption>${w}</figcaption></figure>`; };
+    this.screen(`${pageHead('Controls and help')}
       <div class="help">
-        <section><h3>The idea</h3><p>Rallying is against the clock. Each stage is a point-to-point run from the start arch to the flying finish. A voice calls each corner well ahead, and the strip at the top shows the next three with their distance and how many seconds you have.</p></section>
-        <section><h3>Reading pace notes</h3><p>Corners are graded by how fast you can take them: <b>6</b> is nearly flat out, <b>1</b> is very slow, and <b>HP</b> is a hairpin. Modifiers warn you about corners that <b>tighten</b> or <b>open</b>, <b>crests</b>, <b>jumps</b>, <b>don't cut</b> (a rock or tree on the inside) and surface changes like ice or water. Numbers between calls are the distance to the next note in metres.</p></section>
-        <section><h3>Keyboard</h3><p><b>W / ↑</b> throttle · <b>S / ↓</b> brake and reverse · <b>A D / ← →</b> steer · <b>Space</b> handbrake · <b>C / V</b> next/previous view (27 views) · <b>R</b> reset to road (+5 s) · <b>H</b> horn · <b>L</b> lights · <b>B</b> mower blades · <b>E / Q</b> shift up / down (manual) · <b>T</b> restart the stage · <b>F</b> fire, if a weapon is fitted · <b>Esc / P</b> pause · <b>M</b> mute voice</p></section>
-        <section><h3>Driving tips</h3><p><b>Launch:</b> press the throttle in the last second of the countdown for a perfect launch; hold it longer and you will bog down in wheelspin. <b>In the air:</b> steer to turn, throttle lifts the nose and brake drops it. Land parallel to the slope for a soft landing. <b>Tyres</b> wear through a stage (the bars next to TYR), faster when you slide. <b>Temperature</b> climbs with load and damage; snowmobiles overheat away from snow. Buggies, mini trucks, tuk-tuks, tractors and the Quad Squad have real gearboxes: choose Manual in Settings to shift yourself.</p></section>
-        <section><h3>Controller</h3><p><b>RT / R2</b> throttle · <b>LT / L2</b> brake and reverse · <b>Left stick</b> steer · <b>A / ✕</b> handbrake · <b>Select (View)</b>, <b>Y / △</b> or <b>RB / R1</b> next view · <b>LB / L1</b> previous view (shift down/up in manual) · <b>D-pad</b> steer · hold <b>D-pad down</b> to restart the stage · <b>D-pad up</b> lights · <b>X / □</b> recover to road · <b>B / ○</b> fire, or horn if unarmed · <b>Start / Options</b> pause. In menus: D-pad or stick to move, <b>A / ✕</b> select, <b>B / ○</b> back, <b>LB/RB</b> switch tabs. Rumble can be turned off in Settings.</p></section>
-        <section><h3>Touch</h3><p>Slide your left thumb sideways to steer (or switch to buttons or tilt in Settings). Right side: GAS, BRK and the handbrake. Camera, reset and pause sit at the top right.</p></section>
-        <section><h3>Par times</h3><p>Every stage has golf-style targets: beat <b>Par</b>, then <b>Birdie</b>, <b>Eagle</b> and the near-perfect <b>Albatross</b>. Leaving the road too far, landing in water or rolling over resets you to the road with a 5 second penalty.</p></section>
+        <section><h3>Controls</h3><table class="keys"><tr><th>To</th><th>Keyboard</th><th>Controller</th></tr>${rows.map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</table>
+          <p>In the menus, move with the arrows, D-pad or stick. Enter or A chooses, Esc or B goes back, and LB and RB change tab. Rumble is in Settings.</p>
+          <h4>On a phone or tablet</h4><p>Slide your left thumb sideways to steer. Gas, brake and handbrake are on the right, and horn, view, reset and pause are at the top. Settings has steering buttons and tilt as well.</p></section>
+        <section><h3>Corner calls</h3><p>Each stage runs one way, from the start arch to the finish. The strip at the top draws the next corner from above, with the two after it. Come in at the dot and leave by the arrow.</p>
+          <div class="tulips">${demo(3, 'R', '6: nearly flat out')}${demo(2, 'L', '3: brake for it')}${demo(1, 'R', '1: very slow')}${demo(0, 'L', 'Hairpin: handbrake')}</div>
+          <p>The number is how fast you can take it. Tightens and opens tell you what the corner does halfway round. Don't cut means a rock or a tree on the inside. The distance and the seconds say how long you have.</p>
+          <h4>Scoring</h4><p>Every stage has a par, worked out for your vehicle. Times are marked the way golfers mark a card.</p>${SCORE_KEY}
+          <p>Going too far off the road, landing in water or rolling over puts you back on the road and adds 5 seconds.</p></section>
+        <section class="wide"><h3>Going faster</h3><p>Press the throttle in the last second of the countdown for a clean launch. Any earlier and the wheels spin. In the air, steer to turn, throttle to lift the nose and brake to drop it, and land level with the slope.</p>
+          <p>Tyres wear, faster when you slide, and the small bars beside Tyres show how much is left. The engine runs hot under load or with damage, and snowmobiles overheat away from snow. Cars, bikes, buggies, trucks, tractors and tanks have real gearboxes: choose Manual in Settings to change gear yourself. C and V go round all ${CAMERAS.length} views.</p></section>
       </div>`);
   }
-  // ---- in-stage overlays
+
+  // ---- start of a championship stage
   showIntro(sess) {
-    const st = sess.st, W = st.world, C = st.course;
-    const ref = sess.par;
+    const o = sess.opts || {};
+    if (o.quickStart && sess.mode !== 'champ') { this.hideAll(); this.g.beginCountdown(); return; }
+    const g = this.g, st = sess.st, W = st.world, C = st.course, ref = sess.par, champ = sess.mode === 'champ', ch = g.save.champ, picks = champ ? g.champStages() : [], crests = st.features.filter((f) => f.type === 'crest').length;
+    const D = sess.car.damage, dm = champ ? Math.max(D.engine, D.steer, D.susp, ...D.tires) : 0;
     this.screen(`<div class="intro">
-      <div class="i-flag">${W.flag}</div><div class="i-world">${escHtml(W.name)} · Stage ${C.index + 1}</div>
+      <div class="i-world">${champ ? `${escHtml(CLASS_CHAMP_NAME[ch.cls])}, rally ${ch.ri + 1} of ${ch.worlds.length}, stage ${ch.si + 1} of ${picks.length}` : `${escHtml(W.name)}, stage ${C.index + 1}`}</div>
       <h1>${escHtml(C.name)}</h1>
-      <div class="i-tags"><span>${C.km.toFixed(2)} km</span><span>${SURF_ICON[W.surface]}</span><span>${CHAR_LABEL[C.char]}</span><span>${TOD[C.tod].label}</span><span>${WEATHER[C.weather].label}</span></div>
-      <div class="i-par"><div><small>Par</small><b>${fmtTime(ref.par)}</b></div><div><small>Birdie</small><b>${fmtTime(ref.birdie)}</b></div><div><small>Eagle</small><b>${fmtTime(ref.eagle)}</b></div><div><small>Albatross</small><b>${fmtTime(ref.albatross)}</b></div></div>
-      <div class="i-veh">${escHtml(sess.veh.name)} · ${sess.notes} pace notes · ${st.features.filter((f) => f.type === 'crest').length} crests</div>
-      <div class="i-btns"><button class="btn big go" data-act="go">Start ›</button><button class="btn" data-act="back">Menu</button></div>
-      <p class="dim">Tip: ${escHtml(this.tip())}</p></div>`, 'clear');
+      ${champ && ch.si === picks.length - 1 ? '<p class="i-champ"><b>Power Stage:</b> the five fastest earn bonus points.</p>' : ''}${dm > 0.1 ? `<p class="i-warn">Damage carried over from the last stage: ${Math.round(dm * 100)}%</p>` : ''}
+      <div class="i-btns"><button class="btn big go" data-act="go">Drive the stage</button><button class="btn" data-act="${champ ? 'champhub' : 'back'}">${champ ? 'Back to the season' : 'Back to the menu'}</button></div>
+      ${routeSVG(st.course.src ? st.course.src.id : C.id, { big: true, h: 190, rev: !!o.rev })}
+      <div class="i-par">${[['Par', ref.par, 'par'], ['Birdie', ref.birdie, 'birdie'], ['Eagle', ref.eagle, 'eagle'], ['Albatross', ref.albatross, 'albatross']].map(([n, t, k]) => `<div><small>${n}</small><span class="sc ${k}">${fmtTime(t)}</span></div>`).join('')}</div>
+      <dl class="facts"><dt>Road</dt><dd>${dist(g, C.km)}, ${SURF_ICON[W.surface].toLowerCase()}, ${CHAR_LABEL[C.char].toLowerCase()}</dd><dt>Conditions</dt><dd>${WEATHER[C.weather].label}, ${TOD[C.tod].label.toLowerCase()}</dd><dt>Calls</dt><dd>${sess.notes}, with ${crests} crest${crests === 1 ? '' : 's'}</dd><dt>Vehicle</dt><dd>${escHtml(sess.veh.name)}</dd>${sess.rivals ? `<dt>Rivals</dt><dd>${sess.rivals.length} crews, ${DIFFICULTY[sess.diff].name.toLowerCase()} pace</dd>` : ''}</dl>
+      <p class="dim">${escHtml(this.tip())}</p></div>`, 'clear');
   }
   tip() {
-    const tips = ['Tap the handbrake (Space) to swing the tail round hairpins.', 'Brake in a straight line before the corner, then roll back on the power.', 'Snowbanks in Sweden are soft. You can lean on them through fast corners.', 'Water splashes slow you down. Hit them straight.', 'The co-driver calls notes earlier the faster you go.', 'Press C to cycle through all 20 camera views.', 'Cutting a "don\'t cut" corner means hitting a rock.', 'Mowers: press B to drop the blades and leave stripes on the fairway.'];
+    const tips = ['Tap the handbrake (Space or A) to swing the tail round a hairpin.', 'Brake in a straight line before the corner, then roll back on the power.', 'Snowbanks in Sweden are soft. You can lean on them through fast corners.', 'Water slows you down. Hit it straight.', 'The faster you go, the earlier your co-driver calls the corner.', `Press C or Select to go round all ${CAMERAS.length} views.`, 'Cut a "don\'t cut" corner and you hit a rock.', 'In a mower, B drops the blades and leaves stripes on the fairway.'];
     return tips[(Math.random() * tips.length) | 0];
   }
   act_go() { this.hideAll(); this.g.beginCountdown(); }
+
+  // ---- pause
   showPause() {
-    const s = this.g.session;
-    this.screen(`<div class="pause"><h2>Paused</h2>
-      <button class="btn big" data-act="resume">Resume</button>
-      <button class="btn" data-act="restart">Restart stage</button>
+    const s = this.g.session, champ = s && s.mode === 'champ';
+    this.screen(`<div class="pause"><h2>Paused</h2>${s ? `<p>${escHtml(s.st.course.name)}, ${fmtTime(s.t)} so far</p>` : ''}
+      <button class="btn big" data-act="resume">Keep driving</button>
+      <button class="btn" data-act="krec">Recover to road (R)</button>
+      ${champ ? '<button class="btn" data-act="retire">Retire from this stage, adds 5:00</button>' : '<button class="btn" data-act="restart">Restart the stage (T)</button>'}
       <button class="btn" data-act="settings" data-from="pause">Settings</button>
-      <button class="btn" data-act="back">Quit to menu</button>
-      <p class="dim">${escHtml(s ? s.st.course.name : '')}</p></div>`, 'clear');
+      <button class="btn" data-act="${champ ? 'champquitstage' : 'back'}">${champ ? 'Save and leave' : 'Leave the race'}</button></div>`, 'clear');
   }
   act_resume() { this.hideAll(); this.g.resume(); }
-  act_restart() { const s = this.g.session; if (s) this.g.startStage({ wi: s.wi, ci: s.ci, mode: s.mode, vehicle: s.veh.id }); }
-  showResults(sess, res) {
-    const st = sess.st, C = st.course, W = st.world;
-    const medals = [['Albatross', sess.par.albatross], ['Eagle', sess.par.eagle], ['Birdie', sess.par.birdie], ['Par', sess.par.par]];
-    const rows = medals.map(([n, t]) => `<div class="row ${res.total <= t ? 'hit' : ''}"><b>${n}</b><span>${fmtTime(t)}</span><span>${res.total <= t ? '✓' : fmtGap(res.total - t)}</span></div>`).join('');
-    const next = C.index < W.courses.length - 1 ? `<button class="btn" data-act="next">Next stage ›</button>` : '';
-    this.screen(`<div class="results">
-      <div class="r-head"><span>${W.flag} ${escHtml(W.name)}</span><h2>${escHtml(C.name)}</h2></div>
-      <div class="r-time"><small>Stage time</small><b>${fmtTime(res.total)}</b>${res.penalty ? `<em>includes ${res.penalty.toFixed(0)} s penalties</em>` : ''}${res.record ? '<i class="pb">New record</i>' : ''}</div>
-      <div class="r-medal ${res.medal ? 'm-' + res.medal.toLowerCase() : 'm-none'}">${res.medal ? res.medal + '!' : 'Over par'}</div>
-      <div class="list compact">${rows}</div>
-      <div class="r-stats"><span>Top speed <b>${Math.round(res.vmax * (this.g.settings.units === 'mph' ? 2.237 : 3.6))} ${this.g.settings.units === 'mph' ? 'mph' : 'km/h'}</b></span><span>Air time <b>${res.air.toFixed(1)} s</b></span><span>Resets <b>${res.resets}</b></span><span>Damage <b>${Math.round(res.damage * 100)}%</b></span></div>
-      <div class="i-btns"><button class="btn big go" data-act="restart">Retry</button>${next}<button class="btn" data-act="replay">Watch replay</button><button class="btn" data-act="back">Menu</button></div></div>`, 'clear');
+  act_krec() { const s = this.g.session; this.act_resume(); if (s && s.phase === 'run') this.g.resetCar(s, 'Back on the road'); }
+  act_restart() { const s = this.g.session; if (s) this.g.startStage(s.opts || { wi: s.wi, ci: s.ci, mode: s.mode, vehicle: s.veh.id }); }
+  act_next() { const s = this.g.session; this.g.startStage(Object.assign({}, s.opts, { ci: s.ci + 1 })); }
+  act_retire() {
+    const s = this.g.session; if (!s) return;
+    this.hideAll(); this.g.paused = false;
+    s.total = Math.max(s.t + s.penalty, s.par.par) + 300; s.phase = 'finish'; s.finT = 3.2;
+    this.g.finishStage(s);
   }
-  act_next() { const s = this.g.session; this.g.startStage({ wi: s.wi, ci: s.ci + 1, mode: s.mode, vehicle: s.veh.id }); }
+  act_champquitstage() { this.g.toMenu(); }
+
+  // ---- results
+  resultTop(s, res, buttons) {
+    const u = this.g.settings.units === 'mph', extra = [res.record && 'New record for this map.', res.credits && `+${fmtNum(res.credits)} credits`].filter(Boolean).join(' ');
+    return `<div class="r-time">${scoreHTML(res.total, res.medal)}${res.penalty ? `<em>includes ${res.penalty.toFixed(0)} s of penalties</em>` : ''}</div>
+      <p class="r-say">${scoreWords(res.total, s.par, res.medal)}</p><p class="r-cred">${extra}</p>
+      ${buttons}
+      <div class="r-stats"><span>Top speed <b>${Math.round(res.vmax * (u ? 2.237 : 3.6))} ${u ? 'mph' : 'km/h'}</b></span><span>In the air <b>${res.air.toFixed(1)} s</b></span><span>Recoveries <b>${res.resets}</b></span>${res.damage != null ? `<span>Damage <b>${Math.round(res.damage * 100)}%</b></span>` : ''}</div>`;
+  }
+  resultButtons(s) { const C = s.st.course, W = WORLDS[s.wi]; return `<div class="i-btns"><button class="btn big go" data-act="restart">Drive it again</button>${C.index < W.courses.length - 1 && !(s.opts && s.opts.tutorial) ? '<button class="btn" data-act="next">Next stage</button>' : ''}<button class="btn" data-act="replay">Replay</button><button class="btn" data-act="back">Menu</button></div>`; }
+  showResults(s, res) {
+    const st = s.st, par = s.par, rows = [['Albatross', par.albatross], ['Eagle', par.eagle], ['Birdie', par.birdie], ['Par', par.par]].map(([n, t]) => `<div><b>${n}</b><span class="sc ${n.toLowerCase()}">${fmtTime(t)}</span><span>${res.total <= t ? 'beaten' : fmtGap(res.total - t)}</span></div>`).join('');
+    this.screen(`<div class="results"><div class="r-head"><span>${escHtml(st.world.name)}, time trial</span><h2>${escHtml(st.course.name)}</h2></div>
+      ${this.resultTop(s, res, this.resultButtons(s))}<div class="rows">${rows}</div></div>`, 'clear');
+  }
+  showQuickResults(s, res) {
+    const st = s.st, n = res.board.length;
+    this.screen(`<div class="results wide"><div class="r-head"><span>${escHtml(st.world.name)}, quick race</span><h2>${escHtml(st.course.name)}</h2></div>
+      <div class="r-split"><div>${this.resultTop(s, res, this.resultButtons(s))}</div>
+      <div><h3>${res.pos === 0 ? `You won, against ${n - 1} crews` : `${ordinal(res.pos + 1)} of ${n}`}</h3>${this.boardHTML(res.board)}</div></div></div>`, 'clear');
+  }
+  // names and times; the leader's time, then gaps
+  boardHTML(rows) {
+    const lead = rows[0] ? rows[0].time : 0;
+    return `<div class="board">${rows.map((r, k) => `<div class="b-row ${r.you ? 'you' : ''}"><span class="b-pos">${k + 1}</span><span><b>${escHtml(r.name)}</b><small>${escHtml([r.veh || r.team, r.note].filter(Boolean).join(', '))}</small></span><span class="b-time">${k === 0 ? fmtTime(r.time) : fmtGap(r.time - lead)}</span><span class="b-pts">${r.pts ? '+' + r.pts : ''}</span></div>`).join('')}</div>`;
+  }
 }
+const ratingHTML = (R) => `<table class="rate"><tr><th>Speed</th><th>Pickup</th><th>Handling</th><th>Strength</th><th>Off-road</th></tr><tr>${['speed', 'accel', 'handling', 'tough', 'rough'].map((k) => `<td>${clamp(Math.round(R[k] * 10), 1, 10)}</td>`).join('')}</tr></table>`;
 
 // ---- 42_ui_modes.js
 // ============================================================================
-//  Screens for crews, quick race results and the championship
+//  Screens for teams and the championship
 // ============================================================================
-const CLASS_CHAMP_NAME = { cart: 'Golf Cart Cup', mower: 'Mower Masters', kart: 'Kart Classic', atv: 'Quad Cup', utv: 'Side-by-Side Series', buggy: 'Buggy Bash', kei: 'Kei Truck Trophy', tuktuk: 'Tuk-Tuk Trophy', sled: 'Snowmobile Series', tractor: 'Tractor Pull Tour', open: 'Open Championship' };
-
-UI.prototype.showMenu = function () {
-  this.root.classList.remove('show'); this.root.innerHTML = '';
-  const g = this.g, ch = g.save.champ, crew = g.playerCrew();
-  this.menu.innerHTML = `
-    <div class="m-panel">
-      <div class="logo"><div class="logo-twr">Turf<i>War</i>Rally</div><div class="logo-tag">Golf carts · mowers · karts · quads · side-by-sides · buggies · kei trucks · tuk-tuks · sleds · tractors</div></div>
-      <div class="m-crew"><span>${crew.flag}</span><div><b>${escHtml(crew.driver)} / ${escHtml(crew.codriver)}</b><small>${escHtml(crew.team)} · ${fmtNum(g.save.credits || 0)} credits</small></div></div>
-      <nav class="m-nav">
-        <button class="btn big" data-act="champ">${ch && !ch.done ? 'Continue Championship' : 'Championship'}</button>
-        <button class="btn" data-act="pick" data-mode="quick">Quick Race</button>
-        <button class="btn" data-act="pick" data-mode="tt">Time Trial</button>
-        <button class="btn" data-act="crew">Crew</button>
-        <button class="btn" data-act="garage">Garage</button>
-        <button class="btn" data-act="records">Records</button>
-        <button class="btn" data-act="settings">Settings</button>
-        <button class="btn" data-act="help">How to play</button>
-      </nav>
-      <div class="m-foot">Release 1.4 · 22 vehicles · 20 countries · 150 stages<br>Produced by Jack Orville Rose Jr</div>
-    </div>`;
-  this.menu.classList.add('show');
-};
-UI.prototype.act_garage = function () { this.g.toast('The garage (mods and paint) arrives in the next milestone.'); };
-
-// ---- crews
 UI.prototype.act_crew = function () { this.showCrew(); };
 UI.prototype.showCrew = function () {
-  const cur = this.g.save.crew;
-  const cards = CREWS.map((c) => `<button class="card crew ${c.id === cur ? 'on' : ''}" data-act="pickcrew" data-id="${c.id}" style="border-left-color:${c.colors.secondary}">
-      <div class="cr-top"><span class="cr-flag">${c.flag}</span><div class="cr-sw" style="background:linear-gradient(90deg,${c.colors.primary} 0 50%,${c.colors.secondary} 50%)"></div></div>
-      <b>${escHtml(c.team)}</b><small>${c.flag} ${escHtml(c.driver)} and ${escHtml(c.codriver)} run the pit wall</small>
-      <p class="cr-perk">${escHtml(c.perk)}</p></button>`).join('');
-  this.screen(`<header class="s-head"><button class="btn back" data-act="back">‹ Back</button><h2>Pick your team</h2><button class="btn small" data-act="hearcrew">▶ Hear the voice</button></header>
-    <p class="blurb">Each team has a perk, its own colours and its own voice for the corner calls. The vehicles drive themselves, so nobody sits in them. The other eleven teams are your rivals.</p>
-    <div class="grid crews">${cards}</div>`);
+  const cur = this.g.save.crew, top = this.root.scrollTop, again = !!this.root.querySelector('.teams');
+  this.screen(`${pageHead('Team', 'back', '<button class="btn small" data-act="hearcrew">Hear their corner calls</button>')}
+    <p class="blurb">Your team sets the voice that calls the corners and gives you one advantage. The other eleven are your rivals. The vehicles drive themselves, so nobody sits in them.</p>
+    <div class="teams">${CREWS.map((c) => `<button class="team ${c.id === cur ? 'on' : ''}" data-act="pickcrew" data-id="${c.id}"><span class="kit" style="background:linear-gradient(90deg,${c.colors.primary} 50%,${c.colors.secondary} 50%)"></span><span><b>${escHtml(c.team)}</b><small>${escHtml(c.driver)} and ${escHtml(c.codriver)}</small><p>${escHtml(c.perk)}</p></span><span>${c.id === cur ? '<b>Your team</b>' : ''}</span></button>`).join('')}</div>`);
+  if (again) this.root.scrollTop = top;
 };
 UI.prototype.act_pickcrew = function (d) { this.g.save.crew = d.id; this.g.persist(); this.showCrew(); };
 UI.prototype.act_hearcrew = function () {
@@ -5618,83 +5615,27 @@ UI.prototype.act_hearcrew = function () {
   pc.say(`Hi, I'm ${c.codriver}. Left four into right two tightens, fifty, over crest, hairpin left, don't cut.`, true);
 };
 
-// ---- vehicle footer: difficulty for quick race
-UI.prototype.diffPicker = function () {
-  const cur = this.g.save.diff == null ? 1 : this.g.save.diff;
-  return `<div class="seg diff">${DIFFICULTY.map((d, i) => `<button class="${i === cur ? 'on' : ''}" data-act="diff" data-i="${i}">${d.name}</button>`).join('')}</div>`;
-};
-UI.prototype.act_diff = function (d) { this.g.save.diff = +d.i; this.g.persist(); this.showVehicles(); };
-const _showVehicles = UI.prototype.showVehicles;
-UI.prototype.showVehicles = function () {
-  _showVehicles.call(this);
-  if (this.sel.mode === 'quick') {
-    const f = this.root.querySelector('.s-foot');
-    if (f) f.insertAdjacentHTML('afterbegin', `<div class="f-diff"><small>Rival pace</small>${this.diffPicker()}</div>`);
-  }
-};
-
-// ---- intro additions
-const _showIntro = UI.prototype.showIntro;
-UI.prototype.showIntro = function (sess) {
-  _showIntro.call(this, sess);
-  const box = this.root.querySelector('.i-veh');
-  if (!box) return;
-  const crew = sess.crew;
-  let extra = `<div class="i-crew">${crew.flag} ${escHtml(crew.driver)} / ${escHtml(crew.codriver)}</div>`;
-  if (sess.mode === 'champ') {
-    const ch = this.g.save.champ, picks = this.g.champStages();
-    extra += `<div class="i-champ">${escHtml(CLASS_CHAMP_NAME[ch.cls])} · Rally ${ch.ri + 1}/${ch.worlds.length} · Stage ${ch.si + 1}/${picks.length}${ch.si === picks.length - 1 ? ' · <b>POWER STAGE</b>' : ''}</div>`;
-    const D = sess.car.damage, dm = Math.max(D.engine, D.steer, D.susp, ...D.tires);
-    if (dm > 0.1) extra += `<div class="i-warn">Carrying damage from the last stage (${Math.round(dm * 100)}%)</div>`;
-  }
-  if (sess.rivals) extra += `<div class="i-riv">${sess.rivals.length} rival crews · ${DIFFICULTY[sess.diff].name} pace</div>`;
-  box.insertAdjacentHTML('afterend', extra);
-  if (sess.mode === 'champ') { const m = this.root.querySelector('.intro [data-act=back]'); if (m) { m.dataset.act = 'champhub'; m.textContent = 'Hub'; } }
-};
-
-// ---- leaderboard
-UI.prototype.boardHTML = function (rows, opts) {
-  opts = opts || {};
-  const lead = rows[0] ? rows[0].time : 0;
-  return `<div class="board">${rows.map((r, k) => `<div class="b-row ${r.you ? 'you' : ''}"><span class="b-pos">${k + 1}</span><span class="b-flag">${r.flag || ''}</span><b>${escHtml(r.name)}</b><small>${escHtml(r.veh || r.team || '')}${r.note ? ' · ' + escHtml(r.note) : ''}</small><span class="b-time">${k === 0 ? fmtTime(r.time) : fmtGap(r.time - lead)}</span>${opts.pts ? `<span class="b-pts">${r.pts != null ? '+' + r.pts : ''}</span>` : ''}</div>`).join('')}</div>`;
-};
-UI.prototype.showQuickResults = function (s, res) {
-  const st = s.st, W = st.world, C = st.course;
-  this.screen(`<div class="results wide">
-    <div class="r-head"><span>${W.flag} ${escHtml(W.name)} · Quick Race</span><h2>${escHtml(C.name)}</h2></div>
-    <div class="r-split"><div><div class="r-time"><small>Your time</small><b>${fmtTime(res.total)}</b>${res.penalty ? `<em>includes ${res.penalty.toFixed(0)} s penalties</em>` : ''}</div>
-      <div class="r-medal">${res.pos === 0 ? 'Stage win!' : 'P' + (res.pos + 1) + ' of ' + res.board.length}</div>
-      <div class="r-cred">+${fmtNum(res.credits)} credits</div>
-      <div class="r-stats"><span>Top speed <b>${Math.round(res.vmax * (this.g.settings.units === 'mph' ? 2.237 : 3.6))}</b></span><span>Air <b>${res.air.toFixed(1)} s</b></span><span>Resets <b>${res.resets}</b></span></div>
-      <div class="i-btns"><button class="btn big go" data-act="restart">Retry</button>${C.index < W.courses.length - 1 ? '<button class="btn" data-act="next">Next stage ›</button>' : ''}<button class="btn" data-act="replay">Watch replay</button><button class="btn" data-act="back">Menu</button></div></div>
-    ${this.boardHTML(res.board)}</div></div>`, 'clear');
-};
-const _showResults = UI.prototype.showResults;
-UI.prototype.showResults = function (s, res) {
-  _showResults.call(this, s, res);
-  if (res.credits) { const m = this.root.querySelector('.r-medal'); if (m) m.insertAdjacentHTML('afterend', `<div class="r-cred">+${fmtNum(res.credits)} credits</div>`); }
-};
-
 // ---- championship
 UI.prototype.act_champ = function () {
   const ch = this.g.save.champ;
   if (ch && !ch.done) this.showChampHub(); else this.showChampNew();
 };
 UI.prototype.showChampNew = function () {
-  const o = this.champOpts || (this.champOpts = { cls: 'cart', diff: this.g.save.diff == null ? 1 : this.g.save.diff, len: 3, rallies: 10 });
+  const o = this.champOpts || (this.champOpts = { cls: 'cart', diff: this.g.save.diff == null ? 1 : this.g.save.diff, len: 3, rallies: 10 }), top = this.root.scrollTop, again = !!this.root.querySelector('[data-act=copt]');
   const seg = (key, vals) => `<div class="seg">${vals.map(([v, l]) => `<button class="${String(o[key]) === String(v) ? 'on' : ''}" data-act="copt" data-key="${key}" data-val="${v}">${l}</button>`).join('')}</div>`;
   const prev = this.g.save.champ;
-  this.screen(`<header class="s-head"><button class="btn back" data-act="back">‹ Back</button><h2>New championship</h2></header>
-    ${prev && prev.done ? `<p class="blurb">Last season: <b>${prev.champion ? 'Champion!' : 'finished P' + (prev.final.indexOf(this.g.save.crew) + 1)}</b>.</p>` : ''}
+  this.screen(`${pageHead('New championship')}
+    ${prev && prev.done ? `<p class="blurb">Last season: <b>${prev.champion ? 'you won it' : 'you finished ' + ordinal(prev.final.indexOf(this.g.save.crew) + 1)}</b>.</p>` : ''}
     <div class="settings">
-      <label>Series</label>${seg('cls', CLASSES.map((c) => [c.id, CLASS_CHAMP_NAME[c.id]]).concat([['open', 'Open (any vehicle)']]))}
-      <label></label><div class="v-strip">${(o.cls === 'open' ? CLASSES.map((c) => vehiclesOfClass(c.id)[0]) : vehiclesOfClass(o.cls)).map((v) => `<figure>${vehPic(v)}<figcaption>${escHtml(v.name)}</figcaption></figure>`).join('')}</div>
-      <label>Rival pace</label>${seg('diff', DIFFICULTY.map((d, i) => [i, d.name]))}
-      <label>Rally length</label>${seg('len', SEASON_LEN.map((x) => [x.id, x.name + ' · ' + x.desc]))}
-      <label>Season</label>${seg('rallies', [[5, '5 rallies'], [10, 'Classic 10'], ['new', 'New World 10'], [20, 'All 20 rallies']])}
+      <label>Season</label>${seg('rallies', [[5, '5 rallies'], [10, 'Classic 10'], ['new', 'New World 10'], [20, 'All 20']])}
+      <label>Stages in a rally</label>${seg('len', SEASON_LEN.map((x) => [x.id, x.name + ' (' + x.desc + ')']))}
+      <label>Rivals</label>${seg('diff', DIFFICULTY.map((d, i) => [i, d.name]))}
+      <label>Series</label>${seg('cls', CLASSES.map((c) => [c.id, CLASS_CHAMP_NAME[c.id]]).concat([['open', 'Open, any vehicle']]))}
+      <label>You can drive</label><div class="v-strip">${(o.cls === 'open' ? CLASSES.map((c) => vehiclesOfClass(c.id)[0]) : vehiclesOfClass(o.cls)).map((v) => `<figure>${vehPic(v)}<figcaption>${escHtml(v.name)}</figcaption></figure>`).join('')}</div>
     </div>
-    <p class="blurb">Each rally runs its stages back to back. Damage carries over between stages, so use the service park to repair it, but finishing service late costs 10 s a minute. Points go 25-18-15-12-10-8-6-4-2-1, and the fastest five on the final Power Stage earn 5-4-3-2-1 bonus points.</p>
-    <footer class="s-foot"><div><b>${escHtml(CLASS_CHAMP_NAME[o.cls])}</b> · ${DIFFICULTY[o.diff].name} · ${o.rallies === 'new' ? 10 : o.rallies} rallies × ${o.len >= 10 ? 'all' : o.len} stages</div><button class="btn big go" data-act="champstart">Start season ›</button></footer>`);
+    <p class="blurb" style="margin:24px 0 110px">Damage carries over between the stages of a rally. You get a service stop to repair it, and every minute over time costs 10 seconds. Points go 25, 18, 15, 12, 10, 8, 6, 4, 2, 1. The last stage of each rally is the Power Stage, with 5, 4, 3, 2, 1 extra for the five fastest.</p>
+    <footer class="s-foot"><div><b>${escHtml(CLASS_CHAMP_NAME[o.cls])}</b>, ${o.rallies === 'new' ? 10 : o.rallies} rallies of ${o.len >= 10 ? 'every stage' : o.len + ' stages'}, ${DIFFICULTY[o.diff].name.toLowerCase()} rivals</div><button class="btn big go" data-act="champstart">Start the season</button></footer>`);
+  if (again) this.root.scrollTop = top;
 };
 UI.prototype.act_copt = function (d) { const o = this.champOpts; o[d.key] = d.key === 'cls' || d.val === 'new' ? d.val : +d.val; this.showChampNew(); };
 UI.prototype.act_champstart = function () {
@@ -5708,84 +5649,78 @@ UI.prototype.act_champhub = function () { this.g.toMenuQuiet(); this.showChampHu
 UI.prototype.standingsHTML = function (limit) {
   const ch = this.g.save.champ, me = this.g.save.crew;
   const ids = Object.keys(ch.points).sort((a, b) => ch.points[b] - ch.points[a] || (ch.wins[b] || 0) - (ch.wins[a] || 0));
-  return `<div class="board">${ids.slice(0, limit || 12).map((id, k) => { const c = CREW_BY_ID[id]; return `<div class="b-row ${id === me ? 'you' : ''}"><span class="b-pos">${k + 1}</span><span class="b-flag">${c.flag}</span><b>${escHtml(c.driver)}</b><small>${escHtml(c.team)}${ch.wins[id] ? ' · ' + ch.wins[id] + ' win' + (ch.wins[id] > 1 ? 's' : '') : ''}</small><span class="b-time">${ch.points[id]} pts</span></div>`; }).join('')}</div>`;
+  return `<div class="board">${ids.slice(0, limit || 12).map((id, k) => { const c = CREW_BY_ID[id], w = ch.wins[id]; return `<div class="b-row ${id === me ? 'you' : ''}"><span class="b-pos">${k + 1}</span><span><b>${escHtml(c.driver)}</b><small>${escHtml(c.team)}${w ? `, ${w} win${w > 1 ? 's' : ''}` : ''}</small></span><span class="b-time">${ch.points[id]}</span><span class="b-pts"></span></div>`; }).join('')}</div>`;
 };
 UI.prototype.showChampHub = function () {
   const g = this.g, ch = g.save.champ;
   if (!ch) return this.showChampNew();
   const cal = ch.worlds.map((wi, k) => {
-    const W = WORLDS[wi], h = ch.history[k];
-    const st = k < ch.ri ? `<span class="cal-res">P${h.pos} · +${h.pts}</span>` : k === ch.ri && !ch.done ? `<span class="cal-next">${ch.si > 0 ? 'In progress · stage ' + (ch.si + 1) : 'Next'}</span>` : '<span class="dim">—</span>';
-    return `<div class="cal ${k === ch.ri && !ch.done ? 'now' : ''} ${k < ch.ri ? 'done' : ''}"><span class="cal-n">${k + 1}</span>${stageImg(worldPic(W))}<span class="cal-f">${W.flag}</span><b>${escHtml(W.name)}</b><small>${escHtml(W.country)}</small>${st}</div>`;
+    const W = WORLDS[wi], h = ch.history[k], now = k === ch.ri && !ch.done;
+    const st = k < ch.ri ? `<span class="cal-res">${ordinal(h.pos)}, +${h.pts}</span>` : now ? `<span class="cal-next">${ch.si > 0 ? 'Stage ' + (ch.si + 1) + ' next' : 'Next'}</span>` : '<span></span>';
+    return `<div class="cal ${now ? 'now' : ''} ${k < ch.ri ? 'done' : ''}"><span class="cal-n">${k + 1}</span>${stageImg(worldPic(W))}<span><b>${escHtml(W.name)}</b><small>${escHtml(W.country)}</small></span>${st}</div>`;
   }).join('');
-  const next = ch.done ? '' : `<button class="btn big go" data-act="rallyintro">${ch.si > 0 ? 'Continue rally ›' : 'Go to rally ' + (ch.ri + 1) + ' ›'}</button>`;
-  this.screen(`<header class="s-head"><button class="btn back" data-act="back">‹ Menu</button><h2>${escHtml(CLASS_CHAMP_NAME[ch.cls])}</h2></header>
-    <p class="blurb">${DIFFICULTY[ch.diff].name} · ${ch.worlds.length} rallies × ${ch.len >= 10 ? 'all' : ch.len} stages · ${fmtNum(g.save.credits || 0)} credits ${ch.done ? (ch.champion ? '· <b>You are the champion!</b>' : '· Season complete') : ''}</p>
-    <div class="hub"><div><h3>Calendar</h3><div class="calendar">${cal}</div></div><div><h3>Standings</h3>${this.standingsHTML()}</div></div>
-    <footer class="s-foot"><button class="btn small" data-act="champquit">Abandon season</button>${ch.done ? '<button class="btn big go" data-act="champnewafter">New season ›</button>' : next}</footer>`);
+  this.screen(`${pageHead(escHtml(CLASS_CHAMP_NAME[ch.cls]), 'back', `<span class="right">${fmtNum(g.save.credits || 0)} credits</span>`)}
+    ${ch.done ? `<p class="blurb"><b>${ch.champion ? 'You are the champion.' : 'The season is over.'}</b></p>` : ''}
+    <div class="hub"><div><h3>${ch.worlds.length} rallies, ${ch.len >= 10 ? 'every stage' : ch.len + ' stages each'}</h3><div class="calendar">${cal}</div></div><div><h3>Points</h3>${this.standingsHTML()}</div></div>
+    <footer class="s-foot"><button class="btn small" data-act="champquit">Give up this season</button>${ch.done ? '<button class="btn big go" data-act="champnewafter">Set up a new season</button>' : `<button class="btn big go" data-act="rallyintro">${ch.si > 0 ? 'Carry on the rally' : 'Go to rally ' + (ch.ri + 1)}</button>`}</footer>`);
 };
 UI.prototype.act_champquit = function (d, el) {
-  if (!el.dataset.sure) { el.dataset.sure = '1'; el.textContent = 'Tap again to abandon'; return; }
+  if (!el.dataset.sure) { el.dataset.sure = '1'; el.textContent = 'Press again to delete this season'; return; }
   this.g.save.champ = null; this.g.persist(); this.showChampNew();
 };
 UI.prototype.act_champnewafter = function () { this.showChampNew(); };
 UI.prototype.act_rallyintro = function () { this.showRallyIntro(); };
 UI.prototype.showRallyIntro = function () {
-  const g = this.g, ch = g.save.champ, wi = ch.worlds[ch.ri], W = WORLDS[wi], picks = g.champStages();
+  const g = this.g, ch = g.save.champ, wi = ch.worlds[ch.ri], W = WORLDS[wi], picks = g.champStages(), top = this.root.scrollTop, again = !!this.root.querySelector('.vtabs');
   g.champBeginRally();
-  const stages = picks.map((ci, k) => { const C = W.courses[ci]; return `<div class="card stage ${k < ch.si ? 'done' : k === ch.si ? 'now' : ''}">${stageCard(C, k + 1, k === picks.length - 1 ? ' <i class="ps">POWER STAGE</i>' : '')}<span class="c-rec">${k < ch.si ? '✓ Done' : k === ch.si ? 'Next' : ''}</span></div>`; }).join('');
+  const stages = picks.map((ci, k) => { const C = W.courses[ci]; return `<div class="stage ${k < ch.si ? 'done' : k === ch.si ? 'now' : ''}">${stagePic(C)}<b><span class="c-n">${k + 1}</span>${escHtml(C.name)}</b><small>${stageFacts(g, C)}</small>${k === picks.length - 1 ? '<br><span class="ps">Power Stage</span>' : ''}<br><span class="c-rec">${k < ch.si ? 'Done' : k === ch.si ? 'Next' : ''}</span></div>`; }).join('');
   const vehs = (ch.cls === 'open' ? g.availVehicles() : vehiclesOfClass(ch.cls)).map((v) => `<button class="tab ${ch.vehicle === v.id ? 'on' : ''}" data-act="champveh" data-id="${v.id}" ${ch.si > 0 ? 'disabled' : ''}>${vehPic(v)}${escHtml(v.name)}</button>`).join('');
   const tyres = Object.keys(TIRES).map((k) => `<button class="${ch.tires === k ? 'on' : ''}" data-act="champtyre" data-k="${k}" ${ch.si > 0 ? 'disabled' : ''}>${TIRES[k].name}</button>`).join('');
-  this.screen(`<header class="s-head"><button class="btn back" data-act="champhub">‹ Hub</button><h2>${W.flag} ${escHtml(W.name)}</h2></header>
+  this.screen(`${pageHead(escHtml(W.name), 'champhub')}
     <p class="blurb">${escHtml(W.blurb)}</p>
     <div class="grid stages">${stages}</div>
-    <h3 class="sub">Vehicle${ch.si > 0 ? ' (locked during the rally)' : ''}</h3><div class="tabs vtabs">${vehs}</div>
-    <h3 class="sub">Tyres</h3><div class="seg">${tyres}</div>
-    <p class="dim">Main surface: ${SURF_ICON[W.surface]}${W.mix.length ? ' with ' + W.mix.map((m) => SURF_ICON[m.s].toLowerCase()).join(' and ') : ''}. Pick tyres to suit.</p>
-    <footer class="s-foot"><div><b>Stage ${ch.si + 1} of ${picks.length}</b> · ${escHtml(W.courses[picks[ch.si]].name)}</div><button class="btn big go" data-act="champgo">Start stage ›</button></footer>`);
+    <h3 class="sub">Tyres</h3><p class="dim">Mostly ${SURF_ICON[W.surface].toLowerCase()}${W.mix.length ? ', with some ' + W.mix.map((m) => SURF_ICON[m.s].toLowerCase()).join(' and ') : ''}.${ch.si > 0 ? ' You can change them at the service stop.' : ''}</p><div class="seg">${tyres}</div>
+    <h3 class="sub">Vehicle${ch.si > 0 ? ', fixed until this rally ends' : ''}</h3><div class="vtabs" style="margin-bottom:110px">${vehs}</div>
+    <footer class="s-foot"><div><b>Stage ${ch.si + 1} of ${picks.length}</b>, ${escHtml(W.courses[picks[ch.si]].name)}</div><button class="btn big go" data-act="champgo">Go to the start</button></footer>`);
+  if (again) this.root.scrollTop = top;
 };
 UI.prototype.act_champveh = function (d) { this.g.save.champ.vehicle = d.id; this.g.persist(); this.showRallyIntro(); };
 UI.prototype.act_champtyre = function (d) { this.g.save.champ.tires = d.k; this.g.persist(); this.showRallyIntro(); };
 UI.prototype.act_champgo = function () { this.g.champNextStage(); };
 UI.prototype.showChampStageResults = function (s, res) {
   const g = this.g, ch = g.save.champ, R = ch.rally, picks = g.champStages();
-  const overall = Object.keys(R.times).map((id) => { const c = CREW_BY_ID[id]; return { id, name: c.driver, flag: c.flag, team: c.team, time: R.times[id] + (id === g.save.crew ? (R.pen || 0) : 0), you: id === g.save.crew }; }).sort((a, b) => a.time - b.time);
-  const myOverall = overall.findIndex((r) => r.you) + 1;
-  const last = ch.si >= picks.length;
+  const overall = Object.keys(R.times).map((id) => { const c = CREW_BY_ID[id]; return { id, name: c.driver, team: c.team, time: R.times[id] + (id === g.save.crew ? (R.pen || 0) : 0), you: id === g.save.crew }; }).sort((a, b) => a.time - b.time);
+  const my = overall.findIndex((r) => r.you) + 1, last = ch.si >= picks.length;
   this.screen(`<div class="results wide">
-    <div class="r-head"><span>${s.st.world.flag} ${escHtml(s.st.world.name)} · Stage ${ch.si} of ${picks.length}</span><h2>${escHtml(s.st.course.name)}</h2></div>
+    <div class="r-head"><span>${escHtml(s.st.world.name)}, stage ${ch.si} of ${picks.length}</span><h2>${escHtml(s.st.course.name)}</h2></div>
+    ${this.resultTop(s, res, `<div class="i-btns">${last ? '<button class="btn big go" data-act="rallyend">See the rally result</button>' : '<button class="btn big go" data-act="service">Go to the service stop</button>'}<button class="btn" data-act="replay">Replay</button></div>`)}
     <div class="r-split">
-      <div><h3>Stage</h3><div class="r-medal">${res.pos === 0 ? 'Stage win!' : 'P' + (res.pos + 1)} · ${fmtTime(res.total)}</div>${this.boardHTML(res.board)}</div>
-      <div><h3>Rally overall</h3><div class="r-medal">P${myOverall}</div>${this.boardHTML(overall)}<div class="r-cred">+${fmtNum(res.credits)} credits</div></div>
-    </div>
-    <div class="i-btns">${last ? '<button class="btn big go" data-act="rallyend">Rally results ›</button>' : '<button class="btn big go" data-act="service">Service park ›</button>'}<button class="btn" data-act="replay">Watch replay</button></div></div>`, 'clear');
+      <div><h3>This stage: ${res.pos === 0 ? 'you won it' : ordinal(res.pos + 1)}</h3>${this.boardHTML(res.board)}</div>
+      <div><h3>The rally so far: ${my === 1 ? 'you lead' : ordinal(my)}</h3>${this.boardHTML(overall)}</div>
+    </div></div>`, 'clear');
 };
 UI.prototype.act_service = function () { this.g.toMenuQuiet(); this.showService(); };
 UI.prototype.showService = function () {
-  const g = this.g, ch = g.save.champ, costs = g.serviceCosts();
-  const sel = this.svcSel || (this.svcSel = {});
-  const budget = 30 + (g.playerCrew().service || 0);
+  const g = this.g, ch = g.save.champ, costs = g.serviceCosts(), top = this.root.scrollTop, again = !!this.root.querySelector('.svc-list');
+  const sel = this.svcSel || (this.svcSel = {}), budget = 30 + (g.playerCrew().service || 0), free = g.playerCrew().id === 'hedgerow';
   let used = 0; for (const c of costs) if (sel[c.id]) used += c.min;
-  const tyreChange = this.svcTyres && this.svcTyres !== ch.tires && g.playerCrew().id !== 'hedgerow' ? 4 : 0;
-  used += tyreChange;
-  const late = Math.max(0, used - budget);
-  const rows = costs.map((c) => `<button class="row svc ${sel[c.id] ? 'on' : ''} ${c.dmg < 0.02 ? 'ok' : ''}" data-act="svc" data-id="${c.id}" ${c.dmg < 0.02 ? 'disabled' : ''}>
-    <b>${escHtml(c.name)}</b><span class="dmgbar"><i style="width:${Math.round(c.dmg * 100)}%"></i></span><span>${c.dmg < 0.02 ? 'OK' : Math.round(c.dmg * 100) + '%' + (c.count ? ' · ' + c.count + ' damaged' : '')}</span><span>${c.dmg < 0.02 ? '' : (sel[c.id] ? '✓ ' : '') + c.min + ' min'}</span></button>`).join('');
-  const tsel = this.svcTyres || ch.tires;
-  const tyres = Object.keys(TIRES).map((k) => `<button class="${tsel === k ? 'on' : ''}" data-act="svctyre" data-k="${k}">${TIRES[k].name}</button>`).join('');
+  used += this.svcTyres && this.svcTyres !== ch.tires && !free ? 4 : 0;
+  const late = Math.max(0, used - budget), broken = costs.some((c) => c.dmg >= 0.02), tsel = this.svcTyres || ch.tires;
+  const rows = costs.map((c) => { const ok = c.dmg < 0.02; return `<button class="svc ${sel[c.id] ? 'on' : ''}" data-act="svc" data-id="${c.id}" ${ok ? 'disabled' : ''} aria-pressed="${!!sel[c.id]}"><span class="tick">${sel[c.id] ? '✓' : ''}</span><b>${escHtml(c.name)}</b><span class="dmgbar"><i style="width:${Math.round(c.dmg * 100)}%"></i></span><span class="st">${ok ? 'Fine' : Math.round(c.dmg * 100) + '% damaged' + (c.count ? `, ${c.count} tyre${c.count > 1 ? 's' : ''}` : '')}</span><span class="min">${ok ? '' : c.min + ' min'}</span></button>`; }).join('');
   const picks = g.champStages(), W = WORLDS[ch.worlds[ch.ri]], C = W.courses[picks[ch.si]];
-  this.screen(`<header class="s-head"><h2>Service park</h2></header>
-    <p class="blurb">You have <b>${budget} minutes</b>. Every minute over costs a 10 second penalty. Next up: <b>${escHtml(C.name)}</b> (${WEATHER[C.weather].label}, ${TOD[C.tod].label}).</p>
-    <div class="list">${rows}</div>
-    <h3 class="sub">Tyres for the next stage${g.playerCrew().id === 'hedgerow' ? ' (free change)' : ' (changing costs 4 min)'}</h3><div class="seg">${tyres}</div>
-    <footer class="s-foot"><div class="svc-time ${late ? 'late' : ''}"><b>${used} / ${budget} min</b>${late ? ` · ${late} min late = +${late * 10} s` : ''}</div><button class="btn big go" data-act="svcdone">Check out ›</button></footer>`);
+  this.screen(`${pageHead('Service stop', false)}
+    <p class="blurb">${broken ? `You have <b>${budget} minutes</b> before the next stage. Tick what to repair. Every minute over adds 10 seconds to your rally time.` : `Nothing needs repairing. You have ${budget} minutes if you want other tyres.`}</p>
+    <div class="svc-list">${rows}</div>
+    <h3 class="sub">Tyres for the next stage</h3><p class="dim">${escHtml(C.name)}: ${WEATHER[C.weather].label.toLowerCase()}, ${TOD[C.tod].label.toLowerCase()}. ${free ? 'Your team changes tyres for free.' : 'A change takes 4 minutes.'}</p><div class="seg" style="margin-bottom:110px">${Object.keys(TIRES).map((k) => `<button class="${tsel === k ? 'on' : ''}" data-act="svctyre" data-k="${k}">${TIRES[k].name}</button>`).join('')}</div>
+    <footer class="s-foot"><div class="svc-time ${late ? 'late' : ''}"><b>${used} of ${budget} minutes</b>${late ? `<br>${late} over, adds ${late * 10} s` : ''}</div><button class="btn big go" data-act="svcdone">Go to the next stage</button></footer>`);
+  if (again) this.root.scrollTop = top;
 };
 UI.prototype.act_svc = function (d) { const s = this.svcSel || (this.svcSel = {}); s[d.id] = !s[d.id]; this.showService(); };
 UI.prototype.act_svctyre = function (d) { this.svcTyres = d.k; this.showService(); };
 UI.prototype.act_svcdone = function () {
   const r = this.g.applyService(this.svcSel || {}, this.svcTyres);
   this.svcSel = {}; this.svcTyres = null;
-  if (r.late) this.g.toast('Late out of service: +' + r.late * 10 + ' s');
+  if (r.late) this.g.toast('Late out of service: ' + r.late * 10 + ' s added');
   this.g.champNextStage();
 };
 UI.prototype.act_rallyend = function () {
@@ -5794,38 +5729,16 @@ UI.prototype.act_rallyend = function () {
   this.showRallyResults(sum);
 };
 UI.prototype.showRallyResults = function (sum) {
-  const g = this.g, ch = g.save.champ, W = WORLDS[sum.wi];
-  const lead = sum.order[0].time;
-  const rows = sum.order.map((r, k) => { const c = CREW_BY_ID[r.id]; return `<div class="b-row ${r.id === g.save.crew ? 'you' : ''}"><span class="b-pos">${k + 1}</span><span class="b-flag">${c.flag}</span><b>${escHtml(c.driver)}</b><small>${escHtml(c.team)}</small><span class="b-time">${k === 0 ? fmtTime(r.time) : fmtGap(r.time - lead)}</span><span class="b-pts">${r.pts + r.ps ? '+' + (r.pts + r.ps) : ''}${r.ps ? ' <i class="ps">PS</i>' : ''}</span></div>`; }).join('');
-  const champ = ch.done ? `<div class="r-medal">${ch.champion ? '🏆 Champion of the ' + escHtml(CLASS_CHAMP_NAME[ch.cls]) + '!' : 'Season over: P' + (ch.final.indexOf(g.save.crew) + 1) + ' in the championship'}</div>${ch.champion ? '<div class="r-cred">+10,000 credits title bonus</div>' : ''}` : '';
+  const g = this.g, ch = g.save.champ, W = WORLDS[sum.wi], me = sum.myPos + 1;
+  const rows = sum.order.map((r) => { const c = CREW_BY_ID[r.id]; return { name: c.driver, team: c.team, time: r.time, you: r.id === g.save.crew, pts: r.pts + r.ps, note: r.ps ? r.ps + ' from the Power Stage' : '' }; });
   this.screen(`<div class="results wide">
-    <div class="r-head"><span>Rally complete</span><h2>${W.flag} ${escHtml(W.name)}</h2></div>
-    <div class="r-split"><div><div class="r-medal">${sum.myPos === 0 ? 'Rally win!' : 'P' + (sum.myPos + 1)}</div><div class="board">${rows}</div><div class="r-cred">+${fmtNum(sum.bonus)} credits</div></div>
-    <div><h3>Championship</h3>${champ}${this.standingsHTML()}</div></div>
-    <div class="i-btns"><button class="btn big go" data-act="champhub2">Continue ›</button></div></div>`, 'clear');
-  if (ch.done && ch.champion) this.g.confetti && this.g.confetti();
+    <div class="r-head"><span>${escHtml(W.name)}, rally finished</span><h2>${me === 1 ? 'You won the rally' : 'You finished ' + ordinal(me)}</h2></div>
+    ${ch.done ? `<p class="r-say">${ch.champion ? `You are the ${escHtml(CLASS_CHAMP_NAME[ch.cls])} champion.` : `The season is over. You finished ${ordinal(ch.final.indexOf(g.save.crew) + 1)}.`}</p>` : ''}
+    <p class="r-cred">+${fmtNum(sum.bonus)} credits${ch.done && ch.champion ? ', and 10,000 for the title' : ''}</p>
+    <div class="i-btns"><button class="btn big go" data-act="champhub2">Back to the season</button></div>
+    <div class="r-split"><div><h3>Rally</h3>${this.boardHTML(rows)}</div><div><h3>Championship points</h3>${this.standingsHTML()}</div></div></div>`, 'clear');
 };
 UI.prototype.act_champhub2 = function () { this.showChampHub(); };
-
-// pause menu: championship has no restart
-const _showPause = UI.prototype.showPause;
-UI.prototype.showPause = function () {
-  _showPause.call(this);
-  const s = this.g.session;
-  if (s && s.mode === 'champ') {
-    const r = this.root.querySelector('[data-act=restart]');
-    if (r) { r.dataset.act = 'retire'; r.textContent = 'Retire from stage (+5:00)'; }
-    const q = this.root.querySelector('.pause [data-act=back]');
-    if (q) { q.dataset.act = 'champquitstage'; q.textContent = 'Save & quit to menu'; }
-  }
-};
-UI.prototype.act_retire = function () {
-  const s = this.g.session; if (!s) return;
-  this.hideAll(); this.g.paused = false;
-  s.total = Math.max(s.t + s.penalty, s.par.par) + 300; s.phase = 'finish'; s.finT = 3.2;
-  this.g.finishStage(s);
-};
-UI.prototype.act_champquitstage = function () { this.g.toMenu(); };
 
 // ---- 43_pics.js
 // ============================================================================
@@ -5835,18 +5748,8 @@ UI.prototype.act_champquitstage = function () { this.g.toMenu(); };
 // the stage whose photo stands for the whole country
 const WORLD_PIC = { monaco: 2, sweden: 7, mexico: 5, finland: 8, greece: 8, kenya: 3, japan: 1, portugal: 4, wales: 5, australia: 1, newzealand: 1, norway: 4, canada: 1, iceland: 3 };
 function worldPic(w) { return w.courses[(WORLD_PIC[w.id] || 1) - 1] || w.courses[0]; }
-function stageImg(c) { return `<img class="p-img" src="stages/${c.id}.webp" alt="" width="480" height="270" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">`; }
-function stageMap(c) {
-  const pts = window.STAGE_MAPS && window.STAGE_MAPS[c.id];
-  if (!pts) return '';
-  const all = pts.split(' '), a = all[0].split(','), b = all[all.length - 1].split(',');
-  return `<svg class="p-map" viewBox="0 0 100 100" aria-hidden="true"><polyline class="m-edge" points="${pts}"/><polyline class="m-road" points="${pts}"/><circle class="m-start" cx="${a[0]}" cy="${a[1]}" r="5"/><circle class="m-end" cx="${b[0]}" cy="${b[1]}" r="5"/></svg>`;
-}
-function stagePic(c) { return `<span class="p-stage">${stageImg(c)}${stageMap(c)}</span>`; }
-function stageCard(c, n, extra) {
-  return `${stagePic(c)}<b><span class="c-n">${n}</span>${escHtml(c.name)}${extra || ''}</b>
-        <span class="c-tags"><i>${c.km.toFixed(1)} km</i><i>${CHAR_LABEL[c.char]}</i><i>${TOD[c.tod].label}</i><i>${WEATHER[c.weather].label}</i></span>`;
-}
+function stageImg(c) { return `<img class="p-img" src="stages/${c.id}.webp" alt="" width="480" height="270" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">`; } // a missing photo leaves plain card, and the outline still shows
+function stagePic(c) { return `<span class="p-stage">${stageImg(c)}${routeSVG(c.id)}</span>`; }
 function vehPic(v) { return `<canvas class="v-pic" data-vid="${v.id}" width="520" height="260" role="img" aria-label="${escHtml(v.name)}"></canvas>`; }
 
 class VehiclePics {
@@ -6014,6 +5917,14 @@ const DEFAULT_SETTINGS = { trans: 'auto', quality: 'medium', units: 'kmh', voice
   vol_engine: 0.6, vol_road: 0.8, vol_ambient: 0.8, vol_effects: 0.8, vol_menu: 0.6, voiceVol: 1, scale: 1, shadows: true, glow: 'auto', brightness: 1, fovAdd: 0, fpsCap: 0, showFps: false };
 const PEN_RESET = 5;
 
+// Version 2.1 re-laid some roads so that no stage crosses itself. A time set on the old road is kept beside the record
+// (recordsOld, shown on the records page) instead of standing as a time for a road it was not driven on.
+const ROADS = 2, RELAID = 'monaco-1 monaco-2 monaco-3 monaco-4 monaco-5 monaco-6 monaco-7 monaco-8 monaco-9 monaco-10 sweden-2 sweden-7 sweden-10 mexico-2 mexico-5 mexico-6 mexico-7 mexico-8 mexico-10 portugal-3 portugal-5 portugal-9 finland-9 greece-1 greece-2 greece-3 greece-4 greece-5 greece-6 greece-7 greece-9 greece-10 wales-1 wales-2 wales-3 wales-4 wales-6 wales-9 wales-10 japan-1 japan-2 japan-3 japan-4 japan-5 japan-6 japan-7 japan-8 japan-9 japan-10 australia-1 australia-8 australia-10 scotland-2 scotland-4 scotland-5 montana-2 montana-4 iceland-2 norway-2 norway-3 norway-4 croatia-1 croatia-2 croatia-3 croatia-4 croatia-5 argentina-1 argentina-2 argentina-3 argentina-4 argentina-5 newzealand-2 newzealand-4 morocco-4 canada-1 canada-3 canada-5 offroad-1 offroad-2 offroad-3 offroad-5 offroad-6 offroad-7 offroad-8 offroad-10 offroad-11 offroad-15 offroad-17 offroad-19'.split(' ');
+function oldRoads(s) {
+  if (s.roads >= ROADS) return s; s.recordsOld = s.recordsOld || {};
+  for (const k of Object.keys(s.records || {})) { const id = /^[a-z]+-\d+/.exec(k); if (id && RELAID.includes(id[0])) { s.recordsOld[k] = s.records[k]; delete s.records[k]; } }
+  s.roads = ROADS; return s;
+}
 class Game {
   constructor() {
     this.save = this.load();
@@ -6057,8 +5968,8 @@ class Game {
     this.applySettings(); this.kitInit();
   }
   load() {
-    const def = { records: {}, vehicle: 'fairway_flyer', settings: {}, crew: 'fairway', credits: 3000, diff: 1, champ: null, garage: {} };
-    try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s && typeof s === 'object') return Object.assign(def, s); } catch (e) {}
+    const def = { records: {}, vehicle: 'fairway_flyer', settings: {}, crew: 'fairway', credits: 3000, diff: 1, champ: null, garage: {}, roads: ROADS };
+    try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s && typeof s === 'object') return oldRoads(Object.assign(def, s, { roads: s.roads || 1 })); } catch (e) {}
     return def;
   }
   persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.save)); } catch (e) {} }
@@ -6096,8 +6007,9 @@ class Game {
     const t = $('#toast'); t.textContent = msg; t.classList.add('on');
     clearTimeout(this._tt); this._tt = setTimeout(() => t.classList.remove('on'), 2600);
   }
-  loading(on, text) {
-    const L = $('#loading'); L.classList.toggle('show', !!on); if (text) $('#loading .l-text').textContent = text;
+  loading(on, C, rev) {
+    $('#loading').classList.toggle('show', !!on); if (!C) return;
+    $('#loading .l-road').innerHTML = routeSVG(C.id, { big: true, rev }); $('#loading .l-head').textContent = C.name; $('#loading .l-text').textContent = 'Laying the road. Long maps take a few seconds.';
   }
 
   // ---- sessions -------------------------------------------------------------
@@ -6193,7 +6105,7 @@ class Game {
   startStage(opts) {
     this.closeShowroom();
     this.ui.hideAll();
-    this.loading(true, 'Building ' + WORLDS[opts.wi].courses[opts.ci].name + '…');
+    this.loading(true, opts.tutorial ? TUTOR : WORLDS[opts.wi].courses[opts.ci], opts.rev);
     this.hud.show(false);
     setTimeout(() => {
       const old = this.session; this.session = null; this.disposeSession(old);
@@ -6208,7 +6120,7 @@ class Game {
         this.ui.showIntro(s);
         this.paused = false;
         this.audio.init(); this.audio.startEngine(s.veh.engine);
-      } catch (e) { console.error(e); this.toast('Could not build that stage: ' + e.message); this.toMenu(); }
+      } catch (e) { console.error(e); this.toMenu(); this.toast('That map did not load. Try it again, or set Graphics lower in Settings.'); }
       this.loading(false);
     }, 30);
   }
@@ -6286,7 +6198,7 @@ class Game {
     if (wl != null && st.world.terrain.waterType !== 'ice' && car.y < wl - 0.1) { this.resetCar(s, 'Water hazard!'); return; }
     if (q.dist > st.hw + 55 || s.offT > 4) { this.resetCar(s, 'Off course'); s.offT = 0; return; }
     if (s.phase === 'run' && car.speed < 0.6 && (inp.throttle > 0.5 || inp.brake > 0.5)) s.stuckT += dt; else s.stuckT = 0;
-    if (s.stuckT > 5) { if (s.mode === 'attract') this.resetCar(s); else if (!s.stuckHint) { this.hud.message('Stuck? Press <b>R</b> to reset', 'info', 3); s.stuckHint = true; } }
+    if (s.stuckT > 5) { if (s.mode === 'attract') this.resetCar(s); else if (!s.stuckHint) { this.hud.message('Stuck? Press <b>R</b> or <b>X</b>', 'info', 3); s.stuckHint = true; } }
     if (s.mode === 'attract') { if (s.maxS > st.finishS) { car.place(st.startS + 10, 0); s.maxS = st.startS; this.rig.snap(); } return; }
     // events
     for (const e of car.events) {
@@ -6324,7 +6236,7 @@ class Game {
     if (s.phase === 'run' && s.maxS >= st.finishS) {
       s.phase = 'finish'; s.finT = 0;
       s.total = s.t + s.penalty;
-      this.hud.message('FINISH<br><b>' + fmtTime(s.total) + '</b>', 'finish', 3);
+      this.hud.message('Finish<br><b>' + fmtTime(s.total) + '</b>', 'finish', 3);
       if (s.caller) s.caller.say('Stop, stop. Great run!', true);
     }
     if (s.phase === 'finish') { s.finT += dt; if (s.finT > 3.2) this.finishStage(s); }
@@ -6355,7 +6267,7 @@ class Game {
   // ---- frame ----------------------------------------------------------------
   frame(now) {
     const cap = this.settings.fpsCap; if (cap && now - this.last < 1000 / cap - 2) { requestAnimationFrame((t) => this.frame(t)); return; }
-    if (this.settings.showFps && this.fpsEl) { this.fc = (this.fc || 0) + 1; if (now - (this.fcT || 0) > 500) { this.fpsEl.textContent = Math.round(this.fc * 1000 / (now - (this.fcT || now - 500))) + ' FPS'; this.fcT = now; this.fc = 0; } }
+    if (this.settings.showFps && this.fpsEl) { this.fc = (this.fc || 0) + 1; if (now - (this.fcT || 0) > 500) { this.fpsEl.textContent = Math.round(this.fc * 1000 / (now - (this.fcT || now - 500))) + ' frames a second'; this.fcT = now; this.fc = 0; } }
     const dt = Math.min(0.05, (now - this.last) / 1000); this.last = now;
     this.clock += dt;
     const s = this.session;
@@ -6380,7 +6292,7 @@ class Game {
       if (e === 'camera' && s) this.rig.next(1);
       else if (e === 'cameraPrev' && s) this.rig.next(-1);
       else if (e === 'pause') { if (this.paused) { this.ui.hideAll(); this.resume(); } else this.pause(); }
-      else if (e === 'reset' && s && s.phase === 'run' && !this.paused && s.mode !== 'attract') this.resetCar(s, 'Reset');
+      else if (e === 'reset' && s && s.phase === 'run' && !this.paused && s.mode !== 'attract') this.resetCar(s, 'Back on the road');
       else if (e === 'lights' && s) { s.lights = !s.lights; setVehicleLights(s.M, s.lights); s.head.intensity = s.lights ? s.headPow : 0; s.head.distance = s.lights ? 90 : 1; }
       else if (e === 'blades' && s) { s.car.blades = !s.car.blades; }
       else if (e === 'shiftUp' && s && s.car.manual && !this.paused) s.car.shiftUp();
@@ -6397,7 +6309,7 @@ class Game {
           const n = Math.ceil(s.cd);
           if (n !== s.cdShown && n > 0) { s.cdShown = n; this.hud.message(String(n), 'count', 0.9); this.audio.beep(false); }
           if (s.cd <= 0) {
-            s.phase = 'run'; this.hud.message('GO!', 'go', 0.8); this.audio.beep(true);
+            s.phase = 'run'; this.hud.message('Go', 'go', 0.8); this.audio.beep(true);
             if (s.mode !== 'attract' && s.revHeld > 0) {
               if (s.revHeld < 1.0) { s.car.launch('perfect'); this.hud.splitInfo('Perfect launch!', true); }
               else { s.car.launch('early'); this.hud.splitInfo('Too many revs: wheelspin!', false); }
@@ -6618,15 +6530,11 @@ Game.prototype.applyService = function (sel, tires) {
 Game.prototype.openShowroom = function (vid) {
   const old = this.session; this.session = null; this.disposeSession(old);
   this.hud.show(false);
-  const scene = this.scene; scene.clear(); scene.fog = null;
-  scene.background = new THREE.Color('#0d1411');
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(9, 64), new THREE.MeshStandardMaterial({ color: '#1d2621', roughness: 0.55, metalness: 0.2 }));
+  const scene = this.scene; scene.clear(); scene.fog = new THREE.Fog('#b9c6a4', 14, 34);
+  scene.background = new THREE.Color('#b9c6a4');
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(40, 64), new THREE.MeshStandardMaterial({ color: '#8f9a80', roughness: 0.95 }));
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
-  const ring = new THREE.Mesh(new THREE.RingGeometry(3.4, 3.55, 64), new THREE.MeshBasicMaterial({ color: '#ffd400' }));
-  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.01; scene.add(ring);
-  const back = new THREE.Mesh(new THREE.CylinderGeometry(14, 14, 10, 48, 1, true), new THREE.MeshStandardMaterial({ color: '#16211b', side: THREE.BackSide, roughness: 0.9 }));
-  back.position.y = 4; scene.add(back);
-  scene.add(new THREE.HemisphereLight('#dfe9ff', '#26302a', 1.4));
+  scene.add(new THREE.HemisphereLight('#f2f6ff', '#6d7862', 1.5));
   const key = new THREE.DirectionalLight('#fff4e2', 3.2); key.position.set(4, 7, 5); key.castShadow = true; key.shadow.mapSize.set(1024, 1024);
   const kc = key.shadow.camera; kc.left = -4; kc.right = 4; kc.top = 4; kc.bottom = -4; kc.near = 1; kc.far = 20; key.shadow.bias = -0.0005;
   scene.add(key);
@@ -6638,7 +6546,7 @@ Game.prototype.openShowroom = function (vid) {
     if (this.showEnv) this.showEnv.dispose();
     this.showEnv = this.pmrem.fromScene(env, 0.04); scene.environment = this.showEnv.texture;
   } catch (e) {}
-  Object.assign(this.post.grade, { exposure: 1.1, sat: 1.05, contrast: 1.04, warm: 0.0, vig: 0.35, bloom: 0.25 });
+  Object.assign(this.post.grade, { exposure: 1.1, sat: 1.05, contrast: 1.04, warm: 0.0, vig: 0, bloom: 0 });
   this.showroom = { t: 0, M: null, vid: null };
   this.setShowroomVehicle(vid);
 };
@@ -6670,15 +6578,15 @@ Game.prototype.updateShowroom = function (dt) {
   const sr = this.showroom; if (!sr || !sr.M) return;
   sr.t += dt;
   if (!sr.drag) sr.M.root.rotation.y += dt * 0.35;
-  const veh = sr.M.veh, d = Math.max(5, veh.dims[0] * 2.2 + 1.6);
+  const veh = sr.M.veh, side = window.innerWidth > window.innerHeight * 1.1, pw = side ? Math.min(560, window.innerWidth * (window.innerHeight <= 480 ? 0.62 : 1)) : 0, d = Math.max(5, veh.dims[0] * 2.2 + 1.6) * clamp(window.innerHeight / Math.max(1, window.innerWidth - pw), 1, 2.3);
   const cam = this.camera;
   cam.position.set(d * 0.92, 1.5 + veh.dims[2] * 0.35, d * 0.55);
   cam.up.set(0, 1, 0); cam.lookAt(0, veh.dims[2] * 0.42, 0);
   if (cam.fov !== 40) { cam.fov = 40; cam.updateProjectionMatrix(); }
   // push the car out from under the side panel
   const w = window.innerWidth, h = window.innerHeight;
-  if (w > h * 1.1) cam.setViewOffset(w, h, Math.min(w * 0.2, 260), 0, w, h);
-  else cam.setViewOffset(w, h, 0, Math.min(h * 0.22, 220), w, h);
+  if (side) cam.setViewOffset(w, h, pw / 2, 0, w, h);
+  else cam.setViewOffset(w, h, 0, h * 0.33, w, h);
   if (sr.M.extras.flag) sr.M.extras.flag.rotation.y = Math.PI / 2 + Math.sin(sr.t * 3) * 0.2;
   if (sr.M.extras.beacon) sr.M.extras.beacon.rotation.y += dt * 9;
 };
@@ -6691,81 +6599,67 @@ UI.prototype.act_garage = function () {
   this.showGarage();
 };
 UI.prototype.showGarage = function () {
-  const g = this.g, sel = this.gsel, veh = VEHICLE_BY_ID[sel.vid], gar = garageOf(g.save, sel.vid);
-  const vlist = VEHICLES.filter((v) => READY_CLASSES.includes(v.cls)).map((v) => `<button class="tab ${v.id === sel.vid ? 'on' : ''}" data-act="gveh" data-id="${v.id}">${escHtml(v.name)}</button>`).join('');
-  const tabs = [['perf', 'Performance'], ['paint', 'Paint'], ['acc', 'Accessories'], ['setup', 'Setup']].map(([id, n]) => `<button class="gt ${sel.tab === id ? 'on' : ''}" data-act="gtab" data-t="${id}">${n}</button>`).join('');
+  const g = this.g, sel = this.gsel, veh = VEHICLE_BY_ID[sel.vid], gar = garageOf(g.save, sel.vid), cr = g.save.credits || 0, top = this.root.scrollTop, again = this.gshown === sel.vid + sel.tab && !!this.root.querySelector('.garage'); this.gshown = sel.vid + sel.tab;
+  const tabs = [['perf', 'Parts'], ['paint', 'Paint'], ['acc', 'Extras'], ['setup', 'Setup']].map(([id, n]) => `<button class="gt ${sel.tab === id ? 'on' : ''}" data-act="gtab" data-t="${id}">${n}</button>`).join('');
+  const price = (c) => `${fmtNum(c)} credits`;
   let body = '';
   if (sel.tab === 'perf') {
-    body = MODS.map((m) => {
-      const lv = gar.mods[m.id] || 0, next = m.cost[lv];
-      const pips = [0, 1, 2].map((k) => `<i class="${k < lv ? 'on' : ''}"></i>`).join('');
-      return `<div class="mod"><div><b>${escHtml(m.name)}</b><small>${escHtml(lv ? m.eff[lv - 1] : m.desc)}</small></div><span class="pips">${pips}</span>
-        ${lv < 3 ? `<button class="buy ${g.save.credits >= next ? '' : 'poor'}" data-act="buymod" data-id="${m.id}">${fmtNum(next)} cr</button>` : '<span class="maxed">MAX</span>'}</div>`;
-    }).join('');
     const P = makeCarParams(veh, { mods: gar.mods, setup: gar.setup, acc: gar.acc }), P0 = makeCarParams(veh, {});
     const row = (n, a, b, unit, dec) => `<div class="pstat"><span>${n}</span><b>${a.toFixed(dec || 0)}${unit}</b>${Math.abs(a - b) > 0.01 ? `<em>${a > b ? '+' : ''}${(a - b).toFixed(dec || 0)}</em>` : ''}</div>`;
-    const a60 = accelTime(P), a60b = accelTime(P0);
-    const mast = masteryOf(gar.log), L = gar.log;
-    const spec = `<div class="pstats">${row('Top speed', P.vTop * 3.6, P0.vTop * 3.6, ' km/h')}${row('Power', P.power / 1000, P0.power / 1000, ' kW', 1)}${row('Weight', P.mass, P0.mass, ' kg')}${row('Toughness', P.dur * 100, P0.dur * 100, '%')}
-      ${a60 ? row('0–60 km/h', a60, a60b, ' s', 1) : ''}${row('Power to weight', P.power / P.mass, P0.power / P0.mass, ' W/kg')}</div>
-      <p class="dim spec">${escHtml(P.gb.name)} · ${veh.drive === 'AWD' ? 'four-wheel drive' : 'rear-wheel drive'}${P.turbo ? ' · turbo' : ''}${P.electric ? ' · regenerative braking' : ''}${P.pivot ? ' · zero-turn pivot steering' : ''}</p>
-      <div class="logbook"><b>Logbook</b><span>${L.km.toFixed(1)} km</span><span>${L.stages} stages</span><span>${L.wins || 0} wins</span><span>top ${Math.round(L.top || 0)} km/h</span><span>${(L.air || 0).toFixed(0)} s airborne</span>
-      <em>Mastery ${mast.lv}/5${mast.lv ? ' · +' + Math.round(mast.bonus * 100) + '% credits' : ''}${mast.next ? ' · next at ' + mast.next + ' km' : ''}</em></div>`;
-    body = spec + body;
+    const a60 = accelTime(P), a60b = accelTime(P0), mast = masteryOf(gar.log), L = gar.log;
+    body = `<div class="pstats">${row('Top speed', P.vTop * 3.6, P0.vTop * 3.6, ' km/h')}${row('Power', P.power / 1000, P0.power / 1000, ' kW', 1)}${row('Weight', P.mass, P0.mass, ' kg')}${row('Toughness', P.dur * 100, P0.dur * 100, '%')}${a60 ? row('0 to 60 km/h', a60, a60b, ' s', 1) : ''}${row('Power to weight', P.power / P.mass, P0.power / P0.mass, ' W/kg')}</div>
+      <p class="dim spec">${escHtml([P.gb.name, veh.drive === 'AWD' ? 'four-wheel drive' : 'rear-wheel drive', P.turbo && 'turbo', P.electric && 'regenerative braking', P.pivot && 'turns on the spot'].filter(Boolean).join(', '))}</p>
+      ${MODS.map((m) => { const lv = gar.mods[m.id] || 0, next = m.cost[lv]; return `<div class="mod"><span><b>${escHtml(m.name)}</b><small>${escHtml(lv ? m.eff[lv - 1] : m.desc)}</small></span><span class="pips" title="${lv} of 3">${[0, 1, 2].map((k) => `<i class="${k < lv ? 'on' : ''}"></i>`).join('')}</span>${lv < 3 ? `<button class="buy ${cr >= next ? '' : 'poor'}" data-act="buymod" data-id="${m.id}">${price(next)}</button>` : '<span class="maxed">Fully built</span>'}</div>`; }).join('')}
+      <h4>This vehicle so far</h4><div class="logbook">${L.stages ? `<span>${L.km.toFixed(1)} km</span><span>${L.stages} stage${L.stages === 1 ? '' : 's'}</span><span>${L.wins || 0} won</span><span>${Math.round(L.top || 0)} km/h at best</span><span>${(L.air || 0).toFixed(0)} s in the air</span>` : '<span>Not driven yet.</span>'}<em>Mastery ${mast.lv} of 5${mast.lv ? ', pays ' + Math.round(mast.bonus * 100) + '% more credits' : ''}${mast.next ? '. Next level at ' + mast.next + ' km' : ''}.</em></div>`;
   } else if (sel.tab === 'paint') {
-    const p = gar.paint;
-    const sw = (key, cur) => `<div class="swatches">${PALETTE.map((c) => `<button class="sw ${cur === c ? 'on' : ''}" style="background:${c}" data-act="gpaint" data-key="${key}" data-val="${c}" aria-label="${c}"></button>`).join('')}</div>`;
-    const dirt = gar.dirt ? gar.dirt.v : 0;
-    body = `<h4>Finish</h4><div class="seg wrap">${FINISHES.map((x) => `<button class="${(p.finish || 'gloss') === x.id ? 'on' : ''}" data-act="gpaint" data-key="finish" data-val="${x.id}">${x.name}</button>`).join('')}</div>
-      <h4>Main colour</h4>${sw('primary', p.primary || veh.paint[0])}<h4>Accent colour</h4>${sw('secondary', p.secondary || veh.paint[1])}
-      <h4>Livery</h4><div class="seg wrap">${PATTERNS.map((x) => `<button class="${(p.pattern || 'solid') === x.id ? 'on' : ''}" data-act="gpaint" data-key="pattern" data-val="${x.id}">${x.name}</button>`).join('')}</div>
-      <h4>Rims</h4><div class="swatches">${RIMS.map((c) => `<button class="sw ${(p.rim || '#c9ccd1') === c ? 'on' : ''}" style="background:${c}" data-act="gpaint" data-key="rim" data-val="${c}" aria-label="${c}"></button>`).join('')}</div>
-      <h4>Race number</h4><div class="numrow"><button class="btn small" data-act="gnum" data-d="-1">−</button><b>${p.number || 7}</b><button class="btn small" data-act="gnum" data-d="1">+</button><button class="btn small" data-act="gnum" data-d="10">+10</button></div>
-      <h4>Car wash</h4><div class="numrow"><span class="dim">${dirt > 0.05 ? Math.round(dirt * 100) + '% dirty' : 'Spotless'}</span>${dirt > 0.05 ? '<button class="btn small" data-act="gwash">Wash · 50 cr</button>' : ''}</div>
+    const p = gar.paint, dirt = gar.dirt ? gar.dirt.v : 0;
+    const sw = (key, cur, list) => `<div class="swatches">${list.map((c) => `<button class="sw ${cur === c ? 'on' : ''}" style="background:${c}" data-act="gpaint" data-key="${key}" data-val="${c}" aria-label="${c}"></button>`).join('')}</div>`, seg = (key, cur, list) => `<div class="seg wrap">${list.map((x) => `<button class="${cur === x.id ? 'on' : ''}" data-act="gpaint" data-key="${key}" data-val="${x.id}">${x.name}</button>`).join('')}</div>`;
+    body = `<h4>Main color</h4>${sw('primary', p.primary || veh.paint[0], PALETTE)}<h4>Second color</h4>${sw('secondary', p.secondary || veh.paint[1], PALETTE)}<h4>Rims</h4>${sw('rim', p.rim || '#c9ccd1', RIMS)}
+      <h4>Pattern</h4>${seg('pattern', p.pattern || 'solid', PATTERNS)}<h4>Finish</h4>${seg('finish', p.finish || 'gloss', FINISHES)}
+      <h4>Race number</h4><div class="numrow"><button class="btn small" data-act="gnum" data-d="-1" aria-label="One lower">−</button><b>${p.number || 7}</b><button class="btn small" data-act="gnum" data-d="1" aria-label="One higher">+</button><button class="btn small" data-act="gnum" data-d="10">+10</button></div>
+      <h4>Mud</h4><div class="numrow"><span>${dirt > 0.05 ? Math.round(dirt * 100) + '% dirty' : 'Clean'}</span>${dirt > 0.05 ? '<button class="btn small" data-act="gwash">Wash it, 50 credits</button>' : ''}</div>
       <h4>Horn</h4><div class="seg wrap">${HORNS.map((x) => `<button class="${(gar.horn || 'beep') === x.id ? 'on' : ''}" data-act="ghorn" data-val="${x.id}">${x.name}</button>`).join('')}</div>`;
   } else if (sel.tab === 'acc') {
-    body = ACCESSORIES.map((a) => {
-      const own = gar.owned[a.id], on = gar.acc[a.id];
-      return `<div class="mod"><div><b>${escHtml(a.name)}</b><small>${escHtml(a.desc)}</small></div>
-        ${own ? `<button class="buy ${on ? 'on' : ''}" data-act="gacc" data-id="${a.id}">${on ? 'Fitted' : 'Fit'}</button>` : `<button class="buy ${g.save.credits >= a.cost ? '' : 'poor'}" data-act="buyacc" data-id="${a.id}">${fmtNum(a.cost)} cr</button>`}</div>`;
-    }).join('');
+    body = ACCESSORIES.map((a) => { const own = gar.owned[a.id], on = gar.acc[a.id]; return `<div class="mod"><span><b>${escHtml(a.name)}</b><small>${escHtml(a.desc)}</small></span><span></span>${own ? `<button class="buy ${on ? 'on' : ''}" data-act="gacc" data-id="${a.id}">${on ? 'Take off' : 'Fit it'}</button>` : `<button class="buy ${cr >= a.cost ? '' : 'poor'}" data-act="buyacc" data-id="${a.id}">${price(a.cost)}</button>`}</div>`; }).join('');
   } else {
-    const su = gar.setup, gear = su.gear || 0;
-    const segS = (key, vals, cur) => `<div class="seg">${vals.map(([v, n]) => `<button class="${String(cur) === String(v) ? 'on' : ''}" data-act="gset" data-key="${key}" data-val="${v}">${n}</button>`).join('')}</div>`;
-    body = `<h4>Quick setup</h4><div class="seg wrap">${Object.keys(SETUP_PRESETS).map((k) => `<button data-act="gpreset" data-val="${k}">${SETUP_PRESETS[k].name}</button>`).join('')}<button data-act="gpreset" data-val="reset">Reset</button></div>
-      <h4>Gearing</h4><p class="dim">Short gears accelerate harder; long gears raise the top speed.</p>
-      <div class="seg">${[[-1, 'Short'], [-0.5, 'Shorter'], [0, 'Standard'], [0.5, 'Longer'], [1, 'Long']].map(([v, n]) => `<button class="${gear === v ? 'on' : ''}" data-act="ggear" data-val="${v}">${n}</button>`).join('')}</div>
-      <h4>Differential</h4><p class="dim">Open turns in sharply but spins the inside wheel; locked finds traction everywhere but pushes wide.</p>${segS('diff', [['open', 'Open'], ['lsd', 'Limited-slip'], ['locked', 'Locked']], su.diff || 'lsd')}
-      <h4>Brake bias</h4><p class="dim">More rear bias rotates the car under braking; more front is stable.</p>${segS('bias', [[0.54, 'Rear'], [0.58, '58% F'], [0.62, '62% F'], [0.66, '66% F'], [0.7, 'Front']], su.bias != null ? su.bias : 0.62)}
-      <h4>Steering ratio</h4>${segS('steer', [[-1, 'Slow'], [0, 'Standard'], [1, 'Quick']], su.steer || 0)}
-      <h4>Ride height</h4><p class="dim">Low is planted on tarmac; high clears rocks and soaks up big landings.</p>${segS('ride', [[-1, 'Low'], [0, 'Standard'], [1, 'High']], su.ride || 0)}
-      <h4>Springs</h4><p class="dim">Soft rides bumps and jumps; hard cuts body roll on smooth roads.</p>${segS('springs', [[-1, 'Soft'], [0, 'Medium'], [1, 'Hard']], su.springs || 0)}
-      <h4>Default tyres (Quick Race / Time Trial)</h4><div class="seg wrap">${Object.keys(TIRES).map((k) => `<button class="${gar.tires === k ? 'on' : ''}" data-act="gtyre" data-val="${k}">${TIRES[k].name}</button>`).join('')}</div>
-      <p class="dim">In a championship you choose tyres for each rally and at the service park.</p>`;
+    const su = gar.setup, segS = (key, vals, cur, act) => `<div class="seg">${vals.map(([v, n]) => `<button class="${String(cur) === String(v) ? 'on' : ''}" data-act="${act || 'gset'}" data-key="${key}" data-val="${v}">${n}</button>`).join('')}</div>`;
+    body = `<h4>Set everything for</h4><div class="seg wrap">${Object.keys(SETUP_PRESETS).map((k) => `<button data-act="gpreset" data-val="${k}">${SETUP_PRESETS[k].name}</button>`).join('')}<button data-act="gpreset" data-val="reset">Back to standard</button></div>
+      <h4>Gearing</h4><p class="dim">Short pulls harder. Long goes faster flat out.</p>${segS('gear', [[-1, 'Short'], [-0.5, 'Shorter'], [0, 'Standard'], [0.5, 'Longer'], [1, 'Long']], su.gear || 0, 'ggear')}
+      <h4>Differential</h4><p class="dim">Open turns in sharply but spins the inside wheel. Locked finds grip anywhere but pushes wide.</p>${segS('diff', [['open', 'Open'], ['lsd', 'Limited slip'], ['locked', 'Locked']], su.diff || 'lsd')}
+      <h4>Brake balance</h4><p class="dim">To the rear turns the car as you brake. To the front keeps it straight.</p>${segS('bias', [[0.54, 'Rear'], [0.58, '58% front'], [0.62, '62% front'], [0.66, '66% front'], [0.7, 'Front']], su.bias != null ? su.bias : 0.62)}
+      <h4>Steering</h4>${segS('steer', [[-1, 'Slow'], [0, 'Standard'], [1, 'Quick']], su.steer || 0)}
+      <h4>Ride height</h4><p class="dim">Low sits down on tarmac. High clears rocks and takes big landings.</p>${segS('ride', [[-1, 'Low'], [0, 'Standard'], [1, 'High']], su.ride || 0)}
+      <h4>Springs</h4><p class="dim">Soft rides bumps and jumps. Hard leans less on smooth roads.</p>${segS('springs', [[-1, 'Soft'], [0, 'Medium'], [1, 'Hard']], su.springs || 0)}
+      <h4>Tyres</h4><p class="dim">For quick races and time trials. In a championship you choose them rally by rally.</p><div class="seg wrap">${Object.keys(TIRES).map((k) => `<button class="${(gar.tires || 'all') === k ? 'on' : ''}" data-act="gtyre" data-val="${k}">${TIRES[k].name}</button>`).join('')}</div>`;
   }
   this.screen(`<div class="garage"><div class="g-panel">
-    <header class="s-head"><button class="btn back" data-act="gback">‹ Back</button><h2>Garage</h2><span class="cred">${fmtNum(g.save.credits || 0)} cr</span></header>
-    <div class="tabs">${vlist}</div>
-    <div class="g-veh"><b>${escHtml(veh.name)}</b> <small>${escHtml(CLASS_BY_ID[veh.cls].one)} · ${escHtml(veh.desc)}</small></div>
+    ${pageHead('Garage', 'gback', `<span class="right">${fmtNum(cr)} credits</span>`)}
+    <div class="g-veh"><span><b>${escHtml(veh.name)}</b><small>${escHtml(veh.desc)}</small></span><button class="btn small" data-act="gpick">Change vehicle</button></div>
     <div class="gtabs">${tabs}</div>
     <div class="g-body">${body}</div>
-    <button class="btn big go" data-act="guse">Drive this one ›</button>
+    <button class="btn big go" data-act="guse">Drive this one</button>
   </div></div>`, 'garage-screen');
+  if (again) this.root.scrollTop = top;
 };
-UI.prototype.act_gback = function () { this.g.closeShowroom(); this.g.toMenu(); };
-UI.prototype.act_gveh = function (d) { this.gsel.vid = d.id; this.g.setShowroomVehicle(d.id); this.showGarage(); };
+UI.prototype.act_gback = function () {
+  const g = this.g, b = g.garageBack; g.thumbs.forget(this.gsel.vid); g.closeShowroom();
+  if (b) { g.garageBack = null; g.toMenuQuiet(); this.hideAll(); b(); return; }
+  g.toMenu();
+};
+UI.prototype.act_gpick = function () { const g = this.g, back = () => { g.openShowroom(this.gsel.vid); this.showGarage(); }; g.closeShowroom(); g.kmenu.vehicles(back, (id) => { g.kmenu.close(); this.gsel.vid = id; back(); }); };
 UI.prototype.act_gtab = function (d) { this.gsel.tab = d.t; this.showGarage(); };
+UI.prototype.short = function (cost) { this.g.toast(`That costs ${fmtNum(cost)} credits and you have ${fmtNum(this.g.save.credits || 0)}. Every finished race pays some.`); };
 UI.prototype.act_buymod = function (d) {
   const g = this.g, gar = garageOf(g.save, this.gsel.vid), m = MODS.find((x) => x.id === d.id), lv = gar.mods[m.id] || 0, cost = m.cost[lv];
   if (lv >= 3) return;
-  if ((g.save.credits || 0) < cost) { g.toast('Not enough credits. Race to earn more!'); return; }
+  if ((g.save.credits || 0) < cost) return this.short(cost);
   g.save.credits -= cost; gar.mods[m.id] = lv + 1; g.persist();
-  g.toast(m.name + ' upgraded to stage ' + (lv + 1));
+  g.toast(`${m.name}: level ${lv + 1} of 3 fitted`);
   this.showGarage();
 };
 UI.prototype.act_buyacc = function (d) {
   const g = this.g, gar = garageOf(g.save, this.gsel.vid), a = ACCESSORIES.find((x) => x.id === d.id);
-  if ((g.save.credits || 0) < a.cost) { g.toast('Not enough credits. Race to earn more!'); return; }
+  if ((g.save.credits || 0) < a.cost) return this.short(a.cost);
   g.save.credits -= a.cost; gar.owned[a.id] = true; gar.acc[a.id] = true; g.persist();
   g.setShowroomVehicle(this.gsel.vid); this.showGarage();
 };
@@ -6783,12 +6677,16 @@ UI.prototype.act_gpreset = function (d) {
 };
 UI.prototype.act_gwash = function () {
   const g = this.g, gar = garageOf(g.save, this.gsel.vid);
-  if ((g.save.credits || 0) < 50) { g.toast('Not enough credits. Race to earn more!'); return; }
-  g.save.credits -= 50; gar.dirt = { v: 0, c: '#8a7a60' }; g.persist(); g.toast('Squeaky clean');
+  if ((g.save.credits || 0) < 50) return this.short(50);
+  g.save.credits -= 50; gar.dirt = { v: 0, c: '#8a7a60' }; g.persist(); g.toast('Washed');
   g.setShowroomVehicle(this.gsel.vid); this.showGarage();
 };
 UI.prototype.act_gtyre = function (d) { const gar = garageOf(this.g.save, this.gsel.vid); gar.tires = d.val; this.g.persist(); this.showGarage(); };
-UI.prototype.act_guse = function () { this.g.save.vehicle = this.gsel.vid; this.g.persist(); this.g.toast(VEHICLE_BY_ID[this.gsel.vid].name + ' selected'); };
+UI.prototype.act_guse = function () {
+  const g = this.g, id = this.gsel.vid; g.pick.veh = id; g.save.vehicle = id; g.persist();
+  if (!g.garageBack) g.toast(VEHICLE_BY_ID[id].name + ' is ready for your next race'); this.act_gback();
+};
+
 
 Game.prototype.rumble = function (strong, weak, ms) {
   if (!this.settings.rumble) return;
@@ -6814,7 +6712,7 @@ Game.prototype.recordFrame = function (s, dt) {
   (s.rep || (s.rep = [])).push([s.t + s.finT, c.x, c.y, c.z, c.yaw, c.gF, c.gR, c.steer, c.u, c.air > 0.05 ? 1 : 0, c.vx, c.vz, c.thr, c.aLat, c.aLong, c.skid, c.vy]);
 };
 Game.prototype.startReplay = function () {
-  const s = this.session; if (!s || !s.rep || s.rep.length < 4) { this.toast('No replay recorded'); return; }
+  const s = this.session; if (!s || !s.rep || s.rep.length < 4) { this.toast('There is no replay for this run. Drive a little further and one is kept.'); return; }
   this.resultsHTML = this.ui.root.innerHTML; this.resultsCls = this.ui.root.className;
   this.ui.hideAll();
   const c = s.car;
@@ -6840,9 +6738,9 @@ Game.prototype.stopReplay = function () {
 Game.prototype.updateReplayBar = function () {
   const s = this.session; if (!s || !s.replay) return;
   const R = s.replay;
-  $('#rp-play').textContent = R.playing ? '❚❚' : '▶';
-  $('#rp-speed').textContent = R.speed + '×';
-  $('#rp-cam').textContent = R.auto ? 'Auto cam' : this.rig.view.name;
+  $('#rp-play').textContent = R.playing ? 'Pause' : 'Play';
+  $('#rp-speed').textContent = 'Speed ' + R.speed + '×';
+  $('#rp-cam').textContent = R.auto ? 'View: TV' : 'View: ' + this.rig.view.name;
 };
 Game.prototype.replayFrame = function (s, dt) {
   const R = s.replay, F = s.rep, p = R.proxy, st = s.st;
@@ -7149,51 +7047,90 @@ const k0_rigUpdate = CameraRig.prototype.update; CameraRig.prototype.update = fu
 const TRACKS = window.RALLY_ROUTES || {}, kph = (g, v) => g.settings.units === 'mph' ? Math.round(v / 1.609) + ' mph' : Math.round(v) + ' km/h', dist = (g, km) => g.settings.units === 'mph' ? (km / 1.609).toFixed(1) + ' mi' : km.toFixed(1) + ' km';
 Game.prototype.kitInit = function () {
   this.kit = { ALL_COURSES, WORLDS, VEHICLES, VEHICLE_BY_ID, SURFACES, CAMERAS, TOD, WEATHER, Autopilot, Car, makeCarParams, speedProfile, gearboxOf, vehicleRatings, DS, build: (...a) => buildStageFull(...a) };
-  const g = this, s0 = g.save.pick || {}; const S = this.pick = Object.assign({ veh: g.save.vehicle, map: ALL_COURSES[0].id, rev: false, wx: 'default', tod: 'default', mode: 'quick', diff: g.save.diff == null ? 1 : g.save.diff, practice: false, weapon: 'fitted' }, s0); S.veh = VEHICLE_BY_ID[g.save.vehicle] ? g.save.vehicle : 'fairway_flyer'; Kit.theme('#ffd400', '#111', getComputedStyle(document.body).fontFamily);
-  const vlist = () => VEHICLES.map((v) => { const R = vehicleRatings(v); return { id: v.id, name: v.name, year: v.year || '', kind: v.kind || CLASS_BY_ID[v.cls].one, cls: v.group || CLASS_BY_ID[v.cls].name, desc: v.desc, stats: { 'Top speed': R.speed, Accel: R.accel, Handling: R.handling, Toughness: R.tough, 'Rough ground': R.rough }, facts: [['Top speed', kph(g, v.top)], ['Power', v.kw + ' kW'], ['Weight', v.mass + ' kg in the game'], ['Drive', v.kit && v.kit.f.includes('float') ? 'floats, no wheels' : v.kit && v.kit.tracked ? 'tracks' : v.drive === 'AWD' ? 'all wheels' : 'rear'], ['Gears', gearboxOf(v).name || (gearboxOf(v).n || 1) + '-speed'], ['Weapon', v.weapon && v.weapon !== 'none' ? v.weapon : 'none fitted, add one before the race']] }; });
-  const order = [WORLDS[WORLDS.length - 1], ...WORLDS.slice(0, -1)], maps = order.flatMap((w) => w.courses.map((c) => { const W = c.land || w, t = () => (TRACKS[c.id] || {}).d || {}; return { id: c.id, name: c.name, place: w.country, photo: 'stages/' + c.id + '.webp', get info() { return dist(g, c.km) + ' · ' + SURF_ICON[W.surface] + ' · ' + CHAR_LABEL[c.char]; }, blurb: c.off ? W.country + '. ' + c.blurb : w.name + '. ' + w.blurb, wxName: WEATHER[c.weather].label, get tag() { const r = g.save.records[c.id]; return r ? fmtTime(r.t) + (r.medal ? ' ' + r.medal : '') : ''; }, get facts() { const r = g.save.records[c.id], r2 = g.save.records[c.id + '-r'], d = t(); return [['Length', dist(g, c.km)], ['Surface', d.sf || SURF_ICON[W.surface]], ['Corners', d.c ? `${d.c}, ${d.tight} of them tight` : CHAR_LABEL[c.char]], ['Climb and drop', d.up != null ? `${d.up} m up, ${d.dn} m down` : ''], ['Jumps', String(d.j || 0)], ['Width', d.w ? d.w + ' m' : ''], ['Weather', WEATHER[c.weather].label + ', ' + TOD[c.tod].label.toLowerCase()], ['Best from A', r ? fmtTime(r.t) : 'not set'], ['Best from B', r2 ? fmtTime(r2.t) : 'not set']].filter((q) => q[1]); } }; }));
+  const g = this, s0 = g.save.pick || {}; const S = this.pick = Object.assign({ veh: g.save.vehicle, map: ALL_COURSES[0].id, rev: false, wx: 'default', tod: 'default', mode: 'quick', diff: g.save.diff == null ? 1 : g.save.diff, practice: false, weapon: 'fitted' }, s0); S.veh = VEHICLE_BY_ID[g.save.vehicle] ? g.save.vehicle : 'fairway_flyer'; Kit.theme('#ffd400', '#14261b', getComputedStyle(document.body).fontFamily); { const k = $$('style', document.head).find((e) => e.textContent.includes('#rk{')); if (k) document.head.prepend(k); } // ui.css has the last word over the kit's look
+  const vlist = () => VEHICLES.map((v) => { const R = vehicleRatings(v); return { id: v.id, rate: R, name: v.name, year: v.year || '', kind: v.kind || CLASS_BY_ID[v.cls].one, cls: v.group || CLASS_BY_ID[v.cls].name, desc: v.desc, stats: { 'Top speed': R.speed, Accel: R.accel, Handling: R.handling, Toughness: R.tough, 'Rough ground': R.rough }, facts: [['Top speed', kph(g, v.top)], ['Power', (v.kw < 10 ? v.kw.toFixed(1) : Math.round(v.kw)) + ' kW'], ['Weight', v.mass + ' kg in the game'], ['Drive', v.kit && v.kit.f.includes('float') ? 'floats, no wheels' : v.kit && v.kit.tracked ? 'tracks' : v.drive === 'AWD' ? 'all wheels' : 'rear'], ['Gears', gearboxOf(v).name || (gearboxOf(v).n || 1) + '-speed'], ['Weapon', v.weapon && v.weapon !== 'none' ? v.weapon : 'none fitted, add one before the race']] }; });
+  const order = [WORLDS[WORLDS.length - 1], ...WORLDS.slice(0, -1)], maps = order.flatMap((w) => w.courses.map((c) => { const W = c.land || w, t = () => (TRACKS[c.id] || {}).d || {}; return { id: c.id, name: c.name, place: w.country, photo: 'stages/' + c.id + '.webp', get info() { return dist(g, c.km) + ', ' + SURF_ICON[W.surface].toLowerCase() + ', ' + CHAR_LABEL[c.char].toLowerCase(); }, blurb: c.off ? W.country + '. ' + c.blurb : w.name + '. ' + w.blurb, wxName: WEATHER[c.weather].label, get tag() { const r = g.save.records[c.id]; return r ? fmtTime(r.t) : ''; }, get a() { return g.save.records[c.id]; }, get b() { return g.save.records[c.id + '-r']; }, get par() { return t().par; }, get facts() { const r = g.save.records[c.id], r2 = g.save.records[c.id + '-r'], d = t(); return [['Length', dist(g, c.km)], ['Surface', d.sf || SURF_ICON[W.surface]], ['Corners', d.c ? `${d.c}, ${d.tight} of them tight` : CHAR_LABEL[c.char]], ['Climb and drop', d.up != null ? `${d.up} m up, ${d.dn} m down` : ''], ['Jumps', String(d.j || 0)], ['Width', d.w ? d.w + ' m' : ''], ['Weather', WEATHER[c.weather].label + ', ' + TOD[c.tod].label.toLowerCase()], ['Best from A', r ? fmtTime(r.t) : 'not set'], ['Best from B', r2 ? fmtTime(r2.t) : 'not set']].filter((q) => q[1]); } }; }));
   const model = (id) => { const v = VEHICLE_BY_ID[id], gar = garageOf(g.save, id), p = gar.paint || {}, M = buildVehicleModel(v, { primary: p.primary || v.paint[0], secondary: p.secondary || v.paint[1], number: p.number || 7, rim: p.rim || '#c9ccd1', pattern: p.pattern || 'solid', finish: p.finish, acc: gar.acc }, g.playerCrew().colors); M.tireMat.color.set('#1b1b1b'); return M.root; };
-  this.thumbs = new Kit.Thumbs(THREE, model, { exp: 1.0, env: (sc, r) => { const pm = new THREE.PMREMGenerator(r), t = new THREE.Scene(); t.background = new THREE.Color('#9fb4c4'); const m = new THREE.Mesh(new THREE.BoxGeometry(6, 1, 6), new THREE.MeshBasicMaterial({ color: '#ffffff' })); m.position.y = 6; t.add(m); sc.environment = pm.fromScene(t, 0.03).texture; } });
-  this.kmenu = new Kit.Menu({ state: S, thumbs: this.thumbs, click: () => g.audio.ui(), save: () => { g.save.vehicle = S.veh; g.save.diff = +S.diff; g.save.pick = Object.assign({}, S); g.persist(); }, opened: () => g.ui.hideAll(), vehicles: vlist, maps: () => maps,
-    route: (id) => { const r = TRACKS[id]; return r && { p: r.p, h: r.h, ends: [0, 1].map((e) => { const a = r.h[0], b = r.h[r.h.length - 1], d = e ? a - b : b - a; return `Sets off on ${r.e[e].toLowerCase()}, ${Math.abs(d) < 3 ? 'much the same height at both ends' : d > 0 ? 'finishes ' + Math.round(d) + ' m higher' : 'finishes ' + Math.round(-d) + ' m lower'}`; }) }; },
+  this.thumbs = new Kit.Thumbs(THREE, model, { exp: 1.0, bg: 0xcfdabd, floor: false, env: (sc, r) => { const pm = new THREE.PMREMGenerator(r), t = new THREE.Scene(); t.background = new THREE.Color('#9fb4c4'); const m = new THREE.Mesh(new THREE.BoxGeometry(6, 1, 6), new THREE.MeshBasicMaterial({ color: '#ffffff' })); m.position.y = 6; t.add(m); sc.environment = pm.fromScene(t, 0.03).texture; } });
+  this.kmenu = new CardMenu({ game: g, state: S, thumbs: this.thumbs, click: () => g.audio.ui(), save: () => { g.save.vehicle = S.veh; g.save.diff = +S.diff; g.save.pick = Object.assign({}, S); g.persist(); }, opened: () => g.ui.hideAll(), vehicles: vlist, maps: () => maps,
+    route: (id) => { const r = TRACKS[id]; return r && { p: r.p, h: r.h, ends: [0, 1].map((e) => { const a = r.h[0], b = r.h[r.h.length - 1], d = e ? a - b : b - a; return `sets off on ${r.e[e].toLowerCase()}, ${Math.abs(d) < 3 ? 'much the same height at both ends' : d > 0 ? 'finishes ' + Math.round(d) + ' m higher' : 'finishes ' + Math.round(-d) + ' m lower'}`; }) }; },
     weather: () => WX_GROUPS.map(([n, l]) => [n, l.map((k) => [k, WEATHER[k].label])]), wxFor: (m) => { const c = courseById(m.id), W = c.land || WORLDS[c.world], cold = (W.terrain.snowCover || 0) > 0.3, dry = ['desert', 'savanna'].includes(KBIO[W.id]); return cold ? ['clear', 'overcast', 'flurries', 'snow', 'blizzard', 'mist', 'gusts'] : dry ? ['clear', 'clear', 'intervals', 'dust', 'heat', 'sandstorm', 'gusts', 'storm'] : ['clear', 'clear', 'intervals', 'overcast', 'drizzle', 'rain', 'storm', 'mist', 'fog', 'gale', 'gusts']; },
     tods: TODS, modes: [['quick', 'Quick race, eleven rivals'], ['tt', 'Time trial, your own ghost']], diffs: DIFFICULTY.map((d, i) => [i, d.name]),
-    extra: (Q) => { const gar = garageOf(g.save, Q.veh); return `<h4>Tyres</h4><div class="rk-row">${Object.keys(TIRES).map((k) => `<button class="rk-b ${(gar.tires || 'all') === k ? 'on' : ''}" data-a="tyre" data-v="${k}">${TIRES[k].name}</button>`).join('')}</div>`; }, extraActs: (Q, again) => ({ tyre: (k) => { garageOf(g.save, Q.veh).tires = k; again(); } }),
+    extraActs: (Q, again) => ({ tyre: (k) => { garageOf(g.save, Q.veh).tires = k; again(); } }),
     tune: (id, back) => { g.kmenu.close(); g.save.vehicle = S.veh = id; g.garageBack = back; g.ui.gsel = { vid: id, tab: 'setup' }; g.openShowroom(id); g.ui.showGarage(); }, race: (Q) => g.kitRace(Q), fly: (Q, back) => g.kitFly(Q, back) });
-  const key = { go: ['W or ↑', 'RT'], brake: ['S or ↓', 'LT'], steer: ['A and D or ← →', 'the left stick'], hand: ['Space', 'A'], view: ['C', 'Select'], rec: ['R', 'X'] };
+  const key = { go: ['W or ↑', 'RT'], brake: ['S or ↓', 'LT'], steer: ['A and D or ← →', 'the left stick'], hand: ['Space', 'A'], view: ['C', 'Select'], rec: ['R', 'X'] }; this.coachKeys = key;
   this.coach = new Kit.Coach({ go: key.go, rec: key.rec, lessons: key, top: '76px', units: () => g.settings.units, rumble: (a, b, ms) => g.rumble(a, b, ms), recover: () => { const s = g.session; if (s && s.phase === 'run' && !g.paused) g.resetCar(s, 'Back on the road'); }, restart: () => { const s = g.session; if (s && s.opts) g.startStage(s.opts); }, rows: [['Go', 'W', 'RT'], ['Brake / reverse', 'S', 'LT'], ['Steer', 'A D', 'L-stick'], ['Slide', 'Space', 'A'], ['Recover', 'R', 'X'], ['Next view', 'C', 'Select'], ['Pause', 'Esc', 'Menu']] });
   this.knav = new Kit.Nav({ root: () => !g.kmenu.on && g.nav.active() && !(g.session && g.session.replay) ? g.nav.root() : g.session && g.session.replay && $('#replay') ? $('#replay') : null, keys: true, cls: 'rk-focus', tabs: '.tabs,.gtabs', sel: 'button:not([disabled]),[data-act]:not([disabled])', back: () => { if (g.session && g.session.replay) g.stopReplay(); else if (performance.now() - (g.repEnd || 0) > 500) g.nav.back(); }, start: () => { const r = g.nav.root(), b = r && (r.querySelector('.btn.go') || r.querySelector('[data-act=resume]')); if (b) b.click(); }, sound: () => g.audio.ui() });
   document.addEventListener('mouseover', (e) => { const r = g.nav.root(), b = r && e.target.closest && e.target.closest('button,[data-act]'); if (b && r.contains(b)) g.knav.set(b, true); });
 };
 Game.prototype.kitRace = function (Q) { const c = courseById(Q.map); this.startStage({ wi: c.world, ci: c.index, mode: Q.mode, vehicle: Q.veh, rev: !!Q.rev, wx: Q.wx, tod: Q.tod, practice: !!Q.practice, weapon: Q.weapon, quickStart: true }); };
 Game.prototype.kitFly = function (Q, back) {
-  const g = this, c = courseById(Q.map); this.closeShowroom(); this.loading(true, 'Building ' + c.name + '…'); setTimeout(() => { const old = g.session; g.session = null; g.disposeSession(old); try { const s = g.buildSession(c.world, c.index, Q.veh, 'attract', { rev: !!Q.rev, wx: Q.wx === 'random' ? 'default' : Q.wx, tod: Q.tod === 'random' ? 'default' : Q.tod }); s.fly = { t: 0, back }; s.M.root.visible = false; g.session = s; g.input.takeEdges(); } catch (e) { console.error(e); g.toMenuQuiet(); back(); } g.loading(false); }, 40);
+  const g = this, c = courseById(Q.map); this.closeShowroom(); this.loading(true, c, !!Q.rev); setTimeout(() => { const old = g.session; g.session = null; g.disposeSession(old); try { const s = g.buildSession(c.world, c.index, Q.veh, 'attract', { rev: !!Q.rev, wx: Q.wx === 'random' ? 'default' : Q.wx, tod: Q.tod === 'random' ? 'default' : Q.tod }); s.fly = { t: 0, back }; s.M.root.visible = false; g.session = s; g.input.takeEdges(); } catch (e) { console.error(e); g.toMenuQuiet(); back(); g.toast('That map did not load, so there is no fly-over. Try another map.'); } g.loading(false); }, 40);
 };
 Game.prototype.tutorial = function () { this.startStage({ wi: 0, ci: 0, mode: 'tt', vehicle: this.pick.veh, practice: true, tutorial: true, quickStart: true, weapon: 'none' }); };
 
-// ---- title screen
-UI.prototype.showMenu = function () {
-  this.root.classList.remove('show'); this.root.innerHTML = ''; const g = this.g, ch = g.save.champ, crew = g.playerCrew(), v = VEHICLE_BY_ID[g.save.vehicle] || VEHICLES[0], R = vehicleRatings(v); g.pick.veh = v.id; const bar = (n, f) => `<div class="stat"><span>${n}</span><i><b style="width:${Math.round(f * 100)}%"></b></i></div>`;
-  this.menu.innerHTML = `<div class="m-panel kit"><div class="logo"><div class="logo-twr">Turf<i>War</i>Rally</div><div class="logo-tag">${VEHICLES.length} vehicles · ${ALL_COURSES.length} maps · ${WORLDS.length - 1} countries and an off-road category</div></div>
-    <div class="m-two"><div>${g.kmenu.cards()}<div class="m-stats">${bar('Top speed', R.speed)}${bar('Accel', R.accel)}${bar('Handling', R.handling)}${bar('Toughness', R.tough)}${bar('Rough ground', R.rough)}<small>${kph(g, v.top)} · ${v.kw} kW · ${v.mass} kg · ${v.drive === 'AWD' ? 'all-wheel drive' : 'rear-wheel drive'}</small></div></div>
-    <nav class="m-nav kit"><button class="btn big" data-act="krace">Quick race</button><button class="btn" data-act="krnd">Surprise me: go now</button><button class="btn" data-act="kchamp">${ch && !ch.done ? 'Continue championship' : 'Championship'}</button><button class="btn" data-act="kteach">Tutorial, two minutes</button><button class="btn" data-act="garage">Garage and tuning</button><button class="btn" data-act="crew">Team</button><button class="btn" data-act="records">Records</button><button class="btn" data-act="settings">Settings</button><button class="btn" data-act="help">How to play</button></nav></div>
-    <div class="m-foot">${crew.flag} ${escHtml(crew.team)} · ${fmtNum(g.save.credits || 0)} credits · Release 2.0 · Produced by Jack Orville Rose Jr</div></div>`;
-  this.menu.classList.add('show'); g.kmenu.paint(this.menu); for (const b of this.menu.querySelectorAll('[data-rk]')) b.addEventListener('click', () => { this.click(); g.kmenu.home(b.dataset.rk, () => this.showMenu()); });
-};
-UI.prototype.act_krace = function () { this.g.kmenu.home('race', () => this.showMenu()); };
-UI.prototype.act_krnd = function () { this.g.kmenu.surprise(); };
-UI.prototype.act_kteach = function () { this.g.tutorial(); };
-UI.prototype.act_kchamp = function () { if (this.g.save.taught || (this.g.save.champ && !this.g.save.champ.done)) return this.act_champ(); this.screen(`<div class="pause"><h2>New here?</h2><p>The championship runs over many stages and damage carries on between them. The tutorial takes about two minutes and covers the controls, the corner calls and how to get back on the road.</p><button class="btn big go" data-act="kteach">Do the tutorial first</button><button class="btn" data-act="kskip">Go straight to the championship</button><button class="btn" data-act="back">Back</button></div>`, 'clear'); };
-UI.prototype.act_kskip = function () { this.g.save.taught = true; this.g.persist(); this.act_champ(); };
-UI.prototype.act_pick = function (d) { if (d && d.mode) this.g.pick.mode = d.mode; this.act_krace(); };
-UI.prototype.act_restart = function () { const s = this.g.session; if (s) this.g.startStage(s.opts || { wi: s.wi, ci: s.ci, mode: s.mode, vehicle: s.veh.id }); };
-UI.prototype.act_next = function () { const s = this.g.session; this.g.startStage(Object.assign({}, s.opts, { ci: s.ci + 1 })); };
-UI.prototype.act_krec = function () { const s = this.g.session; this.act_resume(); if (s && s.phase === 'run') this.g.resetCar(s, 'Back on the road'); };
-const k0_showPause = UI.prototype.showPause; UI.prototype.showPause = function () { k0_showPause.call(this); const b = this.root.querySelector('[data-act=restart]'); if (b) { if (b.textContent.trim() === 'Restart stage') b.textContent = 'Restart stage (T)'; b.insertAdjacentHTML('afterend', '<button class="btn" data-act="krec">Recover to road (R)</button>'); } };
-const k0_gback = UI.prototype.act_gback; UI.prototype.act_gback = function () { const b = this.g.garageBack; if (b) { this.g.garageBack = null; this.g.closeShowroom(); this.g.toMenuQuiet(); this.hideAll(); this.g.thumbs.forget(this.gsel.vid); b(); return; } this.g.thumbs.forget(this.gsel.vid); k0_gback.call(this); };
-const k0_guse = UI.prototype.act_guse; UI.prototype.act_guse = function (d, e) { this.g.pick.veh = this.gsel.vid; this.g.save.vehicle = this.gsel.vid; this.g.persist(); if (this.g.garageBack) return this.act_gback(); k0_guse.call(this, d, e); };
-const k0_showGarage = UI.prototype.showGarage; UI.prototype.showGarage = function () { k0_showGarage.call(this); const t = this.root.querySelector('.tabs'); if (t) { const cls = this.gcls && vehiclesOfClass(this.gcls).some((v) => v.id === this.gsel.vid) ? this.gcls : VEHICLE_BY_ID[this.gsel.vid].cls; t.outerHTML = `<div class="kgv"><button class="btn small" data-act="gpick">Change vehicle</button><small>${escHtml(CLASS_BY_ID[cls].name)}</small></div>`; } };
-UI.prototype.act_gpick = function () { const g = this.g, back = () => { g.openShowroom(this.gsel.vid); this.showGarage(); }; g.closeShowroom(); g.kmenu.vehicles(back, (id) => { g.kmenu.close(); this.gsel.vid = id; back(); }); };
+// the shared menu's three screens, laid out as the card. Same choices, same buttons, same keys as the kit's own.
+const cssId = (s) => window.CSS && CSS.escape ? CSS.escape(s) : s;
+class CardMenu extends Kit.Menu {
+  // keep the place in a long list when the page redraws itself, and start a new list at its top
+  open(html, acts) {
+    const q = '[data-keep]', a = this.el.querySelector(q), same = a && this.scr === this.want && !this.fresh, top = same ? a.scrollTop : 0, t = this.el.querySelector('.rk-tabs'), tt = t ? t.scrollTop : 0;
+    super.open(html, acts); this.fresh = false; const b = this.el.querySelector(q), u = this.el.querySelector('.rk-tabs'); if (b && same) b.scrollTop = top; if (u) { u.scrollTop = tt; const o = u.querySelector('.on'); if (o) { const r = o.getBoundingClientRect(), p = u.getBoundingClientRect(); if (r.bottom > p.bottom || r.top < p.top) u.scrollTop += r.top - p.top - p.height / 2; } }
+  }
+  top(title, note) { return `<div class="rk-top"><button class="rk-back" data-a="back">‹ Back</button><h2>${escHtml(title)}</h2>${note ? `<span>${escHtml(note)}</span>` : ''}</div>`; }
+  index(list, cur, act, count) { return `<nav class="rk-tabs">${list.map((c) => `<button class="${c === cur ? 'on' : ''}" data-a="${act}" data-v="${escHtml(c)}">${escHtml(c)}<small>${count(c)}</small></button>`).join('')}</nav>`; }
+  facts(l) { return `<dl class="facts">${(l || []).map(([k, v]) => `<dt>${escHtml(k)}</dt><dd>${escHtml(v)}</dd>`).join('')}</dl>`; }
+
+  // ---- vehicles
+  vehicles(ret, pick) {
+    const h = this.h, S = this.S, all = h.vehicles(), cls = [...new Set(all.map((v) => v.cls))], cur = this.vSel || S.veh; if (!this.vc || !cls.includes(this.vc)) this.vc = this.veh(cur).cls; this.vSel = cur; this.want = 'veh'; const list = all.filter((v) => v.cls === this.vc);
+    const done = (id) => { const v = this.veh(id); this.vSel = null; S.veh = v.id; if (h.save) h.save(); if (pick) pick(v.id); else ret(); };
+    this.open(`${this.top('Vehicles', `${all.length} to drive, all free`)}<div class="body veh">${this.index(cls, this.vc, 'cls', (c) => all.filter((v) => v.cls === c).length)}
+      <div class="list" data-keep><div class="shed">${list.map((v) => `<button class="${v.id === cur ? 'sel' : ''}" ${v.id === cur || !list.some((q) => q.id === cur) && v === list[0] ? 'data-first' : ''} data-a="v" data-v="${escHtml(v.id)}"><canvas data-veh="${escHtml(v.id)}"></canvas><b>${escHtml(v.name)}</b><small>${escHtml([v.year, v.kind].filter(Boolean).join(', '))}</small></button>`).join('')}</div></div>
+      <div class="side"><canvas class="tt"></canvas><div class="vx"></div></div></div>
+      <div class="rk-foot"><button class="btn big" data-a="go">Drive this one</button><button class="btn" data-a="x">Tune and paint</button><button class="btn" data-a="y">Pick one for me</button><span class="hint">Enter or A twice drives it. LB and RB change group. X tunes.</span></div>`,
+    { back: () => { this.vSel = null; ret(); }, cls: (c) => { this.vc = c; this.fresh = true; this.vehicles(ret, pick); }, v: (id) => { if (this.vPick === id) { this.vPick = null; return done(id); } this.vPick = id; this.vSel = id; this.el.querySelectorAll('.shed .sel').forEach((e) => e.classList.remove('sel')); const c = this.el.querySelector(`[data-a="v"][data-v="${cssId(id)}"]`); if (c) c.classList.add('sel'); this.peekV(id); }, go: () => done(this.vSel || cur),
+      x: () => { const id = this.vSel || cur; h.tune(id, () => { if (h.thumbs) h.thumbs.forget(id); this.want = null; this.vehicles(ret, pick); }); }, y: () => { const v = all[Math.floor(Math.random() * all.length)]; this.vc = v.cls; this.vSel = v.id; this.vPick = v.id; this.want = null; this.scr = null; this.vehicles(ret, pick); } });
+    this.vPick = null; this.peekV(list.some((v) => v.id === cur) ? cur : list[0].id);
+  }
+  peekV(id) { const x = this.el.querySelector('.vx'); if (!x) return; const v = this.veh(id), c = this.el.querySelector('.tt'); if (c) { if (matchMedia('(prefers-reduced-motion:reduce)').matches) { c.dataset.veh = v.id; this.h.thumbs.draw(c); } else { c.dataset.spin = v.id; this.h.thumbs.spin(c); } } x.innerHTML = `<h3>${escHtml(v.name)}</h3>${ratingHTML(v.rate)}<p>${escHtml(v.desc || '')}</p>${this.facts(v.facts)}`; }
+
+  // ---- maps: one line a stage, like the holes on a card
+  maps(ret, pick) {
+    const h = this.h, S = this.S, all = h.maps(), pl = [...new Set(all.map((m) => m.place))], cur = this.map(S.map).id; if (!this.mp || !pl.includes(this.mp)) this.mp = this.map(cur).place; this.want = 'map'; const list = all.filter((m) => m.place === this.mp);
+    this.open(`${this.top('Maps', `${all.length} maps in ${pl.length} places`)}<div class="body map">${this.index(pl, this.mp, 'pl', (c) => { const l = all.filter((m) => m.place === c); return `${l.filter((m) => m.a || m.b).length}/${l.length}`; })}
+      <div class="list" data-keep><div class="holes"><div class="hole head"><span></span><span class="w2">Stage</span><span class="rt"></span><span class="t">Par, golf cart</span><span class="t">You, from A</span><span class="t t2">You, from B</span></div>
+      ${list.map((m, i) => `<button class="hole ${m.id === cur ? 'sel' : ''}" ${m.id === cur || !list.some((q) => q.id === cur) && m === list[0] ? 'data-first' : ''} data-a="m" data-v="${escHtml(m.id)}"><span class="n">${i + 1}</span><img loading="lazy" alt="" src="${escHtml(m.photo)}" onerror="this.style.visibility='hidden'"><span class="nm"><b>${escHtml(m.name)}</b><small>${escHtml(m.info || '')}</small></span><span class="rt">${routeSVG(m.id)}</span><span class="t">${m.par ? fmtTime(m.par).replace(/\.\d+$/, '') : '–'}</span><span class="t">${recordHTML(m.a)}</span><span class="t t2">${recordHTML(m.b)}</span></button>`).join('')}</div></div>
+      <div class="side"><img class="big-pic" alt=""><div class="mx"></div></div></div>
+      <div class="rk-foot"><button class="btn" data-a="y">Pick one for me</button><span class="hint">Enter or A takes you to the race options for that map. LB and RB change country.</span></div>`,
+    { back: ret, pl: (c) => { this.mp = c; this.fresh = true; this.maps(ret, pick); }, m: (id) => { S.map = id; if (h.save) h.save(); if (pick) pick(id); else this.setup(ret); }, y: () => { const m = all[Math.floor(Math.random() * all.length)]; this.mp = m.place; S.map = m.id; this.scr = null; this.maps(ret, pick); } });
+    this.peekM(list.some((m) => m.id === cur) ? cur : list[0].id);
+  }
+  peekM(id) { const x = this.el.querySelector('.mx'); if (!x) return; const m = this.map(id), i = this.el.querySelector('.big-pic'); if (i) { i.style.visibility = ''; i.onerror = () => { i.style.visibility = 'hidden'; }; i.src = m.photo; } x.innerHTML = `<h3>${escHtml(m.name)}</h3>${routeSVG(id, { big: true, rev: !!this.S.rev })}${profileSVG(id, !!this.S.rev)}${this.facts(m.facts.slice(0, 7))}<p>${escHtml(m.blurb || m.place)}</p>`; }
+
+  // ---- everything about one race: the road on the left, the choices on the right, one circled in each line
+  setup(ret) {
+    const h = this.h, S = this.S, m = this.map(S.map), v = this.veh(S.veh), r = h.route(m.id), ends = r && r.ends ? r.ends : ['The usual way round', 'The same road, the other way']; this.want = 'set'; const again = () => { if (h.save) h.save(); this.setup(ret); };
+    const opt = (key, opts) => opts.map(([k, n]) => `<button class="${String(S[key]) === String(k) ? 'on' : ''}" data-a="set" data-v="${key}:${escHtml(k)}">${escHtml(n)}</button>`).join(''), line = (name, body, note) => `<div><b>${name}</b><div>${body}${note ? `<p class="note">${note}</p>` : ''}</div></div>`, cap = (s) => s[0].toUpperCase() + s.slice(1);
+    const gar = garageOf(h.game.save, S.veh), start = S.practice ? 'Start practice' : S.mode === 'tt' ? 'Start time trial' : 'Start race';
+    this.open(`${this.top(m.name, m.place)}<div class="rk-set" data-keep>
+      <div class="road"><img class="big-pic" alt="" src="${escHtml(m.photo)}" onerror="this.style.display='none'">${routeSVG(m.id, { big: true, rev: !!S.rev }) || '<p class="dim">No outline for this map yet. It still drives.</p>'}${profileSVG(m.id, !!S.rev)}
+        <div class="row"><button class="btn" data-a="maps">Change map</button><button class="btn" data-a="fly">Fly over the road</button></div>${this.facts((m.facts || []).slice(0, 9))}</div>
+      <div class="form">
+        ${line('Start from', `<div class="ends"><button class="${S.rev ? '' : 'on'}" data-a="set" data-v="rev:false"><span class="ab">A</span><span>${escHtml(cap(ends[0]))}</span></button><button class="${S.rev ? 'on' : ''}" data-a="set" data-v="rev:true"><span class="ab b">B</span><span>${escHtml(cap(ends[1]))}</span></button></div>`)}
+        ${line('Vehicle', `<div class="veh"><canvas data-veh="${escHtml(v.id)}"></canvas><span><b>${escHtml(v.name)}</b><br><small>${escHtml([v.year, v.kind].filter(Boolean).join(', '))}</small></span><button class="btn small" data-a="veh">Change</button></div>`)}
+        ${line('Race', `<div class="seg">${opt('mode', [['quick', 'Eleven rivals'], ['tt', 'Alone, against your best']])}</div>`)}
+        ${S.mode === 'tt' ? '' : line('Rivals', `<div class="seg">${opt('diff', h.diffs)}</div>`)}
+        ${line('Damage', `<div class="seg">${opt('practice', [[false, 'On, and times count'], [true, 'Off, just practice']])}</div>`)}
+        ${line('Weapon', `<div class="seg">${opt('weapon', [['fitted', 'As fitted'], ['none', 'None'], ...Kit.WEAPONS.map((w) => [w, cap(w)])])}</div>`, S.weapon === 'none' ? '' : 'F or B fires. Clear things off the road, or hit the target boards.')}
+        ${line('Tyres', `<div class="seg">${Object.keys(TIRES).map((k) => `<button class="${(gar.tires || 'all') === k ? 'on' : ''}" data-a="tyre" data-v="${k}">${TIRES[k].name}</button>`).join('')}</div>`)}
+        ${line('Time of day', `<div class="seg">${opt('tod', [['default', 'Usual for this map'], ['random', 'Any'], ...h.tods])}</div>`)}
+        ${line('Weather', `<div class="seg">${opt('wx', [['default', 'Usual' + (m.wxName ? ': ' + m.wxName.toLowerCase() : '')], ['random', 'Any']])}</div>${h.weather(m).map(([g, l]) => `<div class="seg"><b class="q">${escHtml(g)}</b><span class="seg">${opt('wx', l)}</span></div>`).join('')}`)}
+      </div></div>
+      <div class="rk-foot"><button class="btn big" data-first data-a="go">${start}</button><button class="btn" data-a="y">Pick a race for me</button><span class="hint">Start on a controller begins the race. Y picks one for you.</span></div>`,
+    Object.assign({ back: ret, maps: () => this.maps(() => this.setup(ret), () => this.setup(ret)), veh: () => this.vehicles(() => this.setup(ret), () => this.setup(ret)), set: (s) => { const i = s.indexOf(':'), k = s.slice(0, i), x = s.slice(i + 1); S[k] = x === 'true' ? true : x === 'false' ? false : x; again(); }, go: () => this.start(), y: () => this.surprise(), fly: () => { this.close(); h.fly(S, () => this.setup(ret)); } }, h.extraActs(S, again)));
+  }
+}
 
 // ---- a race: options, helper, weapons, practice
 const k0_buildSession = Game.prototype.buildSession; Game.prototype.buildSession = function (wi, ci, vid, mode, extra) {
@@ -7211,8 +7148,8 @@ const k0_buildSession = Game.prototype.buildSession; Game.prototype.buildSession
 StageView.prototype.knockAt = function (x, z) { const d = new THREE.Object3D(); for (const t in this.st.scatter.inst) for (const it of this.st.scatter.inst[t]) { if (Math.abs(it.x - x) > 0.3 || Math.abs(it.z - z) > 0.3 || !it._im) continue; d.position.set(it.x, it.y, it.z); d.rotation.set(1.45, it.ry, 0, 'YXZ'); d.scale.setScalar(it.s || 1); d.updateMatrix(); it._im.setMatrixAt(it._i, d.matrix); it._im.instanceMatrix.needsUpdate = true; } };
 const k0_dispSession = Game.prototype.disposeSession; Game.prototype.disposeSession = function (s) { if (s && s.guns) { s.guns.stop(); s.guns = null; } if (s && s.mode !== 'attract' && this.coach) this.coach.stop(); if (s && s.fly) Kit.fly(null); k0_dispSession.call(this, s); };
 const k0_startStage = Game.prototype.startStage; Game.prototype.startStage = function (o) { if (this.coach) this.coach.stop(); if (this.kmenu && this.kmenu.on) this.kmenu.close(); k0_startStage.call(this, o); };
-const k0_introUI = UI.prototype.showIntro; UI.prototype.showIntro = function (s) { const o = s.opts || {}; if (o.quickStart && s.mode !== 'champ') { this.hideAll(); this.g.beginCountdown(); return; } k0_introUI.call(this, s); };
-const k0_countdown = Game.prototype.beginCountdown; Game.prototype.beginCountdown = function () { k0_countdown.call(this); const s = this.session; if (!s) return; s.cd = s.mode === 'champ' ? 3.0 : 4.0; s.cdShown = 4; const st = s.st; this.coach.begin({ notes: st.notes.map((n) => ({ s: n.s, e: n.endS, text: n.text.replace(/( into| and|, \d+)$/, ''), kind: n.kind === 'corner' ? 'turn' : n.kind, dir: n.kind === 'corner' ? (n.dir === 'L' ? 1 : -1) : 0, sev: n.kind === 'corner' ? Math.min(6, Math.max(1, n.grade)) : 7 })), tutorial: !!(s.opts && s.opts.tutorial), noRestart: s.mode === 'champ', rows: s.guns ? [['Fire', 'F', 'B']] : [] }); const sc = st.scatter.colliders; s.solid = (x, z, cb) => sc.query(x, z, 3, (c) => { if (c.soft || c.dead) return; if (c.c === 1) cb(c); else { const dx = c.x2 - c.x1, dz = c.z2 - c.z1, t = clamp(((s.car.x - c.x1) * dx + (s.car.z - c.z1) * dz) / (dx * dx + dz * dz || 1), 0, 1); cb({ x: c.x1 + dx * t, z: c.z1 + dz * t, r: 0.2 }); } }); };
+
+const k0_countdown = Game.prototype.beginCountdown; Game.prototype.beginCountdown = function () { k0_countdown.call(this); const s = this.session; if (!s) return; { const t = document.body.classList.contains('touch'), o = this.coach.o, K = t ? { go: ['Gas', 'RT'], brake: ['Brake', 'LT'], steer: ['your left thumb', 'the left stick'], hand: ['Hand', 'A'], view: ['View', 'Select'], rec: ['Reset', 'X'] } : this.coachKeys; o.go = K.go; o.rec = K.rec; o.lessons = K; } s.cd = s.mode === 'champ' ? 3.0 : 4.0; s.cdShown = 4; const st = s.st; this.coach.begin({ notes: st.notes.map((n) => ({ s: n.s, e: n.endS, text: n.text.replace(/( into| and|, \d+)$/, ''), svg: tulipSVG(st, n), no: n.short, kind: n.kind === 'corner' ? 'turn' : n.kind, dir: n.kind === 'corner' ? (n.dir === 'L' ? 1 : -1) : 0, sev: n.kind === 'corner' ? Math.min(6, Math.max(1, n.grade)) : 7 })), tutorial: !!(s.opts && s.opts.tutorial), noRestart: s.mode === 'champ', rows: s.guns ? [['Fire', 'F', 'B']] : [] }); const sc = st.scatter.colliders; s.solid = (x, z, cb) => sc.query(x, z, 3, (c) => { if (c.soft || c.dead) return; if (c.c === 1) cb(c); else { const dx = c.x2 - c.x1, dz = c.z2 - c.z1, t = clamp(((s.car.x - c.x1) * dx + (s.car.z - c.z1) * dz) / (dx * dx + dz * dz || 1), 0, 1); cb({ x: c.x1 + dx * t, z: c.z1 + dz * t, r: 0.2 }); } }); };
 const k0_pause = Game.prototype.pause; Game.prototype.pause = function () { k0_pause.call(this); if (this.paused) { this.coach.show(false); if (this.session.guns) this.session.guns.show(false); } };
 const k0_resume = Game.prototype.resume; Game.prototype.resume = function () { k0_resume.call(this); this.coach.show(true); if (this.session && this.session.guns) this.session.guns.show(true); };
 const k0_stepSession = Game.prototype.stepSession; Game.prototype.stepSession = function (s, dt, inp) {
@@ -7221,7 +7158,7 @@ const k0_stepSession = Game.prototype.stepSession; Game.prototype.stepSession = 
 };
 const k0_finishStage = Game.prototype.finishStage; Game.prototype.finishStage = function (s) {
   const o = s.opts || {}; this.coach.stop(); if (s.guns) s.guns.show(false); if (!o.practice) return k0_finishStage.call(this, s); if (s.phase === 'done') return; s.phase = 'done'; this.hud.show(false); if (o.tutorial) { this.save.taught = true; this.persist(); }
-  this.ui.screen(`<div class="pause"><h2>${o.tutorial ? 'Tutorial finished' : 'Practice finished'}</h2><p>${escHtml(s.st.course.name)}: <b>${fmtTime(s.t)}</b>, top speed ${kph(this, s.vmax * 3.6)}, ${s.resets} recoveries. Practice runs take no damage and save no time.</p><button class="btn big go" data-act="${o.tutorial ? 'krace' : 'kreal'}">${o.tutorial ? 'Pick a race' : 'Race it for real'}</button><button class="btn" data-act="restart">Drive it again</button><button class="btn" data-act="back">Main menu</button></div>`, 'clear');
+  this.ui.screen(`<div class="pause"><h2>${o.tutorial ? 'Lesson finished' : 'Practice finished'}</h2><p>${escHtml(s.st.course.name)}: <b>${fmtTime(s.t)}</b>, top speed ${kph(this, s.vmax * 3.6)}, ${s.resets} ${s.resets === 1 ? 'recovery' : 'recoveries'}. Practice does no damage and saves no time.</p><button class="btn big go" data-act="${o.tutorial ? 'krace' : 'kreal'}">${o.tutorial ? 'Choose a race' : 'Race it for real'}</button><button class="btn" data-act="restart">Drive it again</button><button class="btn" data-act="back">Back to the menu</button></div>`, 'clear');
 };
 UI.prototype.act_kreal = function () { const s = this.g.session; this.g.startStage(Object.assign({}, s.opts, { practice: false })); };
 const k0_resetCar = Game.prototype.resetCar; Game.prototype.resetCar = function (s, why) { const p = s.penalty; k0_resetCar.call(this, s, why); if (s.opts && s.opts.practice) s.penalty = p; };
@@ -7242,7 +7179,7 @@ Game.prototype.kitFrame = function (s, dt, inp) {
     try { game = new Game(); }
     catch (e) {
       console.error(e);
-      $('#boot .b-text').textContent = 'Sorry — this game needs WebGL, which is not available in this browser.';
+      $('#boot .b-text').textContent = 'This game needs WebGL to draw in 3D and this browser has it turned off. Update the browser, or turn on hardware acceleration in its settings, then reload.';
       return;
     }
     window.WRC = game;

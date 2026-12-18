@@ -4,6 +4,16 @@ Produced by Jack Orville Rose Jr. First released as World Rough Championship; th
 
 A 3D rally game for the browser, raced in golf carts, riding mowers, go-karts, four-wheelers, side-by-sides, dune buggies, mini trucks, tuk-tuks, snowmobiles and compact tractors. There are 22 vehicles across 10 classes, 20 countries and 150 stages (10 stages in each of the original 10 countries, 5 in each of the 10 new ones), and a co-driver who reads the pace notes aloud.
 
+## Release 2.1
+
+* **Every map checked, both ways.** A scanner drove a box the width of the road along all 170 maps from each end and looked for anything in the way. A simulated driver then drove each one both ways. Three faults in the road builder turned up and are fixed: some roads doubled back over themselves, stream crossings on a slope stood up like a wall of water, and ice on a steep climb could stop a cart getting away.
+* Times set on the roads that had to be re-laid are kept. Records shows them as "Old road", and the new road starts a clean time.
+* **New look: a golf scorecard.** Times are marked the way golfers mark a card: a ring is a birdie, two rings an eagle, a filled ring an albatross, a square is over par. You choose options by circling them. Maps are listed as a card, one line a stage, with par and your time from each end.
+* Corner calls are drawn from above, traced from the real road.
+* Touch screens have their own layout for the instruments, and the lesson names the on-screen buttons.
+
+The look lives in `ui.css` (colors, type sizes and spacing are variables at the top). The type is Archivo, kept in `fonts/` so nothing loads from another site. `game.js` is now the source: edit it directly.
+
 ## Release 2.0
 
 * **Select vehicle and Select map** on the title screen, with a picture of each of the 255 vehicles and 170 maps. Pick which end of the map you start from.
@@ -15,48 +25,28 @@ A 3D rally game for the browser, raced in golf carts, riding mowers, go-karts, f
 * Seven more views (27 in all) and new engine sounds.
 * Every menu works with a controller. Select changes the view.
 
-`game.js` here is the built file. The shared parts are in [`../rally-kit`](../rally-kit/), and `routes.js` holds the outline and facts of every map.
+The shared parts are in [`../rally-kit`](../rally-kit/), and `routes.js` holds the outline and facts of every map.
 
 ## Play
 
-* **Offline:** open the single-file version (`WRC-World-Rough-Championship.html`, made under the old name) in Chrome, Edge, Safari or Firefox. It's a single self-contained file.
-* **Web build:** the `web/` folder (`index.html`, `three.min.js`, `game.js`) can be dropped onto any static host, such as GitHub Pages.
+https://jackrose2029.github.io/bk/world-rough-championship/
+
+To run it from a copy, serve the `bk` folder from any static web server. It needs `rally-kit/` beside it.
 
 ## Controls
 
 | Action | Keyboard | Gamepad | Touch |
 |---|---|---|---|
-| Throttle | W / ↑ | Right trigger | GAS |
-| Brake / reverse | S / ↓ | Left trigger | BRK |
+| Throttle | W / ↑ | Right trigger | Gas |
+| Brake / reverse | S / ↓ | Left trigger | Brake |
 | Steer | A D / ← → | Left stick | Slide left thumb (or buttons/tilt) |
-| Handbrake | Space | A | HAND |
-| Next view (27 views) | C / V | Select, Y or RB | CAM |
-| Recover to road (+5 s) | R | X | RESET |
+| Handbrake | Space | A | Hand |
+| Next view (27 views) | C / V | Select, Y or RB | View |
+| Recover to road (+5 s) | R | X | Reset |
 | Restart the stage | T | hold D-pad down |  |
-| Fire | F | B | FIRE |
-| Pause | Esc / P | Start | II |
-| Horn, lights, mower blades | H, L, B | B (horn, when unarmed) | HORN |
-
-## Build from source
-
-```
-python3 build.py            # writes dist/
-python3 build.py M2         # also writes a milestone zip
-```
-
-The game files are in `src/`. The numbered files are joined in order:
-
-| File | Contents |
-|---|---|
-| `00_util.js` | Math, random numbers, noise and spatial hashing |
-| `01_data_worlds.js` | Surfaces, weather, time of day, and the 20 worlds (10 × 10 courses + 10 × 5 courses) |
-| `02_data_vehicles.js` | The 10 vehicle classes and their 22 models |
-| `10_track.js`, `11_terrain.js`, `12_scatter.js` | Procedural stage, terrain and scenery |
-| `13_pacenotes.js` | Pace-note generation and the co-driver voice |
-| `14_physics.js` | Tyres, suspension, collisions and damage |
-| `15_ai.js` | Racing line, reference times and the autopilot |
-| `2x_gfx_*.js` | Three.js rendering: world, vehicles, effects and the 20-view camera rig |
-| `31_input.js`, `40_hud.js`, `41_ui.js`, `50_game.js` | Input, HUD, menus and the game loop |
+| Fire | F | B | Fire |
+| Pause | Esc / P | Start | Pause |
+| Horn, lights, mower blades | H, L, B | B (horn, when unarmed) | Horn |
 
 ## Milestones
 
