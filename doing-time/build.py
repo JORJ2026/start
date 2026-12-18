@@ -21,7 +21,7 @@ def jail_text(p, s):   # the jail keeps its machinery; its people and its news a
                  (r'\bHarlan\b', 'Brandt'), (r'\bVance\b', 'Tully'), (r'\bRuiz\b', 'Marsh'), (r'\bOkafor\b', 'Ibsen'), (r'\bGrey Coat (Hale|Sorn)\b', r'Officer \1'), (r'const Z = 1\.25', 'const Z = DTZ()'), (r'\bZ = 1\.25\b', 'Z = DTZ()')]: s = re.sub(a, b, s)
     return s
 engine = [jail_text(p, rd(p)) for p in parts]; game = engine.pop()          # 15_game.js closes the script, so our part goes just before it
-js = ''.join(engine) + 'const DT_FEAT_IDS = ' + repr(ids) + ';\n' + ''.join(rd(here + '/src/' + f + '.js') for f in ('lawdata', 'inmates', 'render3d', 'tiers3d', 'fp', 'doingtime', 'fight', 'vice', 'law', 'extras')) + game
+js = ''.join(engine) + 'const DT_FEAT_IDS = ' + repr(ids) + ';\n' + ''.join(rd(here + '/src/' + f + '.js') for f in ('lawdata', 'inmates', 'render3d', 'tiers3d', 'fp', 'doingtime', 'fight', 'vice', 'law', 'extras', 'routine')) + game
 js = swap(js, [
   ("'ashen-windows-v1'", "'doingtime-v1'"), ("'ashen-year-1'", "'doingtime-year-1'"), ("'ashen-windows-backup'", "'doingtime-backup'"), ("'ashen-windows-ghosts'", "'doingtime-ghosts'"),
   ("'ashen-windows'", "'doingtime'"), ('ashen-windows-save-', 'doingtime-save-'), ('ashen-windows-slot-', 'doingtime-slot-'), ('a LockDown save', 'a DoingTime save'), ("'LockDown v'", "'DoingTime v'"),

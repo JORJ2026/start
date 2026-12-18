@@ -71,7 +71,17 @@ function buildTier3(t, F, mine, lo) {
       B.cyl(ce.x0 + 62 + (ce.i % 3) * 7, 2, ce.top ? 100 : 662, 2.4, 4, ['#d8dde2', '#c65b4a', '#4f86b8'][ce.i % 3]);
     }
     // stairs
-    for (const o of T.objs) if (o.type === 'up' || o.type === 'down') { const up = o.type === 'up'; for (let k = 0; k < 8; k++) { const h = up ? 4 + k * 5 : 2; const y = up ? o.y + 27 - k * 7.4 : o.y - 27 + k * 7.4; if (up) { B.box(o.x, h / 2, y, 62, h, 7.2, '#8d949c', 'metal'); B.box(o.x, h + 0.4, y + 3, 62, 1, 1.6, '#e2b33c'); } else { B.box(o.x, -1 - k * 0.1, y, 62, 1, 7, shadeHex('#5a6068', -k * 10)); B.box(o.x, 0.6, y - 3, 62, 0.9, 1.4, '#e2b33c'); } } for (const s of [-33, 33]) { B.box(o.x + s, up ? 26 : 14, o.y, 2.4, 3, 62, '#c3cad1', 'metal'); for (let k = -28; k <= 28; k += 14) B.box(o.x + s, up ? 14 : 7, o.y + k, 2, up ? 26 : 14, 2, '#9aa2aa', 'metal'); } }
+    for (const o of T.objs) if (o.type === 'up' || o.type === 'down') { const up = o.type === 'up', X = o.x, N = 12, run = 4.6, rise = 3.7, y0 = o.y + 28;
+      if (up) {
+        for (let k = 0; k < N; k++) { const top = (k + 1) * rise, yy = y0 - k * run - run / 2; B.box(X, top / 2, yy, 58, top, run, k % 2 ? '#838b94' : '#9aa2ab', 'metal'); B.box(X, top + 0.3, yy + run / 2 - 0.9, 58, 0.6, 1.8, '#f0c445'); B.box(X, top / 2, yy + run / 2 + 0.05, 58, rise, 0.3, '#5a6068');
+          for (const s of [-30.5, 30.5]) { B.box(X + s, top / 2 + 1, yy, 3, top + 2, run, '#6b737c', 'metal'); B.box(X + s, top + 27, yy, 1.8, 1.6, run + 0.4, '#e2e8ee', 'metal'); if (k % 3 === 0) B.box(X + s, top + 13, yy, 1.6, 26, 1.6, '#aeb6be', 'metal'); } }
+        B.box(X, N * rise / 2, y0 - N * run - 5, 64, N * rise, 10, '#7d858e', 'metal'); B.box(X, 0.3, y0 + 3, 62, 0.6, 3, '#f0c445'); B.box(X, N * rise + 14, y0 - N * run - 9.6, 52, 14, 1, '#1c2026'); B.box(X, N * rise + 14, y0 - N * run - 9, 44, 8, 0.8, '#ffd98a', 'glow'); lamps.push([X, y0 - 24]);
+      } else {
+        const sy = o.y - 28;
+        for (let k = 0; k < N; k++) { const yy = sy + k * run + run / 2, sh = -k * 6; B.box(X, 0.35, yy, 56, 0.7, run - 0.4, shadeHex('#7a828a', sh)); B.box(X, 0.8, yy - run / 2 + 0.4, 56, 0.5, 1.4, shadeHex('#e2b33c', sh * 1.4)); B.box(X, 0.2, yy + run / 2 - 0.2, 56, 0.5, 0.6, '#14171b'); }
+        for (const s of [-30.5, 30.5]) { B.box(X + s, 0.8, o.y, 3, 1.6, 60, '#4a5159', 'metal'); B.box(X + s, 28, o.y, 1.8, 1.6, 60, '#e2e8ee', 'metal'); for (let k = -28; k <= 28; k += 14) B.box(X + s, 14, o.y + k, 1.6, 28, 1.6, '#aeb6be', 'metal'); }
+        B.box(X, 36, sy - 2, 58, 1.6, 1.6, '#e2e8ee', 'metal'); B.box(X, 52, sy - 3, 30, 5, 0.8, '#ffd98a', 'glow'); B.box(X, 0.3, sy - 4, 62, 0.6, 3, '#f0c445'); lamps.push([X, o.y]);
+      } }
   }
   if (t === 1) {
     for (const o of T.objs) if (o.type === 'table') { B.cyl(o.x, 7, o.y, 5, 14, '#6d757d', 'metal'); B.box(o.x, 15, o.y, 82, 2.6, 52, '#c4cad0', 'metal'); B.box(o.x, 16.5, o.y, 78, 0.6, 48, '#d9dee2', 'metal'); for (const [x, y] of o.seats) { B.cyl(x, 4.5, y, 2.2, 9, '#6d757d', 'metal'); B.cyl(x, 9.6, y, 8, 2, '#aab1b8', 'metal'); } for (let k = 0; k < 4; k++) B.box(o.x - 22 + k * 14 + R() * 4, 17.2, o.y - 6 + R() * 14, 6, 0.5, 8.6, k % 2 ? '#f6f2e8' : '#b8493e'); B.cyl(o.x + 30, 19, o.y - 12, 2.2, 5, '#e6e0d0'); if (o.j === 0) B.box(o.x, 17.2, o.y + 18, 40, 0.5, 8, '#2c6a4a'); }

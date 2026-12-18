@@ -12,7 +12,7 @@ const FPV_VIEWS = [
 ];
 const FPV = {
   yaw: -Math.PI / 2, pitch: 0, last: null, active: false, padSel: false,
-  id() { return Save.s.dtView || 'top'; },
+  id() { return Save.s.dtView || 'first'; },
   idx() { const i = FPV_VIEWS.findIndex(v => v[0] === this.id()); return i < 0 ? 0 : i; },
   want() { return this.id() !== 'top'; },
   usable(sc) { sc = sc || Game.scene; return !!(sc && sc.st && sc.st.me && sc instanceof PodScene && R3.on() && !DTF.on && !sc.sleeping && !(sc.curVisit && sc.curVisit() && sc.curVisit().state === 'live' && sc.curVisit().seated)); },
