@@ -2,6 +2,8 @@
 'use strict';
 const SETS = [ // id, tab, label, kind, options, default, what it does
   ['quality', 'Picture', 'Sharpness', 'pick', [['auto', 'Automatic'], ['.5', 'Low'], ['.75', 'Medium'], ['1', 'High'], ['1.4', 'Very high']], 'auto', 'Automatic lowers it if the picture is slow'],
+  ['detail', 'Picture', 'Detail', 'pick', [['1', 'Standard'], ['2', 'Double']], '1', 'Double has sharper surfaces and rounder shapes. Standard is faster. Changes the next time you open it'],
+  ['fx', 'Picture', 'Soft shading and glow', 'pick', [['off', 'Off'], ['on', 'On']], 'off', 'Shade where things meet and a glow round lights. Needs a fast graphics card'],
   ['bright', 'Picture', 'Brightness', 'slide', [.6, 1.8, .05, '×'], 1, ''],
   ['fov', 'Picture', 'Field of view', 'slide', [50, 100, 1, '°'], 66, 'Wider shows more of the room'],
   ['shadows', 'Picture', 'Shadows', 'on', 0, true, ''],
