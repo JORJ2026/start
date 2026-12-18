@@ -79,6 +79,7 @@ const picture = n => { const i = new Image(800, 450); i.src = SHOT(n); i.alt = '
       s.hidden = !any;
     });
     tabs.forEach(a => a.toggleAttribute('aria-current', a.hash === '#' + (words.length ? 'all' : cat)));
+    const cur = tabs.find(a => a.hasAttribute('aria-current')), nav = cur.parentElement; nav.scrollLeft = cur.offsetLeft - nav.offsetLeft - 40;
     none.hidden = !!first; cmp.hidden = !!words.length || !(cat === 'all' || cat === 'videos');
     preview(first);
   };
