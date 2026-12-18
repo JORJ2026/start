@@ -16,6 +16,7 @@ const HB_STYLES = [
   { n: "The Warden's {b} Mistake", h: 720, v: 13, c: 4, x: 'a month of patience, a towel to keep it warm, and the nerve to open it' },
   { n: "Grandpa's {b} Reserve", h: 1440, v: 22, c: 5, x: 'ninety days, a locker nobody checks, and a promise you will not tell your mother' }
 ];
+const HB_PUNORD = {};
 const HB_RECIPES = []; for (let s = 0; s < HB_STYLES.length; s++) for (let b = 0; b < HB_BASES.length; b++) { const S = HB_STYLES[s], B = HB_BASES[b]; HB_RECIPES.push({ i: HB_RECIPES.length, n: S.n.replace('{b}', B), h: S.h, v: S.v + (b % 4), c: S.c, s, b, t: B.toLowerCase() + ', ' + S.x + '. ' + HB_JOKES[b] }); }
 (function () {
   const P = PodScene.prototype, R = Math.random, cl = v => clamp(v, 0, 100), pick = a => a[Math.floor(R() * a.length)], ri = (a, b) => a + Math.floor(R() * (b - a + 1));
@@ -152,6 +153,13 @@ const HB_RECIPES = []; for (let s = 0; s < HB_STYLES.length; s++) for (let b = 0
     if (Game.ov.length || st.seg || st.inf || st.me.t > 6 || ph.id !== 'open' || ck.m < 600 || (this.curVisit && this.curVisit())) return;
     const ev = this.dueEvent(ck.day);
     if (ev === 'breakout') this.boBrief(); else if (ev === 'bonight') this.boNight(false); else if (ev === 'trustee') this.trusteeReview(false);
+  };
+  /* a pun every morning, in a different order every sentence */
+  const punFor = (y, d) => { const l = y.law; if (!l.ps) l.ps = 1 + Math.floor(R() * 1e6); if (!HB_PUNORD[l.ps]) { const r = Art.rng(l.ps), a = LAW_PUNS.map((_, i) => i); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } HB_PUNORD[l.ps] = a; } return LAW_PUNS[HB_PUNORD[l.ps][(d - 2 + 100000) % LAW_PUNS.length]]; };
+  const ym = P.yearMorning;
+  P.yearMorning = function (d, quiet) {
+    ym.call(this, d, quiet); const st = this.st, l = LL(st); if (!l || quiet || d < 2 || l.pd === d || Game.ov.length || Game.scene !== this) return; l.pd = d;
+    Game.push(podMenu('Morning pun  -  day ' + d, [{ label: 'Groan', sub: 'Then get on with your day.', act: () => Game.pop() }], { w: 660, text: punFor(st.year, d) }));
   };
   /* every dawn: trustee pay, the trash crew, the locker */
   const led = P.yearLedger;

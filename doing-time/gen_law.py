@@ -44,4 +44,12 @@ for raw in open(here + '/src/escapes.txt', encoding='utf-8'):
     if not m or any(k in t for k in skip): continue
     esc.append([m.group(1).strip(), m.group(2), m.group(3).strip()])
 open(here + '/src/lawdata.js', 'a', encoding='utf-8').write('const LAW_ESCAPES = ' + json.dumps(esc, ensure_ascii=False) + ';\n')
+puns = []
+for fn in ('puns1', 'puns2'):
+    for raw in open(here + '/src/' + fn + '.txt', encoding='utf-8'):
+        t = raw.strip()
+        if not t or not t[-1] in '.?!"': continue
+        puns.append(t)
+open(here + '/src/lawdata.js', 'a', encoding='utf-8').write('const LAW_PUNS = ' + json.dumps(puns, ensure_ascii=False) + ';\n')
+print(len(puns), 'puns')
 print(len(out), 'charges', len(hb), 'rules', len(esc), 'escapes')
