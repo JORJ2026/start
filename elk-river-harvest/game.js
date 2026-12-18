@@ -3924,9 +3924,9 @@ const FORAGE3D=(function(){
   const glowM=new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.BackSide,transparent:true,opacity:.5,blending:THREE.AdditiveBlending,depthWrite:false});
   function addGlow(g){const list=[];g.traverse(o=>{if(o.isMesh&&o.material!==glowM)list.push(o);});for(const o of list){const h=new THREE.Mesh(o.geometry,glowM);const t=.035;h.scale.set(o.scale.x+t,o.scale.y+t,o.scale.z+t);h.position.copy(o.position);h.rotation.copy(o.rotation);h.castShadow=false;h.renderOrder=5;o.parent.add(h);}}
   const live=new Map();let scanT=0,nearest=null;
-  const hint=document.createElement('div');hint.id='forHint';hint.className='hud';hint.style.cssText='left:50%;bottom:150px;transform:translateX(-50%);background:rgba(10,14,18,.75);border:1px solid rgba(246,183,60,.6);color:#fff;padding:6px 14px;border-radius:8px;font:600 14px Barlow,sans-serif;display:none';document.body.appendChild(hint);
-  const card=document.createElement('div');card.id='natcard';card.style.cssText='position:fixed;right:16px;top:120px;width:300px;background:rgba(12,16,20,.92);border:1px solid rgba(246,183,60,.6);border-radius:12px;padding:12px 14px;color:#eee;font:14px/1.4 Barlow,sans-serif;z-index:15;display:none';document.body.appendChild(card);
-  let cardT=null;function showCard(title,txt,icon){card.innerHTML='';if(icon)card.appendChild(icon);const h=document.createElement('div');h.style.cssText='font-weight:700;color:#f6b73c;margin:2px 0 4px';h.textContent=title;card.appendChild(h);const p=document.createElement('div');p.textContent=txt;card.appendChild(p);card.style.display='block';clearTimeout(cardT);cardT=setTimeout(()=>card.style.display='none',8000);}
+  const hint=document.createElement('div');hint.id='forHint';hint.className='hud';hint.style.cssText='left:50%;bottom:150px;transform:translateX(-50%);background:rgba(43,36,23,.75);border:1px solid rgba(217,165,98,.6);color:#fff;padding:6px 14px;border-radius:8px;font:600 14px Barlow,sans-serif;display:none';document.body.appendChild(hint);
+  const card=document.createElement('div');card.id='natcard';card.style.cssText='position:fixed;right:16px;top:120px;width:300px;background:rgba(43,36,23,.92);border:1px solid rgba(217,165,98,.6);border-radius:12px;padding:12px 14px;color:#eee;font:14px/1.4 Barlow,sans-serif;z-index:15;display:none';document.body.appendChild(card);
+  let cardT=null;function showCard(title,txt,icon){card.innerHTML='';if(icon)card.appendChild(icon);const h=document.createElement('div');h.style.cssText='font-weight:700;color:#D9A562;margin:2px 0 4px';h.textContent=title;card.appendChild(h);const p=document.createElement('div');p.textContent=txt;card.appendChild(p);card.style.display='block';clearTimeout(cardT);cardT=setTimeout(()=>card.style.display='none',8000);}
   function iconCanvas(k,sc){const c=document.createElement('canvas');c.width=10*sc;c.height=9*sc;c.style.imageRendering='pixelated';const g=c.getContext('2d');FORAGE.icon(g,k,1*sc,0,sc);return c;}
   function tick(dt){const on=S.mode==='3d'&&started;if(!on){for(const v of live.values())v.visible=false;hint.style.display='none';bar.style.display='none';if(open)toggle(false);return;}
     scanT-=dt;const e=ent();if(scanT<=0){scanT=.5;const doy=SIM.doy();const keep=new Set();
@@ -3945,15 +3945,15 @@ const FORAGE3D=(function(){
     else try{EXTRA.toast('🎒 +1 '+K.n);}catch(_){}
     renderBar(true);return true;}
   /* ---- backpack HUD (shared with the 2D Classic) ---- */
-  const bar=document.createElement('div');bar.id='pack3d';bar.className='hud';bar.style.cssText='left:14px;bottom:214px;display:none;background:rgba(10,14,18,.7);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:6px 6px 4px;font:700 11px Barlow,sans-serif;color:#f6b73c;letter-spacing:.06em';document.body.appendChild(bar);
-  const panel=document.createElement('div');panel.id='packPanel';panel.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,92vw);background:rgba(12,16,20,.96);border:1px solid rgba(246,183,60,.7);border-radius:14px;padding:16px;color:#eee;font:14px/1.4 Barlow,sans-serif;z-index:25;display:none';document.body.appendChild(panel);
+  const bar=document.createElement('div');bar.id='pack3d';bar.className='hud';bar.style.cssText='left:14px;bottom:214px;display:none;background:rgba(43,36,23,.7);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:6px 6px 4px;font:700 11px Barlow,sans-serif;color:#D9A562;letter-spacing:.06em';document.body.appendChild(bar);
+  const panel=document.createElement('div');panel.id='packPanel';panel.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,92vw);background:rgba(43,36,23,.96);border:1px solid rgba(217,165,98,.7);border-radius:14px;padding:16px;color:#eee;font:14px/1.4 Barlow,sans-serif;z-index:25;display:none';document.body.appendChild(panel);
   let sig='',sel=0,open=false;
   function slot(i,big){const st=FORAGE.bag[i];const d=document.createElement('div');const sz=big?62:30;d.style.cssText=`width:${sz}px;height:${sz}px;border-radius:6px;background:#1c2240;border:2px solid ${big&&i===sel?'#ffe27a':'#3a4670'};position:relative;display:flex;align-items:center;justify-content:center;cursor:${big?'pointer':'default'}`;
     if(st){const K_=FORAGE.KINDS[st.k];if(K_)d.dataset.tip=K_.n+(st.n>1?' ×'+st.n:'')+'|'+(K_.note||'')+(FORAGE.HEALV[st.k]?' (+'+FORAGE.HEALV[st.k]+' health when eaten)':'');const c=iconCanvas(st.k,big?5:2.4);d.appendChild(c);if(st.n>1){const n=document.createElement('span');n.textContent=st.n;n.style.cssText='position:absolute;right:2px;bottom:0;font:700 '+(big?13:10)+'px Barlow;color:#fff;text-shadow:0 0 3px #000';d.appendChild(n);}}
     if(big)d.onclick=()=>{sel=i;renderPanel();};return d;}
   function renderBar(force){const vis=S.mode==='3d'&&started&&!paused;bar.style.display=vis?'':'none';if(!vis)return;const s=JSON.stringify(FORAGE.bag);if(s===sig&&!force)return;sig=s;
     bar.innerHTML='<div style="margin:0 0 4px 2px">B · PACK '+FORAGE.bag.filter(Boolean).length+'/10</div>';const gr=document.createElement('div');gr.style.cssText='display:grid;grid-template-columns:repeat(5,30px);gap:3px';for(let i=0;i<10;i++)gr.appendChild(slot(i,false));bar.appendChild(gr);}
-  function renderPanel(){panel.innerHTML='<div style="font-weight:700;color:#f6b73c;font-size:16px;margin-bottom:10px">Backpack · '+FORAGE.bag.filter(Boolean).length+'/10 slots</div>';
+  function renderPanel(){panel.innerHTML='<div style="font-weight:700;color:#D9A562;font-size:16px;margin-bottom:10px">Backpack · '+FORAGE.bag.filter(Boolean).length+'/10 slots</div>';
     const gr=document.createElement('div');gr.style.cssText='display:grid;grid-template-columns:repeat(5,62px);gap:8px;justify-content:center';for(let i=0;i<10;i++)gr.appendChild(slot(i,true));panel.appendChild(gr);
     const st=FORAGE.bag[sel];const d=document.createElement('div');d.style.cssText='margin-top:12px;min-height:66px';
     if(st){const K=FORAGE.KINDS[st.k];d.innerHTML='<b style="color:#ffe27a"></b><div></div>';d.firstChild.textContent=K.n+' × '+st.n;d.lastChild.textContent=K.note;}else d.textContent='Empty slot. Forage mushrooms, berries, nuts and greens, or pick up sticks and stones, along the Elk River Trail with E.';
@@ -4015,13 +4015,13 @@ const CRAFT=(function(){
     else FORAGE.icon(g,t,x,y,s);}
   function canvasIcon(t,s){const c=document.createElement('canvas');c.width=10*s;c.height=9*s;c.style.imageRendering='pixelated';bicon(c.getContext('2d'),t,s,0,s);return c;}
   /* ---------- crafting panel (DOM, both modes) ---------- */
-  const panel=document.createElement('div');panel.id='craftPanel';panel.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(640px,94vw);max-height:86vh;overflow:auto;background:rgba(12,16,20,.96);border:1px solid rgba(246,183,60,.7);border-radius:14px;padding:16px;color:#eee;font:14px/1.4 Barlow,sans-serif;z-index:26;display:none';document.body.appendChild(panel);
+  const panel=document.createElement('div');panel.id='craftPanel';panel.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(640px,94vw);max-height:86vh;overflow:auto;background:rgba(43,36,23,.96);border:1px solid rgba(217,165,98,.7);border-radius:14px;padding:16px;color:#eee;font:14px/1.4 Barlow,sans-serif;z-index:26;display:none';document.body.appendChild(panel);
   let open=false,sel=0;
-  function render(){const r=RECIPES[sel];panel.innerHTML='';const hd=document.createElement('div');hd.style.cssText='display:flex;justify-content:space-between;align-items:center;margin-bottom:10px';hd.innerHTML='<b style="color:#f6b73c;font-size:17px">Crafting</b><span style="color:#9aa4c0;font-size:12px"></span>';
+  function render(){const r=RECIPES[sel];panel.innerHTML='';const hd=document.createElement('div');hd.style.cssText='display:flex;justify-content:space-between;align-items:center;margin-bottom:10px';hd.innerHTML='<b style="color:#D9A562;font-size:17px">Crafting</b><span style="color:#9aa4c0;font-size:12px"></span>';
     hd.lastChild.textContent=(fireNear(P.x,P.z)?'🔥 By a campfire · ':'')+'Pack '+FORAGE.bag.filter(Boolean).length+'/10 · '+builds.length+' builds';panel.appendChild(hd);
     const wrap=document.createElement('div');wrap.style.cssText='display:flex;gap:14px;flex-wrap:wrap';const L=document.createElement('div');L.style.cssText='flex:1 1 230px;min-width:220px';let cat='';
-    RECIPES.forEach((q,i)=>{if(q.cat!==cat){cat=q.cat;const h=document.createElement('div');h.textContent=cat;h.style.cssText='color:#f6b73c;font:700 11px Barlow;letter-spacing:.1em;text-transform:uppercase;margin:8px 0 3px';L.appendChild(h);}
-      const row=document.createElement('div');const ok=!canCraft(q);row.style.cssText=`display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:8px;cursor:pointer;background:${i===sel?'rgba(246,183,60,.18)':'transparent'};opacity:${ok?1:.55}`;
+    RECIPES.forEach((q,i)=>{if(q.cat!==cat){cat=q.cat;const h=document.createElement('div');h.textContent=cat;h.style.cssText='color:#D9A562;font:700 11px Barlow;letter-spacing:.1em;text-transform:uppercase;margin:8px 0 3px';L.appendChild(h);}
+      const row=document.createElement('div');const ok=!canCraft(q);row.style.cssText=`display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:8px;cursor:pointer;background:${i===sel?'rgba(217,165,98,.18)':'transparent'};opacity:${ok?1:.55}`;
       row.appendChild(canvasIcon(q.out||q.id,3));const t=document.createElement('span');t.textContent=q.n+(ok?'  ✓':'');row.appendChild(t);row.onclick=()=>{sel=i;render();};L.appendChild(row);});
     const Rp=document.createElement('div');Rp.style.cssText='flex:1 1 260px;min-width:240px;background:rgba(255,255,255,.04);border-radius:10px;padding:12px';
     const big=canvasIcon(r.out||r.id,7);Rp.appendChild(big);const nm=document.createElement('div');nm.style.cssText='font-weight:700;font-size:16px;color:#ffe27a;margin:4px 0';nm.textContent=r.n;Rp.appendChild(nm);
@@ -4051,7 +4051,7 @@ const CRAFT=(function(){
     else if(t==='cairn'){let y=0;for(let i=0;i<5;i++){const r=.32-i*.055;y+=r*.45;put(g,SPH,i%2?0x8a8a84:0x6e6c66,r,r*.45,r*.85,(R()-.5)*.04,y,(R()-.5)*.04,0,R()*3,0);y+=r*.4;}}
     return g;}
   const live=new Map();let dirty=true;const light=new THREE.PointLight(0xff9a40,0,14,2);light.castShadow=false;scene.add(light);
-  const hint=document.createElement('div');hint.className='hud';hint.style.cssText='left:50%;bottom:186px;transform:translateX(-50%);background:rgba(10,14,18,.75);border:1px solid rgba(246,183,60,.6);color:#fff;padding:6px 14px;border-radius:8px;font:600 14px Barlow,sans-serif;display:none';document.body.appendChild(hint);
+  const hint=document.createElement('div');hint.className='hud';hint.style.cssText='left:50%;bottom:186px;transform:translateX(-50%);background:rgba(43,36,23,.75);border:1px solid rgba(217,165,98,.6);color:#fff;padding:6px 14px;border-radius:8px;font:600 14px Barlow,sans-serif;display:none';document.body.appendChild(hint);
   let near3=null;
   function tick3(dt){const on=S.mode==='3d'&&started;if(!on){for(const g of live.values())g.visible=false;light.intensity=0;hint.style.display='none';return;}
     if(dirty){dirty=false;const ids=new Set(builds.map(b=>b.id));for(const [id,g] of live)if(!ids.has(id)){scene.remove(g);live.delete(id);}
@@ -4109,7 +4109,7 @@ const HEALTH=(function(){
     saveT-=dt;if(saveT<0){saveT=5;try{localStorage.setItem('erv_hp',hp.toFixed(1));}catch(e){}}
     hurtFlash=Math.max(0,hurtFlash-dt*1.5);render();}
   /* ---- 3D / 2D HUD ---- */
-  const el=document.createElement('div');el.id='hp3d';el.className='hud';el.style.cssText='left:14px;bottom:320px;display:none;background:rgba(10,14,18,.7);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:6px 8px;font:700 12px Barlow,sans-serif;color:#fff;width:160px';
+  const el=document.createElement('div');el.id='hp3d';el.className='hud';el.style.cssText='left:14px;bottom:320px;display:none;background:rgba(43,36,23,.7);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:6px 8px;font:700 12px Barlow,sans-serif;color:#fff;width:160px';
   el.innerHTML='<div style="display:flex;justify-content:space-between"><span>❤️ HEALTH</span><span id="hpV"></span></div><div style="height:8px;border-radius:5px;background:#2a3038;margin-top:4px;overflow:hidden"><div id="hpB" style="height:100%;width:100%;border-radius:5px"></div></div><div id="hpS" style="font:600 10px Barlow;color:#9aa4c0;margin-top:3px;min-height:12px"></div>';document.body.appendChild(el);
   const vig=document.createElement('div');vig.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(150,10,10,.55) 100%);opacity:0;transition:opacity .4s';document.body.appendChild(vig);
   function col(){return hp>60?'#5fd36b':hp>30?'#f6c33c':'#e8503a';}
@@ -4782,7 +4782,7 @@ const BOATS=(function(){
       const toC=Math.sign(((x-r.x)*-tz+(z-r.z)*tx))||1;     // the bank nearest the camp
       list.forEach((k,j)=>{const along=(j-1)*4.2,off=(r.hw-2.2)*toC;const bx=r.x+tx*along+(-tz)*off,bz=r.z+tz*along+tx*off;
         const m=k==='john'?johnboat():kayak(+k.split(':')[1]);const b={m,x:bx,z:bz,h:Math.atan2(tx,-tz),v:0};m.position.set(bx,(WATERS.surface(bx,bz)??r.y)+.02,bz);m.rotation.y=-b.h;scene.add(m);fleet.push(b);});}}
-  const hint=document.createElement('div');hint.className='hud';hint.style.cssText='left:50%;bottom:222px;transform:translateX(-50%);background:rgba(10,14,18,.75);border:1px solid rgba(80,170,230,.7);color:#fff;padding:6px 14px;border-radius:8px;font:600 14px Barlow,sans-serif;display:none';document.body.appendChild(hint);
+  const hint=document.createElement('div');hint.className='hud';hint.style.cssText='left:50%;bottom:222px;transform:translateX(-50%);background:rgba(43,36,23,.75);border:1px solid rgba(80,170,230,.7);color:#fff;padding:6px 14px;border-radius:8px;font:600 14px Barlow,sans-serif;display:none';document.body.appendChild(hint);
   function board(b){cur=b;b.v=0;P.swim=false;try{EXTRA.toast(b.m.userData.name==='kayak'?'🛶 In the kayak':'🚤 In the john boat','W/S '+(b.m.userData.name==='kayak'?'paddle':'throttle')+' · A/D steer · E to get out');}catch(e){}}
   function leave(){if(!cur)return;const b=cur;cur=null;const bank=WATERS.nearestBank(b.x,b.z,14);if(bank){P.x=bank.x;P.z=bank.z;}else{P.x=b.x+2;P.z=b.z;}P.y=groundAt(P.x,P.z);P.vy=0;P.vx=P.vz=0;try{EXTRA.toast(bank?'Back on dry land':'You hop out and swim');}catch(e){}}
   function drive(dt){const b=cur,u=b.m.userData;const k=keys;const thr=(k.KeyW||k.ArrowUp?1:0)-(k.KeyS||k.ArrowDown?.6:0),st=(k.KeyD||k.ArrowRight?1:0)-(k.KeyA||k.ArrowLeft?1:0);
@@ -4954,7 +4954,7 @@ const CABIN=(function(){
     {n:'the tub',u:6.1,v:-3.7,r:1.5,act:()=>{try{HEALTH.heal(20);}catch(e){}return 'A long hot soak. +20 health.';}},
     {n:'the porch swing',u:3.5,v:5.6,r:1.6,act:()=>{try{HEALTH.heal(8);}catch(e){}return 'You swing a while and watch the Elk roll by. +8 health.';}}];
   function sel(what){if(what==='craft'){try{CRAFT.toggle(true);}catch(e){}}}
-  const hint=document.createElement('div');hint.className='hud';hint.style.cssText='left:50%;bottom:258px;transform:translateX(-50%);background:rgba(10,14,18,.75);border:1px solid rgba(246,183,60,.6);color:#fff;padding:6px 14px;border-radius:8px;font:600 14px Barlow,sans-serif;display:none';document.body.appendChild(hint);
+  const hint=document.createElement('div');hint.className='hud';hint.style.cssText='left:50%;bottom:258px;transform:translateX(-50%);background:rgba(43,36,23,.75);border:1px solid rgba(217,165,98,.6);color:#fff;padding:6px 14px;border-radius:8px;font:600 14px Barlow,sans-serif;display:none';document.body.appendChild(hint);
   let nearIt=null,greeted=false,flk=0;
   function nearItem(){if(!ready)return null;const [u,v]=W2L(P.x,P.z);let best=null,bd=1e9;for(const it of ITEMS){const d=Math.hypot(u-it.u,v-it.v);if(d<it.r&&d<bd){bd=d;best=it;}}return best;}
   function say(t){if(S.mode==='rpg')RPG.say('Your cabin',t);else try{FORAGE3D.showCard('Your cabin',t);}catch(e){try{EXTRA.toast(t);}catch(_){}}}
@@ -5210,9 +5210,9 @@ const STORY=(function(){
   function leave(){active=false;closeCard();obj.style.display='none';hint.style.display='none';if(marker)marker.visible=false;try{spawnAtCamp(2);}catch(e){}const b=document.getElementById('leaveStory');if(b)b.style.display='none';try{EXTRA.toast('Left story mode','Progress is saved · pick Story mode on the start screen or the menu to return');}catch(e){}}
   function reset(){Q={pages:[],key:0,unlocked:0,lantern:0,done:0,started:0};save();built=false;}
   // start screen + pause menu buttons
-  {const st=document.getElementById('start');if(st){const b=document.createElement('button');b.id='storyBtn';b.textContent='📖 Story mode · Uncle Hank’s Homestead';b.style.cssText='margin-top:18px;padding:12px 26px;font:700 17px Barlow,sans-serif;border-radius:10px;border:2px solid #f6b73c;background:#2a2016;color:#f6e7c6;cursor:pointer;pointer-events:auto';
+  {const st=document.getElementById('start');if(st){const b=document.createElement('button');b.id='storyBtn';b.textContent='📖 Story mode · Uncle Hank’s Homestead';b.style.cssText='margin-top:18px;padding:12px 26px;font:700 17px Barlow,sans-serif;border-radius:10px;border:2px solid #D9A562;background:#2a2016;color:#f6e7c6;cursor:pointer;pointer-events:auto';
       b.addEventListener('click',e=>{e.stopPropagation();startGame();setTimeout(begin,50);});const cta=st.querySelector('.cta');(cta&&cta.parentNode===st)?st.insertBefore(b,cta.nextSibling):st.appendChild(b);
-      const n=document.createElement('div');n.style.cssText='font:13px Barlow,sans-serif;color:#cfc2a6;margin-top:6px';n.textContent='or click anywhere else to explore the open world';st.insertBefore(n,b.nextSibling);}
+      const n=document.createElement('div');n.style.cssText='font:italic 14px Barlow,sans-serif;color:#6A5C43;margin-top:8px';n.textContent='or click anywhere else to explore the open world';st.insertBefore(n,b.nextSibling);}
     const host=document.getElementById('pg-game');if(host){const d=document.createElement('div');d.style.cssText='margin-top:12px';d.innerHTML='<h2>Story mode</h2><button class="btn" id="enterStory">📖 Play Uncle Hank’s Homestead</button> <button class="btn" id="leaveStory" style="display:none">🚪 Leave story mode</button> <button class="btn" id="resetStory">↺ Restart story</button>';
       const first=host.querySelector('h2:nth-of-type(2)');host.insertBefore(d,first||null);
       d.querySelector('#enterStory').onclick=()=>{begin();resume(true);};d.querySelector('#leaveStory').onclick=()=>{leave();resume(true);};d.querySelector('#resetStory').onclick=()=>{reset();if(active){built=false;location.reload();}else try{EXTRA.toast('Story progress cleared');}catch(e){}};}}
@@ -5330,9 +5330,9 @@ const STORYFARM=(()=>{
   #farmClock b{font:700 15px Barlow,sans-serif;color:#6a3a1a}#farmClock .big{font:700 20px 'Barlow Condensed',Barlow,sans-serif;color:#2a2016}
   #farmBar{left:50%;bottom:12px;transform:translateX(-50%);display:flex;flex-direction:row;align-items:flex-end;gap:4px;pointer-events:auto}
   #farmBar .fs{width:58px;height:50px;background:rgba(243,234,214,.9);border:2px solid #8a6a3a;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font:20px sans-serif;cursor:pointer;position:relative}
-  #farmBar .fs.on{border-color:#f6b73c;background:#fff4d6;box-shadow:0 0 0 2px rgba(246,183,60,.5)}#farmBar .fs i{position:absolute;left:4px;top:1px;font:700 10px Barlow,sans-serif;color:#7a6a52;font-style:normal}
+  #farmBar .fs.on{border-color:#D9A562;background:#fff4d6;box-shadow:0 0 0 2px rgba(217,165,98,.5)}#farmBar .fs i{position:absolute;left:4px;top:1px;font:700 10px Barlow,sans-serif;color:#7a6a52;font-style:normal}
   #farmBar .fs s{font:600 9px Barlow,sans-serif;color:#4a3a22;text-decoration:none;margin-top:1px;white-space:nowrap}
-  #farmBar .tip{font:11px/1.3 Barlow,sans-serif;color:#fff;background:rgba(10,14,18,.6);border-radius:6px;padding:4px 6px;width:130px;margin-left:4px}
+  #farmBar .tip{font:11px/1.3 Barlow,sans-serif;color:#fff;background:rgba(43,36,23,.6);border-radius:6px;padding:4px 6px;width:130px;margin-left:4px}
   .farmModal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,94vw);max-height:86vh;overflow:auto;background:#f3ead6;color:#2a2016;border:2px solid #8a6a3a;border-radius:8px;padding:18px 22px;font:14px/1.45 Barlow,sans-serif;z-index:31;display:none;box-shadow:0 10px 40px rgba(0,0,0,.5)}
   .farmModal h3{margin:0 0 6px;font:700 20px Georgia,serif;color:#6a3a1a}.farmModal table{border-collapse:collapse;width:100%}.farmModal td,.farmModal th{padding:3px 5px;border-bottom:1px solid #d8c8a8;text-align:left;font-size:13px}
   .farmModal button{font:600 13px Barlow,sans-serif;border:1px solid #8a6a3a;background:#fff8e6;border-radius:6px;padding:3px 9px;cursor:pointer;margin:1px}.farmModal button:disabled{opacity:.4;cursor:default}
@@ -6927,7 +6927,7 @@ const STORYAI=(()=>{
 const AUTO=(function(){
   let pendT=0,fast=(()=>{try{return localStorage.getItem('erv_awfast')==='1';}catch(e){return false;}})(),side=0,sideK='KeyD',on=false,cur=null,viewT=15,stuckT=0,lastPos=null,mode='roads',routeI=0;
   const W8={railtrail:6,footway:5,path:5,pedestrian:5,cycleway:4,living_street:4,residential:3.5,track:2,unclassified:2,tertiary:1.8,service:1,secondary:.6,primary:.15,steps:1};
-  const chip=document.createElement('div');chip.className='hud';chip.style.cssText='left:50%;top:64px;transform:translateX(-50%);background:rgba(10,14,18,.78);border:1px solid rgba(246,183,60,.7);color:#fff;padding:6px 14px;border-radius:999px;font:600 13px Barlow,sans-serif;display:none;white-space:nowrap;pointer-events:auto;cursor:pointer';chip.title='Click to hide';document.body.appendChild(chip);let chipHidden=false;chip.addEventListener('mousedown',e=>{e.stopPropagation();chipHidden=true;chip.style.display='none';});
+  const chip=document.createElement('div');chip.className='hud';chip.style.cssText='left:50%;top:64px;transform:translateX(-50%);background:rgba(43,36,23,.78);border:1px solid rgba(217,165,98,.7);color:#fff;padding:6px 14px;border-radius:999px;font:600 13px Barlow,sans-serif;display:none;white-space:nowrap;pointer-events:auto;cursor:pointer';chip.title='Click to hide';document.body.appendChild(chip);let chipHidden=false;chip.addEventListener('mousedown',e=>{e.stopPropagation();chipHidden=true;chip.style.display='none';});
   function roadsNear(x,z,maxD){const out=[];const [ci,cj]=chunkOf(x,z);for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const o=getIdx(ci+di,cj+dj,false);if(!o)continue;
       for(let q=0;q<o.r.length;q+=2){const ri=o.r[q],r=W.roads[ri],w=W8[r.c];if(!w||r.drv)continue;const k=o.r[q+1],d=r.dp;if(2*k+3>=d.length)continue;
         const ax=d[2*k],az=d[2*k+1],bx=d[2*k+2],bz=d[2*k+3],dx=bx-ax,dz=bz-az,L2=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/L2)),px=ax+dx*t,pz=az+dz*t,dd=Math.hypot(x-px,z-pz);
@@ -7246,7 +7246,7 @@ function drawMap(){
   const e=ent(); const [ex,ey]=w2m(e.x,e.z); mctx.save(); mctx.translate(ex,ey); mctx.rotate(e.h); mctx.fillStyle='#ffc233'; mctx.strokeStyle='#111'; mctx.lineWidth=2*dpr; const k=dpr*(1); mctx.beginPath();mctx.moveTo(0,-11*k);mctx.lineTo(8*k,9*k);mctx.lineTo(0,4*k);mctx.lineTo(-8*k,9*k);mctx.closePath();mctx.fill();mctx.stroke();mctx.restore();
   if(P.mode!=='drive'){const [cx,cy]=w2m(CAR.x,CAR.z);mctx.fillStyle='#c4291f';mctx.strokeStyle='#fff';mctx.lineWidth=1.5*dpr;mctx.fillRect(cx-4*dpr,cy-4*dpr,8*dpr,8*dpr);mctx.strokeRect(cx-4*dpr,cy-4*dpr,8*dpr,8*dpr);}
   // legend
-  mctx.font='600 '+(11*dpr)+'px Barlow'; const lg='Contours 20 m · bold every 100 m · ▲ peak · red dots = businesses (zoom in)'; mctx.fillStyle='rgba(10,14,18,.75)'; mctx.fillRect(8*dpr,8*dpr,mctx.measureText(lg).width+14*dpr,20*dpr); mctx.fillStyle='#e6edf2'; mctx.textBaseline='middle'; mctx.fillText(lg,14*dpr,18*dpr);
+  mctx.font='600 '+(11*dpr)+'px Barlow'; const lg='Contours 20 m · bold every 100 m · ▲ peak · red dots = businesses (zoom in)'; mctx.fillStyle='rgba(43,36,23,.75)'; mctx.fillRect(8*dpr,8*dpr,mctx.measureText(lg).width+14*dpr,20*dpr); mctx.fillStyle='#e6edf2'; mctx.textBaseline='middle'; mctx.fillText(lg,14*dpr,18*dpr);
 }
 function drawMapVectors(dpr){ // crisp roads, rivers, rail and buildings when zoomed in
   const bb=o=>{if(o._bb)return o._bb;const q=o.p;let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(let i=0;i<q.length;i+=2){if(q[i]<x0)x0=q[i];if(q[i]>x1)x1=q[i];if(q[i+1]<z0)z0=q[i+1];if(q[i+1]>z1)z1=q[i+1];}return o._bb=[x0,z0,x1,z1];};
@@ -7465,9 +7465,9 @@ function buildWaterPolys(){
 })();
 /* ===== Mode bar: switch 3D World / 2D Map Mode / 2D Classic / Map on the fly, in every mode ===== */
 const MODEBAR=(()=>{
-  const css=document.createElement('style');css.textContent=`#modeBar{position:fixed;left:50%;top:48px;transform:translateX(-50%);z-index:60;display:none;gap:2px;background:rgba(10,14,18,.6);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:3px;pointer-events:auto;backdrop-filter:blur(4px)}
+  const css=document.createElement('style');css.textContent=`#modeBar{position:fixed;left:50%;top:48px;transform:translateX(-50%);z-index:60;display:none;gap:2px;background:rgba(43,36,23,.6);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:3px;pointer-events:auto;backdrop-filter:blur(4px)}
   #modeBar button{font:600 12px Barlow,sans-serif;color:#e8e4da;background:transparent;border:0;border-radius:7px;padding:5px 10px;cursor:pointer;white-space:nowrap}#modeBar button:hover{background:rgba(255,255,255,.12)}
-  #modeBar button.on{background:#f6b73c;color:#1a1408}#modeBar button.off{opacity:.4;cursor:default}body.cleanui #modeBar{display:none!important}body.mmap #modeBar{top:10px}body.mrpg #modeBar{left:calc(50% + 90px)}`;document.head.appendChild(css);
+  #modeBar button.on{background:#D9A562;color:#1a1408}#modeBar button.off{opacity:.4;cursor:default}body.cleanui #modeBar{display:none!important}body.mmap #modeBar{top:10px}body.mrpg #modeBar{left:calc(50% + 90px)}`;document.head.appendChild(css);
   const bar=document.createElement('div');bar.id='modeBar';document.body.appendChild(bar);
   const M=[['3d','🌲 3D World','Walk, drive and fly the 3D world'],['2d','🗺 2D Map Mode','Top-down map with contours and street names'],['rpg','👾 2D Classic','SNES-style tile world'],['map','📍 Map','Pan/zoom map with search and directions']];
   for(const [v,l,t] of M){const b=document.createElement('button');b.dataset.v=v;b.textContent=l;b.dataset.tip=l.slice(2).trim()+'|'+t;bar.appendChild(b);}

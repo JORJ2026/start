@@ -133,6 +133,124 @@ body.m2d #minimap{border-color:#2a2112;box-shadow:0 0 0 3px rgba(247,240,222,.85
 #chForm label{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px}#chForm h3{margin:12px 0 4px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#f6b73c}#chForm select{background:#1d242b;color:#eee;border:1px solid #445;border-radius:6px;padding:3px}
 #chForm input[type=range]{flex:1}.sw{display:flex;flex-wrap:wrap;gap:5px}.sw i{width:22px;height:22px;border-radius:50%;cursor:pointer;border:2px solid transparent}.sw i.on{border-color:#f6b73c}
 </style>
+<style id="quad">
+/* =====================================================================
+   DIRECTION: a 1970s USGS 7.5-minute topographic quadrangle of Clendenin, WV.
+   Menus and title screens are the map sheet (paper, map ink, contour brown,
+   forest green for "on", road red for warnings). Map facts floating over the
+   world (place, heading, weather, hints) are small paper legend plates; the
+   player's own gear stays on dark walnut plates. The place name is set like a
+   quadrangle title block, and loading progress is drawn as a map scale bar.
+   ===================================================================== */
+:root{
+  --paper:#F1EADA; --paper-2:#E6DCC4; --paper-3:#FBF7EC; --ink:#2B2417; --ink-2:#6A5C43; --rule:rgba(43,36,23,.28);
+  --contour:#9C5B2E; --tan:#D9A562; --forest:#3B6A3C; --road:#B13A2A; --water:#2E5E86; --walnut:rgba(43,36,23,.88);
+  --mute:var(--ink-2); --acc:var(--contour); --bg:var(--paper); --line:var(--rule);
+  --f-title:'Barlow Condensed','Arial Narrow',sans-serif; --f-body:Barlow,system-ui,sans-serif;
+}
+html,body{background:#1B170F}
+
+/* ---- paper legend plates over the world ---- */
+#loc,#compass,#wxhud,#pausebtn,#hint,#prompt,#talkHint{background:rgba(241,234,218,.94);color:var(--ink);border:1px solid var(--ink);border-radius:2px;text-shadow:none;box-shadow:0 2px 0 rgba(43,36,23,.35)}
+#loc{padding:8px 12px 7px;max-width:min(520px,60vw)}
+#loc .big{font:700 26px/1 var(--f-title);letter-spacing:.14em;color:var(--ink);padding-bottom:5px;border-bottom:3px double var(--ink)}
+#loc .sm{color:var(--ink-2);opacity:1;font:italic 400 12px/1.35 var(--f-body);margin-top:5px}
+#compass{font:700 14px var(--f-title);letter-spacing:.2em;padding:4px 12px 3px;color:var(--ink)}
+#compass::before{content:'\2605';margin-right:6px;font-size:10px;vertical-align:1px;color:var(--road)}
+#wxhud{font-size:12px;padding:7px 11px}
+#wxhud b{font:700 22px var(--f-title);letter-spacing:.06em;color:var(--ink)}
+#wxhud .al{color:var(--road)}
+#pausebtn{font:700 13px var(--f-title);letter-spacing:.16em;text-transform:uppercase;padding:9px 14px;color:var(--ink)}
+#pausebtn:hover{background:var(--paper-3)}
+#hint{font-size:12px;color:var(--ink-2);padding:6px 14px}
+#hint b,#prompt b{color:var(--ink);font-weight:700}
+#prompt{font-weight:600}
+#speedo{text-shadow:0 1px 4px rgba(0,0,0,.7)}
+#speedo .big{font:700 46px var(--f-title);letter-spacing:.02em}
+#speedo .sm{color:#E9E0CB;font:700 12px var(--f-title);letter-spacing:.16em}
+#minimap{border:3px solid var(--paper);box-shadow:0 0 0 1px var(--ink),0 4px 14px rgba(0,0,0,.45)}
+#minimap span{font:700 12px var(--f-title);letter-spacing:.1em}
+#hudPortrait{border:2px solid var(--paper);box-shadow:0 0 0 1px var(--ink)}
+.lb{font:600 13px var(--f-body)}
+.lb.big{font:700 19px var(--f-title);letter-spacing:.14em}
+.lb.water,.lb.peak{font-style:italic}
+
+/* ---- loading + start: the map sheet ---- */
+#loading,#start{background:var(--paper);color:var(--ink);align-items:flex-start;justify-content:center;text-align:left;padding:0 max(24px,8vw)}
+#start{background:rgba(241,234,218,.97)}
+.title{font:700 clamp(44px,8vw,92px)/.92 var(--f-title);letter-spacing:.08em;color:var(--ink);padding-bottom:10px;border-bottom:4px double var(--ink);max-width:14ch}
+.title em{color:var(--ink);font-weight:400}
+.sub{color:var(--ink-2);font:italic 400 17px/1.5 var(--f-body);margin:14px 0 26px;max-width:560px}
+.bar{width:min(420px,84vw);height:12px;border-radius:0;background:var(--paper-3);border:1px solid var(--ink);overflow:hidden}
+.bar div{background:repeating-linear-gradient(90deg,var(--ink) 0 40px,var(--paper-3) 40px 80px);border-right:1px solid var(--ink)}
+#ltxt{color:var(--ink-2);font:700 12px var(--f-title);letter-spacing:.16em;text-transform:uppercase;margin-top:10px}
+.cta{background:var(--forest);color:var(--paper-3);border-radius:3px;font:700 20px var(--f-title);letter-spacing:.14em;padding:13px 34px;box-shadow:0 3px 0 #22401f}
+.keys{margin-top:28px;padding-top:12px;border-top:1px solid var(--rule);color:var(--ink-2);font-size:13px;gap:6px 28px}
+.keys b{color:var(--ink);font:700 14px var(--f-title);letter-spacing:.08em}
+
+/* ---- pause menu: the map sheet in a frame ---- */
+#pause{background:rgba(23,19,12,.62);backdrop-filter:none}
+#panel{background:var(--paper);color:var(--ink);border:1px solid var(--ink);border-radius:2px;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+#side{background:var(--paper-2);border-right:1px solid var(--ink);padding:18px 0}
+#side h1{font:700 24px/1 var(--f-title);letter-spacing:.12em;color:var(--ink);margin:0 16px 16px;padding-bottom:8px;border-bottom:3px double var(--ink)}
+#side h1 em{color:var(--ink-2);font:italic 400 13px var(--f-body);letter-spacing:.02em;text-transform:none;margin-top:4px}
+.tab{border-radius:0;color:var(--ink-2);padding:11px 16px;border-left:4px solid transparent;font-weight:500}
+.tab:hover{background:rgba(255,255,255,.45);color:var(--ink)}
+.tab.on{background:var(--paper);color:var(--ink);border-left-color:var(--contour);font-weight:700}
+#content{color:var(--ink)}
+h2{font:700 15px var(--f-title);letter-spacing:.18em;color:var(--contour);border-bottom:1px solid var(--rule);padding-bottom:5px}
+.note{color:var(--ink-2)}
+.note a{color:var(--water)!important}
+.btn{background:var(--paper-3);border:1px solid var(--ink);border-bottom-width:2px;color:var(--ink);border-radius:3px;font:600 14px var(--f-body);min-height:40px}
+.btn:hover{background:#fff}
+.btn:active{transform:translateY(1px);border-bottom-width:1px}
+.btn.pri{background:var(--forest);color:var(--paper-3);border-color:#22401f;font:700 20px var(--f-title);letter-spacing:.14em}
+.btn.pri:hover{filter:none;background:#447a45}
+.seg{border:1px solid var(--ink);border-radius:3px;background:var(--paper-3)}
+.seg button{color:var(--ink-2);border-left:1px solid var(--rule);font:700 15px var(--f-title);letter-spacing:.12em}
+.seg button:first-child{border-left:0}
+.seg button.on{background:var(--ink);color:var(--paper-3)}
+.row label{color:var(--ink-2)}
+.row output{color:var(--ink);font:700 15px var(--f-title);letter-spacing:.04em}
+input[type=range]{accent-color:var(--forest)}
+input[type=checkbox]{accent-color:var(--forest)}
+#dirq,#wxSel,#content select,#content input[type=text],#content input:not([type]){background:var(--paper-3)!important;color:var(--ink)!important;border:1px solid var(--ink)!important;border-radius:3px!important}
+#mapwrap{border:1px solid var(--ink);border-radius:0;background:var(--paper-2)}
+#maptip{background:rgba(241,234,218,.95);color:var(--ink);border:1px solid var(--ink);border-radius:2px}
+.cal td,.cal th{border-color:var(--rule)}.cal th{color:var(--contour);font:700 13px var(--f-title);letter-spacing:.1em}
+.cal td.today{background:rgba(59,106,60,.18)}.cal td.sel{outline-color:var(--forest)}.cal td.hol{color:var(--road)}.cal td:hover{background:#fff}
+.vg{gap:0;border-top:1px solid var(--rule)}
+.vi{border:0;border-bottom:1px solid var(--rule);border-radius:0;padding:10px 8px}
+.vi:hover{background:var(--paper-3)}
+.vi.on{background:rgba(59,106,60,.16);box-shadow:inset 0 0 0 2px var(--forest)}
+.vi small{color:var(--ink-2);font:700 11px var(--f-title);letter-spacing:.12em}
+.vi i{border-radius:2px;box-shadow:0 0 0 1px rgba(43,36,23,.5)}
+.fc div{border-color:var(--rule);border-radius:2px;background:var(--paper-3)}
+.chip{border-radius:3px;border-color:var(--ink-2);color:var(--ink-2)}
+.chip.on{background:var(--ink);color:var(--paper-3);border-color:var(--ink)}
+#dirlist{border-top-color:var(--ink)}
+.it{border-bottom-color:var(--rule)}.it:hover{background:var(--paper-3)}
+.it .nm small,.it .ds{color:var(--ink-2)}
+table.k td:first-child{color:var(--contour);font:700 14px var(--f-title);letter-spacing:.08em}
+#chForm h3{color:var(--contour);font:700 13px var(--f-title);letter-spacing:.14em}
+#chForm select{background:var(--paper-3);color:var(--ink);border:1px solid var(--ink);border-radius:3px}
+.sw i.on{border-color:var(--ink)}
+#chPrev{background:var(--paper-2)!important;border:1px solid var(--ink)}
+
+/* ---- dialogue: walnut plate, the player's gear ---- */
+#talkbox{background:#2B2417;border:1px solid var(--tan);border-radius:3px;color:#F1EADA}
+#tkName{color:var(--tan)}
+#tkOpts button{background:#3A3020;border-color:#6A5C43;border-radius:3px}
+.bub{background:var(--paper-3);color:var(--ink);border-radius:3px;box-shadow:0 0 0 1px var(--ink)}
+.bub:after{border-top-color:var(--paper-3)}
+
+@media(max-width:760px){
+  #loc{max-width:58vw}#loc .big{font-size:20px;letter-spacing:.1em}#loc .sm{font-size:11px}
+  #side{padding:12px 0}.tab{padding:9px 8px;border-left-width:3px}
+  #loading,#start{padding:0 20px}
+  .sub{font-size:15px}
+}
+</style>
 </head>
 <body>
 <canvas id="gl" tabindex="0"></canvas><canvas id="rpg"></canvas>
@@ -159,7 +277,7 @@ body.m2d #minimap{border-color:#2a2112;box-shadow:0 0 0 3px rgba(247,240,222,.85
 <div id="start">
   <div class="title">Elk River <em>Valley</em> Explorer</div>
   <div class="sub">Clendenin, West Virginia and the Elk River valley — every road, building, business, trail, park and hilltop from your five map files, open world. Walk, drive or fly anywhere.</div>
-  <div class="cta">Click to start</div>
+  <div class="cta">Start exploring</div>
   <div class="keys">
     <span><b>W A S D</b> move</span><span><b>Mouse</b> look (drag if pointer lock is blocked)</span>
     <span><b>Shift</b> run</span><span><b>Space</b> jump</span>
@@ -189,7 +307,7 @@ body.m2d #minimap{border-color:#2a2112;box-shadow:0 0 0 3px rgba(247,240,222,.85
       <p class="note" style="margin-top:8px">2D turns the world into a top-down map with contour lines and street names. 2D Classic rebuilds the same map as a SNES-style tile world with houses, trees, flowers and wildlife that follow the real date, clock and weather.</p>
       <h2>Getting around</h2>
       <div class="seg sm" id="segMove"><button data-v="walk">Walk</button><button data-v="drive">Drive</button><button data-v="fly">Fly</button></div>
-      <div style="margin-top:10px"><button class="btn" id="autowalkBtn">🚶 Start autowalk tour</button></div><p class="note" style="margin-top:6px">3D: your hiker walks the roads and trails on their own, or follows your Map route to the waypoint if you set one, and the camera moves to the next of the 47 views every 15 seconds. Press any movement key to take over.</p>
+      <div style="margin-top:10px"><button class="btn" id="autowalkBtn">Start autowalk tour</button></div><p class="note" style="margin-top:6px">3D: your hiker walks the roads and trails on their own, or follows your Map route to the waypoint if you set one, and the camera moves to the next of the 47 views every 15 seconds. Press any movement key to take over.</p>
       <div class="row" style="margin-top:14px"><button class="btn" id="tpCamp">Back to summit camp</button><button class="btn" id="tpCamp2">Camp 2 · Elk River Rd (Kingdom Hall)</button><button class="btn" id="tpCamp3">Camp 3 · Elk River Trail</button><button class="btn" id="tpStart">Teleport to Clendenin</button><button class="btn" id="callCar">Bring car to me</button></div>
       <h2>Settings</h2>
       <p class="note">Time, date, seasons and weather are in the <b>Calendar &amp; Weather</b> tab.</p>
