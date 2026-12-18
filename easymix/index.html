@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><script src="../hub/pad.js"></script><script src="../hub/back.js"></script>
+<meta charset="utf-8">
+<!-- Produced by Jack Orville Rose Jr -->
+<meta name="author" content="Jack Orville Rose Jr">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EasyMix Studio</title>
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<div id="qtroot"></div>
+<div id="boot">
+  <h1>EasyMix <span>Studio</span></h1>
+  <div class="bar"><i></i></div>
+  <div class="msg">Loading…</div>
+  <pre class="err"></pre>
+  <div class="credit">Produced by Jack Orville Rose Jr</div>
+</div>
+<script>
+(function () {
+  // shared memory needs two headers; a tiny service worker adds them (works on GitHub Pages and from a local server)
+  if (!self.crossOriginIsolated && "serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").then(reg => {
+      const go = () => { if (!sessionStorage.getItem("coi-reloaded")) { sessionStorage.setItem("coi-reloaded", "1"); location.reload(); } };
+      if (navigator.serviceWorker.controller) go();
+      else navigator.serviceWorker.addEventListener("controllerchange", go);
+      setTimeout(() => {
+        if (!self.crossOriginIsolated) {
+          const m = document.querySelector("#boot .msg");
+          if (m && sessionStorage.getItem("coi-reloaded")) m.textContent = "This browser could not turn on the shared memory EasyMix Studio needs. Please use a recent Chrome, Edge or Firefox, and open the page over http://localhost or https.";
+        }
+      }, 6000);
+    }).catch(() => { });
+  } else if (self.crossOriginIsolated) sessionStorage.removeItem("coi-reloaded");
+})();
+</script>
+<script src="vendor/mp4-muxer.js"></script>
+<script src="vendor/webm-muxer.js"></script>
+<script src="venc.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

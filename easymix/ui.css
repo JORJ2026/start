@@ -1,0 +1,195 @@
+/* EasyMix Studio for the browser - base look of the Qt stand-in.  Produced by Jack Orville Rose Jr.
+   The program's own theme (its Qt style sheet) is turned into CSS and added after this file. */
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0a0c10; color: #e8ebf2;
+  font-family: "Segoe UI", system-ui, "Inter", "Helvetica Neue", Arial, sans-serif; font-size: 10pt; }
+#qtroot { position: fixed; inset: 0; overflow: hidden; }
+.qw { box-sizing: border-box; position: relative; color: inherit; font: inherit; min-width: 0; }
+.qw.QAbstractScrollArea, .qw.QScrollArea, .qw.QListWidget, .qw.QTreeWidget, .qw.QTextEdit, .qw.canvas, .qw.QStackedWidget, .qw.QTabWidget,
+.qw.QSplitter, .qw.QSplitter > .qw, .qw.QTabWidget > .tabpages > .qw, .qw.QStackedWidget > .qw, .qw.QLabel.wrap, .qw.QLabel.rich { min-width: 0; min-height: 0; }
+/* like Qt: scroll areas, lists, text views and painted widgets ask for a modest size and never stretch to their contents */
+.qw.QScrollArea, .qw.QListWidget, .qw.QTreeWidget, .qw.QTextEdit { contain: size; contain-intrinsic-size: 256px 192px; }
+.qw.canvas:not(.haslay) { contain: size; contain-intrinsic-size: var(--hintw, 0px) var(--hinth, 0px); }
+.qw[data-font] { font: var(--wfont); }
+.qw.hidden { display: none !important; }
+.qw.nomouse { pointer-events: none; }
+.qw.disabled, .qw.disabled * { cursor: default; }
+.qw.disabled > *, .qw.disabled { pointer-events: none; }
+.L { box-sizing: border-box; display: flex; gap: 6px; flex: 1 1 auto; }
+.L.Lh { flex-direction: row; }
+.L.Lv { flex-direction: column; }
+.L.Lg { display: grid; align-items: stretch; }
+.L.Lf { display: grid; grid-template-columns: auto 1fr; align-items: center; }
+.L.Lflow { flex-direction: row; flex-wrap: wrap; align-items: center; }
+.L.Lstack > * { display: none; }
+.L.Lstack > .cur { display: flex; }
+.qw.haslay { display: flex; flex-direction: column; }
+.qw.haslay > .L { flex: 1 1 auto; }
+.spacer { flex: 0 0 auto; }
+.qw > canvas.paint { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; z-index: 0; pointer-events: none; }
+.qw.canvas { overflow: hidden; }
+.qw.canvas > .L { position: relative; z-index: 1; }
+/* labels */
+.qw.QLabel { display: flex; align-items: center; justify-content: flex-start; white-space: pre; overflow: hidden; line-height: 1.25; }
+.qw.QLabel.wrap { white-space: pre-wrap; overflow-wrap: anywhere; }
+.qw.QLabel.rich { white-space: normal; display: block; }
+.qw.QLabel.rich.vc { display: flex; flex-direction: column; justify-content: center; }
+.qw.QLabel > .lt { min-width: 0; }
+.qw.QLabel img, .qw.QLabel canvas.pix { display: block; }
+.qw.QLabel a { color: #5eead4; }
+/* buttons */
+button.qw { display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; white-space: pre;
+  font: inherit; color: inherit; background: #2b313c; border: 1px solid #3a4150; padding: 5px 10px; outline: none; user-select: none; }
+button.qw.ta-left { justify-content: flex-start; }
+button.qw { overflow: hidden; }
+button.qw > .bt { overflow: hidden; min-width: 0; }
+button.qw .mi { margin-left: auto; padding-left: 6px; opacity: .7; font-size: .8em; }
+button.qw canvas.ic { flex: 0 0 auto; }
+label.qw.QCheckBox, label.qw.QRadioButton { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; white-space: pre; }
+label.qw :where(.indicator) { flex: 0 0 auto; width: 14px; height: 14px; box-sizing: border-box; border: 1px solid #4a5366; background: #1d222c; display: inline-block; position: relative; }
+label.qw.checked :where(.indicator)::after { content: ""; position: absolute; left: 4px; top: 1px; width: 4px; height: 8px; border: solid #04211e; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+label.qw.QRadioButton.checked .indicator::after { display: none; }
+/* inputs */
+input.qw, textarea.qw, select.qw, .qw.spin > input { font: inherit; color: inherit; outline: none; }
+input.qw { background: #1d222c; border: 1px solid #2b3240; padding: 4px 6px; min-width: 40px; }
+.qw.spin { display: inline-flex; align-items: stretch; padding: 0 !important; }
+.qw.spin > input { flex: 1 1 auto; min-width: 0; width: 100%; background: transparent; border: 0; padding: inherit; box-sizing: border-box; }
+.qw.spin > .sb { display: flex; flex-direction: column; flex: 0 0 16px; border-left: 1px solid rgba(128,128,128,.25); }
+.qw.spin > .sb > div { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 8px; cursor: pointer; opacity: .7; user-select: none; }
+.qw.spin > .sb > div:hover { opacity: 1; background: rgba(128,128,128,.2); }
+.qw.spin.nobtn > .sb { display: none; }
+.qw.spin { --pad: 4px 6px; }
+select.qw { background: #2b313c; border: 1px solid #3a4150; padding: 4px 6px; cursor: pointer; min-width: 40px; }
+select.qw option { background: #1d222c; color: #e8ebf2; }
+.qw.combo-edit { display: inline-flex; padding: 0 !important; }
+.qw.combo-edit > input { flex: 1; border: 0; background: transparent; padding: inherit; min-width: 0; }
+/* sliders & scroll bars */
+.qw.QSlider, .qw.QScrollBar, .qw.QDial { touch-action: none; user-select: none; cursor: pointer; }
+.qw.QSlider[data-or="1"] { min-height: 22px; }
+.qw.QSlider[data-or="2"] { min-width: 22px; }
+.qw :where(.groove) { position: absolute; box-sizing: border-box; background: #262c38; border: 1px solid #2b3240; }
+.qw[data-or="1"] > .groove { left: 0; right: 0; top: 50%; height: 6px; transform: translateY(-50%); }
+.qw[data-or="2"] > .groove { top: 0; bottom: 0; left: 50%; width: 6px; transform: translateX(-50%); }
+.qw :where(.subpage) { position: absolute; left: 0; top: 0; bottom: 0; }
+.qw[data-or="2"] > .groove > .subpage { top: auto; bottom: 0; left: 0; right: 0; }
+.qw :where(.handle) { position: absolute; box-sizing: border-box; width: 14px; height: 14px; background: #e8ebf2; border: 2px solid #2dd4bf; margin: 0 !important; }
+.qw.QSlider[data-or="1"] > .handle { top: 50%; transform: translate(-50%, -50%); }
+.qw.QSlider[data-or="2"] > .handle { left: 50%; transform: translate(-50%, 50%); }
+.qw.QScrollBar[data-or="1"] { min-height: 12px; }
+.qw.QScrollBar[data-or="2"] { min-width: 12px; }
+.qw.QScrollBar > .handle { position: absolute; width: auto; height: auto; }
+:where(.qw.QScrollBar) > .handle { border: 0; background: #3a4254; }
+.qw.QScrollBar[data-or="1"] > .handle { top: 2px; bottom: 2px; }
+.qw.QScrollBar[data-or="2"] > .handle { left: 2px; right: 2px; }
+/* progress */
+.qw.QProgressBar { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; min-height: 16px; background: #1d222c; border: 1px solid #2b3240; }
+:where(.qw.QProgressBar) > .chunk { position: absolute; left: 0; top: 0; bottom: 0; background: #2dd4bf; }
+.qw.QProgressBar > .ptext { position: relative; z-index: 1; font-size: .9em; }
+.qw.QProgressBar.busy > .chunk { width: 30% !important; animation: qbusy 1.2s linear infinite; }
+@keyframes qbusy { from { left: -30%; } to { left: 100%; } }
+/* group box */
+.qw.QGroupBox { display: flex; flex-direction: column; border: 1px solid #2b3240; margin-top: 8px; padding-top: 14px; }
+.qw.QGroupBox > .gtitle { position: absolute; top: -9px; left: 8px; padding: 0 4px; background: inherit; font-weight: 600; display: flex; gap: 6px; align-items: center; }
+/* scroll areas & views */
+.qw.QScrollArea { overflow: auto; display: flex; flex-direction: column; }
+.qw.QScrollArea > .sacontent { flex: 0 0 auto; }
+.qw.QScrollArea.resizable > .sacontent { flex: 1 0 auto; min-height: 100%; width: 100%; box-sizing: border-box; }
+.qw.QScrollArea.nohs { overflow-x: hidden; }
+.qw.QScrollArea.novs { overflow-y: hidden; }
+.qw.QTextEdit { overflow: auto; display: block; background: #161a22; border: 1px solid #2b3240; }
+.qw.QTextEdit > .tview { padding: 4px; white-space: normal; user-select: text; }
+.qw.QTextEdit.plainv > .tview { white-space: pre-wrap; font-family: inherit; }
+.qw.QTextEdit > textarea { position: absolute; inset: 0; width: 100%; height: 100%; box-sizing: border-box; resize: none; border: 0; background: transparent; color: inherit; font: inherit; padding: 4px; outline: none; }
+.qw.QTextEdit.nowrap > textarea, .qw.QTextEdit.nowrap > .tview { white-space: pre; }
+.qw.QTextEdit a { color: #5eead4; }
+.qw.QListWidget, .qw.QTreeWidget { overflow: auto; display: block; outline: none; user-select: none; background: #161a22; border: 1px solid #2b3240; }
+.qw.QListWidget .item { display: flex; align-items: center; gap: 6px; padding: 3px 6px; cursor: default; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+.qw.QListWidget.wrap .item { white-space: pre-wrap; }
+.qw.QListWidget .item > .it { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.qw.QListWidget.iconmode { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 4px; padding: 4px; }
+.qw.QListWidget.iconmode .item { flex-direction: column; justify-content: flex-start; text-align: center; white-space: normal; padding: 4px; box-sizing: border-box; }
+.qw.QListWidget.iconmode .item > .it { white-space: normal; font-size: .92em; }
+.qw.QListWidget.lr:not(.iconmode) { display: flex; flex-direction: row; flex-wrap: nowrap; }
+.qw.QListWidget .item.dis, .qw.QTreeWidget .row.dis { opacity: .45; }
+.qw.QListWidget.alt .item:nth-child(even) { background: rgba(255,255,255,.03); }
+.qw .ck { flex: 0 0 auto; width: 14px; height: 14px; box-sizing: border-box; border: 1px solid #4a5366; background: #1d222c; position: relative; cursor: pointer; }
+.qw .ck.on::after { content: ""; position: absolute; left: 4px; top: 1px; width: 4px; height: 8px; border: solid #2dd4bf; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.qw.QTreeWidget .hdr { position: sticky; top: 0; z-index: 2; display: grid; background: #1d222c; border-bottom: 1px solid #2b3240; }
+.qw.QTreeWidget .hdr > div { padding: 4px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-right: 1px solid #2b3240; cursor: default; font-weight: 600; }
+.qw.QTreeWidget .row { display: grid; align-items: center; cursor: default; }
+.qw.QTreeWidget .row > div { padding: 3px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 5px; min-width: 0; }
+.qw.QTreeWidget .tw { display: inline-block; width: 14px; flex: 0 0 14px; text-align: center; opacity: .75; cursor: pointer; font-size: 9px; }
+.qw.QTreeWidget .row.selected, .qw.QListWidget .item.selected { background: #1c8f82; color: white; }
+.qw.QTreeWidget .row:hover:not(.selected) { background: rgba(255,255,255,.05); }
+/* tabs, stacks, splitters */
+.qw.QTabWidget { display: flex; flex-direction: column; }
+.qw.QTabWidget > .tabbar { display: flex; flex: 0 0 auto; flex-wrap: wrap; gap: 0; }
+.qw.QTabWidget.barhidden > .tabbar { display: none; }
+.qw.QTabWidget > .tabbar > .tab { padding: 6px 12px; cursor: pointer; user-select: none; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+.qw.QTabWidget > .tabbar > .tab.dis { opacity: .4; pointer-events: none; }
+.qw.QTabWidget > .tabpages { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; position: relative; }
+.qw.QTabWidget > .tabpages > .qw, .qw.QStackedWidget > .qw { flex: 1 1 auto; }
+.qw.QTabWidget > .tabpages > .qw:not(.cur), .qw.QStackedWidget > .qw:not(.cur) { display: none !important; }
+.qw.QStackedWidget { display: flex; flex-direction: column; }
+.qw.QSplitter { display: flex; }
+.qw.QSplitter[data-or="1"] { flex-direction: row; }
+.qw.QSplitter[data-or="2"] { flex-direction: column; }
+.qw.QSplitter > .qw { min-width: 0; min-height: 0; }
+.qw.QSplitter > .splithandle { flex: 0 0 auto; background: #101319; z-index: 3; }
+.qw.QSplitter[data-or="1"] > .splithandle { cursor: col-resize; width: 5px; }
+.qw.QSplitter[data-or="2"] > .splithandle { cursor: row-resize; height: 5px; }
+.qw.QFrame.hline { min-height: 1px; max-height: 1px; background: #2b3240; }
+.qw.QFrame.vline { min-width: 1px; max-width: 1px; background: #2b3240; }
+/* main window, menus, status */
+.qw.QMainWindow { display: flex; flex-direction: column; position: absolute; inset: 0; }
+.qw.QMainWindow > .central { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+.qw.QMainWindow > .central > .qw { flex: 1 1 auto; }
+.qw.QMenuBar { display: flex; align-items: stretch; flex: 0 0 auto; user-select: none; }
+.qw.QMenuBar > .mbitem { padding: 4px 10px; cursor: default; white-space: nowrap; }
+.qw.QMenuBar > .mbitem.open { background: rgba(128,128,128,.2); }
+.qw.QMenuBar > .mbcorner { margin-left: auto; display: flex; align-items: center; }
+.qw.QStatusBar { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; min-height: 22px; padding: 2px 6px; }
+.qw.QStatusBar > .sbmsg { flex: 1 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qmenu { position: fixed; z-index: 100000; min-width: 160px; max-height: 90vh; overflow-y: auto; user-select: none; background: #1d222c; border: 1px solid #1c8f82; padding: 4px; box-shadow: 0 8px 24px rgba(0,0,0,.45); font-size: 10pt; color: #e8ebf2; }
+.qmenu .mitem { display: flex; align-items: center; gap: 10px; padding: 5px 24px 5px 14px; cursor: default; white-space: nowrap; position: relative; }
+.qmenu .mitem .sc { margin-left: auto; padding-left: 24px; opacity: .65; }
+.qmenu .mitem .arrow { margin-left: auto; padding-left: 18px; }
+.qmenu .mitem .ckm { position: absolute; left: 3px; width: 10px; text-align: center; }
+.qmenu .mitem.dis { opacity: .45; }
+.qmenu .msep { height: 1px; margin: 5px 6px; background: #2b3240; }
+.qmenu .msec { padding: 6px 10px 2px; font-size: .85em; opacity: .7; text-transform: none; }
+.qtooltip { position: fixed; z-index: 100002; pointer-events: none; max-width: 520px; white-space: pre-wrap; background: #1d222c; color: #e8ebf2; border: 1px solid #1c8f82; padding: 6px 9px; font-size: 9.5pt; box-shadow: 0 6px 18px rgba(0,0,0,.4); }
+/* windows */
+.qwin { position: fixed; display: flex; flex-direction: column; box-shadow: 0 18px 60px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.08); background: #101319; max-width: 100vw; max-height: 100vh; }
+.qwin > .tbar { flex: 0 0 auto; display: flex; align-items: center; height: 32px; padding: 0 0 0 12px; background: #0c0e13; color: #cfd6e4; font-size: 10pt; user-select: none; cursor: default; border-bottom: 1px solid #222833; }
+.qwin > .tbar > .tt { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qwin > .tbar > .tb { width: 44px; height: 32px; display: flex; align-items: center; justify-content: center; font-size: 13px; cursor: pointer; }
+.qwin > .tbar > .tb:hover { background: rgba(255,255,255,.08); }
+.qwin > .tbar > .tb.x:hover { background: #c42b1c; color: white; }
+.qwin > .qw { flex: 1 1 auto; overflow: hidden; }
+.qwin.frameless > .tbar { display: none; }
+.qwin.full { inset: 0 !important; width: auto !important; height: auto !important; box-shadow: none; }
+.qwin.full > .tbar { display: none; }
+.qwin.max { inset: 0 !important; width: auto !important; height: auto !important; }
+.qwin > .grip { position: absolute; right: 0; bottom: 0; width: 14px; height: 14px; cursor: nwse-resize; z-index: 5; }
+.qwin.full > .grip, .qwin.max > .grip { display: none; }
+.qwmain { position: fixed; inset: 0; display: flex; flex-direction: column; }
+.qwmain > .qw { flex: 1 1 auto; }
+.qmodal { position: fixed; inset: 0; background: rgba(0,0,0,.35); }
+/* loading screen and helpers */
+#boot { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: #0a0c10; color: #e8ebf2; z-index: 200000; }
+#boot h1 { margin: 0; font-size: 28px; letter-spacing: .5px; }
+#boot h1 span { color: #2dd4bf; }
+#boot .bar { width: 340px; height: 6px; background: #1d222c; overflow: hidden; }
+#boot .bar > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #1c8f82, #5eead4); transition: width .3s; }
+#boot .msg { color: #8d96ab; font-size: 13px; }
+#boot .credit { position: absolute; bottom: 14px; color: #566073; font-size: 12px; }
+#boot .err { max-width: 760px; white-space: pre-wrap; color: #ffb4a8; font: 12px Consolas, monospace; background: #1d222c; padding: 12px; display: none; max-height: 50vh; overflow: auto; }
+.qfiledlg { position: fixed; inset: 0; z-index: 100001; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.45); }
+.qfiledlg > div { background: #161a22; border: 1px solid #2b3240; border-top: 2px solid #1c8f82; padding: 16px 18px; min-width: 380px; max-width: 560px; color: #e8ebf2; display: flex; flex-direction: column; gap: 10px; font-size: 10pt; }
+.qfiledlg h3 { margin: 0; color: #5eead4; font-size: 12pt; }
+.qfiledlg input, .qfiledlg select { background: #1d222c; border: 1px solid #2b3240; color: #e8ebf2; padding: 6px 8px; font: inherit; }
+.qfiledlg .row { display: flex; gap: 8px; justify-content: flex-end; }
+.qfiledlg button { background: #2b313c; color: #e8ebf2; border: 1px solid #3a4150; padding: 6px 14px; font: inherit; cursor: pointer; }
+.qfiledlg button.go { background: #2dd4bf; color: #04211e; border-color: #2dd4bf; font-weight: 700; }
+.qfiledlg .hint { color: #8d96ab; font-size: 9pt; }
+.dropglow { outline: 2px dashed #2dd4bf; outline-offset: -4px; }
