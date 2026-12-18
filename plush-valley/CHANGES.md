@@ -1,3 +1,19 @@
+# UI pass "Sewing Tin" (Dec 2026)
+
+The interface was redesigned around a sewing tin on a kitchen table. Gameplay, controls and saves are unchanged. Design notes are in `DESIGN.md`.
+
+- New fonts in `fonts/` (Gluten, Nunito, Barlow Semi Condensed, all SIL OFL). They're cached for offline play.
+- Day clock is now a cloth tape measure (6am to 2am). The hours past midnight are printed red.
+- Panels have jobs: pinked cloth sheets for menus, woven tags for HUD readouts, felt pieces for buttons.
+- Title and mode menus are one sheet with grouped rows, not a stack of identical buttons.
+- Hotbar is a button card. The selected slot is ringed in tomato thread, with no bobbing or lifting.
+- Menu tabs are cloth tabs sewn to the sheet. A needle marks the focused row.
+- Removed the fake splash progress bar, the scrolling rainbow quilt, the spinning coin and other constant motion. `prefers-reduced-motion` is respected.
+- Clearer labels: "Sleep and save" / "Stay up a bit", "Start my farm", "Skip lessons", "What should I do?".
+- Mobile Mode panel restyled to match. On/off switches now say on/off, and controls are at least 44px tall.
+
+---
+
 # Plush Valley v1.1.0 "Fresh Fluff"
 
 Everything new lives in one section of `index.html`, **SECTION: POLISH PASS v1.1**, just above the boot code. The engine also got a handful of small inline hooks (marked in the list below).

@@ -15,17 +15,23 @@
     -webkit-tap-highlight-color:transparent;overscroll-behavior:none}
   #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
     padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-  canvas{display:block;touch-action:none;outline:none;image-rendering:auto;border-radius:6px;
-    box-shadow:0 0 0 3px #4a3346,0 8px 30px rgba(0,0,0,.4)}
-  #err{display:none;position:fixed;inset:0;background:#2b2f5a;color:#fff4dc;font:bold 22px "Trebuchet MS",system-ui,sans-serif;
+  /* Fonts: Gluten (puffy display), Nunito (reading), Barlow Semi Condensed (numbers). See fonts/OFL.txt. */
+  @font-face{font-family:"PV Gluten";font-weight:800;font-display:swap;src:url(fonts/gluten-800.woff2) format("woff2")}
+  @font-face{font-family:"PV Nunito";font-weight:700;font-display:swap;src:url(fonts/nunito-700.woff2) format("woff2")}
+  @font-face{font-family:"PV Nunito";font-weight:800 900;font-display:swap;src:url(fonts/nunito-800.woff2) format("woff2")}
+  @font-face{font-family:"PV Barlow";font-weight:600;font-display:swap;src:url(fonts/barlow-sc-600.woff2) format("woff2")}
+  @font-face{font-family:"PV Barlow";font-weight:700 900;font-display:swap;src:url(fonts/barlow-sc-700.woff2) format("woff2")}
+  canvas{display:block;touch-action:none;outline:none;image-rendering:auto;border-radius:3px;box-shadow:0 0 0 2px #4a3346}
+  canvas:focus-visible{box-shadow:0 0 0 2px #4a3346,0 0 0 5px #f7cf5a}
+  #err{display:none;position:fixed;inset:0;background:#2b2f5a;color:#fff4dc;font:800 20px/1.4 "PV Nunito",system-ui,sans-serif;
     align-items:center;justify-content:center;text-align:center;flex-direction:column;z-index:9}
-  #err b{font-size:34px;color:#f7cf5a}
+  #err b{font:800 40px/1.1 "PV Gluten","PV Nunito",system-ui,sans-serif;color:#f7cf5a}
   #err small{opacity:.6;font-size:12px;max-width:80%;margin-top:14px;word-break:break-all}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#101418"><link rel="apple-touch-icon" href="pwa-icons/icon-192.png"></head>
 <body>
 <div id="wrap"><canvas id="game" tabindex="0" aria-label="Plush Valley game"></canvas></div>
-<div id="err"><b>The farm caught a cold!</b><p>Press R (or tap) to restart.</p><small id="errmsg"></small></div>
+<div id="err"><b>The farm caught a cold!</b><p>Something broke while drawing the game. Your last save is safe.<br>Press R or tap anywhere to reload.</p><small id="errmsg"></small></div>
 <script>
 /* =====================================================================
    PLUSH VALLEY — a cozy felt-and-thread farming story.
@@ -74,7 +80,33 @@ const SEASON_ACCENT = ['#f4a6b8', '#f7cf5a', '#e8874a', '#8cc8f0'];
 const SEASON_GRASS = [PAL.grassS, PAL.grassU, PAL.grassF, PAL.grassW];
 const DAYS_PER_SEASON = 14;
 const DAY_START = 360, DAY_SLEEPY = 1440, DAY_END = 1560; // minutes: 6:00, 24:00, 26:00 (2am)
-const FONT = '"Trebuchet MS","Comic Sans MS","Segoe UI Rounded","Segoe UI",system-ui,sans-serif';
+/* ----- UI type: three faces, each with one job -----
+   FONT      Nunito: everything you read (labels, rows, dialogue)
+   FONT_DISP Gluten: puffy stuffed letters for the wordmark, screen titles and big moments
+   FONT_NUM  Barlow Semi Condensed: numbers (clock, money, counts, tape-measure ticks, key caps) */
+const FONT = '"PV Nunito","Trebuchet MS","Segoe UI",system-ui,sans-serif';
+const FONT_DISP = '"PV Gluten","PV Nunito","Trebuchet MS",system-ui,sans-serif';
+const FONT_NUM = '"PV Barlow","PV Nunito","Arial Narrow",system-ui,sans-serif';
+const FACES = { body: FONT, disp: FONT_DISP, num: FONT_NUM };
+// Canvas text only switches to a web font once it has loaded; ask for them up front.
+try { if (document.fonts && document.fonts.load) ['800 16px "PV Gluten"', '700 16px "PV Nunito"', '800 16px "PV Nunito"', '600 16px "PV Barlow"', '700 16px "PV Barlow"'].forEach(f => document.fonts.load(f).catch(() => {})); } catch (e) { }
+/* ----- UI tokens: the sewing tin on the kitchen table -----
+   cotton  panel surface            card   hotbar button-card, row seams
+   ink     text, edges, stitches    soft   secondary text
+   tomato  focus, selection, "now"  tape   the tape measure and key caps
+   cloth   menu tablecloth (navy)   */
+const UIK = {
+  cotton: '#fff4dc', card: '#f6e3bf', ink: '#4a3346', soft: '#6d5468', tomato: '#e8574a', tape: '#f7cf5a', cloth: '#2b2f5a',
+  seam: 'rgba(74,51,70,0.16)', dim: 'rgba(43,47,90,0.5)',
+  // type scale (view px, before the player's text-size setting)
+  fs: { tiny: 10, small: 12, body: 14, row: 15, lead: 17, title: 30, hero: 60 },
+  // radius by job: a tag is woven tape, a sheet is cut cloth, a button is a felt piece, a slot is a sewn pocket
+  r: { tag: 4, slot: 7, button: 10, sheet: 6 },
+  space: { tight: 4, group: 8, block: 18, section: 32 }
+};
+// Respect the OS "reduce motion" setting for UI movement (world animation is gameplay and stays).
+let RM = false; try { const mq = matchMedia('(prefers-reduced-motion: reduce)'); RM = mq.matches; if (mq.addEventListener) mq.addEventListener('change', e => { RM = e.matches; }); } catch (e) { }
+const uiIn = (t, dur, ease = Ease.outQuad) => RM ? 1 : ease(clamp(t / dur, 0, 1)); // entrance progress 0..1
 
 // Pace / difficulty: only day length, stamina costs, event frequency and economy tuning.
 const PACES = {
@@ -1182,24 +1214,56 @@ function feltOver(ctx, x, y, w, h, a = 0.12) { if (!FELT) return; if (!ctx._felt
 /* ---------- text & shape primitives ---------- */
 function drawText(ctx, text, x, y, o = {}) {
   const ts = (game && game.settings) ? num(game.settings.textSize, 1) : 1; const size = Math.max(6, (o.size || 16) * (o.noScale ? 1 : ts));
-  ctx.font = (o.weight || '900') + ' ' + size + 'px ' + FONT; ctx.textAlign = o.align || 'left'; ctx.textBaseline = o.base || 'middle';
+  ctx.font = (o.weight || (o.face === 'num' ? '700' : '800')) + ' ' + size + 'px ' + (FACES[o.face] || FONT); ctx.textAlign = o.align || 'left'; ctx.textBaseline = o.base || 'middle';
   if (o.rot) { ctx.save(); ctx.translate(x, y); ctx.rotate(o.rot); x = 0; y = 0; }
   const s = String(text);
   if (o.outline !== null && o.outline !== false) { ctx.lineJoin = 'round'; ctx.lineWidth = o.ow || Math.max(2, size * 0.22); ctx.strokeStyle = o.outline || PAL.ink; ctx.strokeText(s, x, y, o.maxW); }
   ctx.fillStyle = o.col || PAL.cream; ctx.fillText(s, x, y, o.maxW);
   if (o.rot) ctx.restore();
 }
-function textW(ctx, text, size, weight = '900') { const ts = num(game.settings.textSize, 1); ctx.font = weight + ' ' + size * ts + 'px ' + FONT; return ctx.measureText(String(text)).width; }
+function textW(ctx, text, size, weight = '800', face) { const ts = num(game.settings.textSize, 1); ctx.font = (face === 'num' && weight === '800' ? '700' : weight) + ' ' + size * ts + 'px ' + (FACES[face] || FONT); return ctx.measureText(String(text)).width; }
 function wrapText(ctx, text, maxW, size) { const words = String(text).split(' '), lines = []; let cur = ''; for (const w of words) { const t = cur ? cur + ' ' + w : w; if (textW(ctx, t, size) > maxW && cur) { lines.push(cur); cur = w; } else cur = t; } if (cur) lines.push(cur); return lines; }
 function rr(ctx, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 function stitch(ctx, col = 'rgba(255,255,255,0.7)', w = 1.5, dash = [4, 3]) { ctx.save(); ctx.setLineDash(dash); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke(); ctx.restore(); }
-/** felt panel with stitched border — the UI's main building block */
+/** pinking-shears edge: a zig-zag cut, the way fabric is trimmed so it won't fray */
+function pinked(ctx, x, y, w, h, tooth = 7) {
+  const nx = Math.max(2, Math.round(w / tooth)), ny = Math.max(2, Math.round(h / tooth)), dx = w / nx, dy = h / ny, d = 2.4; ctx.beginPath(); ctx.moveTo(x, y);
+  for (let i = 0; i < nx; i++) { ctx.lineTo(x + i * dx + dx / 2, y - d); ctx.lineTo(x + (i + 1) * dx, y); }
+  for (let i = 0; i < ny; i++) { ctx.lineTo(x + w + d, y + i * dy + dy / 2); ctx.lineTo(x + w, y + (i + 1) * dy); }
+  for (let i = 0; i < nx; i++) { ctx.lineTo(x + w - i * dx - dx / 2, y + h + d); ctx.lineTo(x + w - (i + 1) * dx, y + h); }
+  for (let i = 0; i < ny; i++) { ctx.lineTo(x - d, y + h - i * dy - dy / 2); ctx.lineTo(x, y + h - (i + 1) * dy); }
+  ctx.closePath();
+}
+/** a piece of felt lying on the table. opts.kind picks the treatment by job:
+ *  (default) felt piece: flat fill, ink edge, short hard shadow (it sits on the cloth)
+ *  'sheet'  a cut-cloth menu sheet: pinked edges, one running stitch inside
+ *  'tag'    woven name tape for small readouts: square-ish, thin edge, no shadow
+ *  opts.seam adds a running stitch to any kind; opts.border recolours the edge */
 function panel(ctx, x, y, w, h, col = PAL.cream, opts = {}) {
-  ctx.save(); ctx.fillStyle = 'rgba(40,20,40,0.25)'; rr(ctx, x + 3, y + 5, w, h, opts.r || 14); ctx.fill();
-  ctx.fillStyle = col; rr(ctx, x, y, w, h, opts.r || 14); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = opts.border || PAL.ink; ctx.stroke();
-  if (!game.settings.lowfx) feltOver(ctx, x, y, w, h, 0.08);
-  rr(ctx, x + 5, y + 5, w - 10, h - 10, Math.max(2, (opts.r || 14) - 4)); stitch(ctx, opts.seam || 'rgba(74,51,70,0.35)', 1.5, [5, 4]);
+  const kind = opts.kind, lo = !game.settings.lowfx; ctx.save();
+  if (kind === 'sheet') {
+    ctx.fillStyle = 'rgba(30,20,40,0.28)'; pinked(ctx, x + 2, y + 4, w, h); ctx.fill();
+    ctx.fillStyle = col; pinked(ctx, x, y, w, h); ctx.fill(); if (lo) feltOver(ctx, x - 3, y - 3, w + 6, h + 6, 0.06);
+    ctx.strokeStyle = opts.border || 'rgba(74,51,70,0.55)'; ctx.lineWidth = 1.2; ctx.stroke();
+    rr(ctx, x + 9, y + 9, w - 18, h - 18, 2); stitch(ctx, opts.seam || 'rgba(74,51,70,0.28)', 1.4, [6, 4]);
+  } else if (kind === 'tag') {
+    const r = opts.r !== undefined ? opts.r : UIK.r.tag; ctx.fillStyle = col; rr(ctx, x, y, w, h, r); ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = opts.border || PAL.ink; ctx.stroke();
+    if (opts.seam) { rr(ctx, x + 3, y + 3, w - 6, h - 6, Math.max(1, r - 2)); stitch(ctx, opts.seam, 1.2, [4, 3]); }
+  } else {
+    const r = opts.r !== undefined ? opts.r : UIK.r.button; ctx.fillStyle = 'rgba(40,20,40,0.22)'; rr(ctx, x, y + 3, w, h, r); ctx.fill();
+    ctx.fillStyle = col; rr(ctx, x, y, w, h, r); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = opts.border || PAL.ink; ctx.stroke();
+    if (lo) feltOver(ctx, x, y, w, h, 0.07);
+    if (opts.seam) { rr(ctx, x + 5, y + 5, w - 10, h - 10, Math.max(2, r - 4)); stitch(ctx, opts.seam, 1.5, [5, 4]); }
+  }
   ctx.restore();
+}
+/** sewing needle with a short tail of tomato thread: the focus marker for lists */
+function drawNeedle(ctx, x, y, len = 18) {
+  ctx.save(); ctx.lineCap = 'round';
+  ctx.strokeStyle = PAL.tomato; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x - len + 2, y); ctx.quadraticCurveTo(x - len - 4, y + 5, x - len - 9, y + 2); ctx.stroke();
+  ctx.strokeStyle = '#8f8a96'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(x - len, y); ctx.lineTo(x, y); ctx.stroke();
+  ctx.strokeStyle = '#d8d4de'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - len + 4, y - 0.6); ctx.lineTo(x - 2, y - 0.6); ctx.stroke();
+  ctx.fillStyle = PAL.cream; ctx.beginPath(); ctx.ellipse(x - len + 2.5, y, 1.6, 0.7, 0, 0, TAU); ctx.fill(); ctx.restore();
 }
 function drawHeart(ctx, x, y, s, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x, y + s * 0.35); ctx.bezierCurveTo(x - s * 1.1, y - s * 0.4, x - s * 0.4, y - s * 1.1, x, y - s * 0.45); ctx.bezierCurveTo(x + s * 0.4, y - s * 1.1, x + s * 1.1, y - s * 0.4, x, y + s * 0.35); ctx.fill(); }
 function drawStar(ctx, x, y, s, col, rot = 0) { ctx.fillStyle = col; ctx.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? s * 0.45 : s, a = rot + i * Math.PI / 5 - Math.PI / 2; ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } ctx.closePath(); ctx.fill(); }
@@ -2783,7 +2847,7 @@ class World {
       case 'forage': if (this.inv.add(o.item, 1, R.next() < 0.1 + this.skillLevel('foraging') * 0.03 ? 1 : 0)) { map.remove(o); game.audio.sfx('pop'); game.floats.add(o.x * TILE + 16, o.y * TILE - 6, '+1 ' + ITEMS[o.item].name, PAL.cream, 13, map.id); this.collections.forage[o.item] = 1; this.skillXp('foraging', 3); game.bus.emit('forageFound', { id: o.item }); game.bus.emit('itemPickup', { id: o.item }); if (o.item === 'goldthread') { game.achieve('goldthread'); this.callout('GOLDEN THREAD!', 2); } p.setAnim('harvest', 0.3); } else this.toast('Your pack is full!'); return true;
       case 'bin': { const s = this.inv.slots[p.sel]; if (s && ITEMS[s.id].price && SHIP_QUICK.has(ITEMS[s.id].cat)) this.shipItem(p.sel); else this.ui.open(new ShipMenu2(this, s && ITEMS[s.id].price && ITEMS[s.id].cat !== 'tool' ? p.sel : undefined)); return true; }
       case 'mailbox': if (this.mail.length) this.ui.open(new MailMenu(this)); else p.say('No mail today.', 1.2); return true;
-      case 'bed': this.ui.confirm('Go to sleep? (Saves the game)', () => this.sleep()); return true;
+      case 'bed': this.ui.confirm('Go to sleep?', () => this.sleep(), null, 'Sleep and save', 'Stay up a bit'); return true;
       case 'stove': if (!this.stoveFixed) { if (this.story.chapter >= 1 && this.inv.has('brass_bar', 1)) { this.inv.remove('brass_bar', 1); this.stoveFixed = true; game.audio.sfx('fanfare'); this.toast('Stove repaired! Time to cook!', 'brass_bar', PAL.mint); } else p.say('The stove is busted. A Brass Bar could fix it!', 2); return true; } this.ui.open(new CookMenu(this, p)); return true;
       case 'fridge': if (!this.flags.fridge) { this.flags.fridge = 1; game.achieve('fridge'); } this.ui.open(new FridgeGag(this, p)); return true;
       case 'counter': case 'shelf': if (o.shop) { const keeperId = SHOPS[o.shop] ? SHOPS[o.shop].keeper : o.shop === 'library' ? 'sage' : 'mayor'; const k = this.villagers.find(v => v.id === keeperId && v.map === map.id && !v.hidden);
@@ -3232,7 +3296,7 @@ class WorldUI {
   closeAll() { while (this.stack.length) this.close(); }
   update(dt) { const m = this.modal; if (m) { if (!m.started) { m.started = true; m.t = 0; return; } m.t = (m.t || 0) + dt; m.update(dt, game.input.menu()); } }
   render(ctx) { for (const m of this.stack) m.render(ctx); }
-  confirm(text, yes, no) { this.open(new ListMenu(this.W, { title: text, w: 420, items: [{ label: 'Yes!', fn: () => { this.close(); yes(); } }, { label: 'Not yet', fn: () => { this.close(); if (no) no(); } }] })); }
+  confirm(text, yes, no, yesLabel = 'Yes', noLabel = 'Not yet') { this.open(new ListMenu(this.W, { title: text, w: 420, items: [{ label: yesLabel, fn: () => { this.close(); yes(); } }, { label: noLabel, fn: () => { this.close(); if (no) no(); } }] })); }
   dialog(title, text, speaker, after) { this.open(new Dialogue(this.W, [{ who: speaker, name: title, text }], after)); }
   talk(v, p) {
     const W = this.W, f = W.friends[v.id]; v.startTalk(p); p.dir = dirFrom(v.x - p.x, v.y - p.y);
@@ -3413,9 +3477,9 @@ class PauseMenu extends Modal {
     }
   }
   render(ctx) {
-    const W = this.W, x = 70, y = 40, w = VIEW_W - 140, h = VIEW_H - 90; ctx.fillStyle = 'rgba(43,47,90,0.45)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H); const k = this.t < 0.25 ? Ease.outBack(this.t / 0.25) : 1;
-    ctx.save(); ctx.translate(VIEW_W / 2, VIEW_H / 2); ctx.scale(k, k); ctx.translate(-VIEW_W / 2, -VIEW_H / 2); panel(ctx, x, y, w, h, PAL.cream);
-    const tw = (w - 40) / PAUSE_TABS.length; PAUSE_TABS.forEach((tb, i) => { const tx = x + 20 + i * tw, act = i === this.tab; ctx.fillStyle = act ? PAL.tomato : 'rgba(74,51,70,0.08)'; rr(ctx, tx + 2, y + 14, tw - 4, 28, 8); ctx.fill(); drawText(ctx, tb, tx + tw / 2, y + 28, { size: 13, align: 'center', col: act ? '#fff' : PAL.ink, outline: null }); game.ui.hit(tx, y + 14, tw, 28, () => { this.tab = i; this.focus = 0; this.scroll = 0; }); });
+    const W = this.W, x = 70, y = 40, w = VIEW_W - 140, h = VIEW_H - 90; const k = uiIn(this.t, 0.16); ctx.fillStyle = 'rgba(43,47,90,' + 0.5 * k + ')'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    ctx.save(); ctx.globalAlpha = k; ctx.translate(0, (1 - k) * 10); panel(ctx, x, y, w, h, PAL.cream, { kind: 'sheet' });
+    const tw = (w - 40) / PAUSE_TABS.length; PAUSE_TABS.forEach((tb, i) => { const tx = x + 20 + i * tw, act = i === this.tab; if (act) { ctx.fillStyle = '#fffdf6'; rr(ctx, tx + 2, y + 14, tw - 4, 30, 5); ctx.fill(); ctx.strokeStyle = PAL.tomato; ctx.lineWidth = 2; ctx.stroke(); } else if (i) { ctx.fillStyle = UIK.seam; ctx.fillRect(tx, y + 20, 1, 18); } drawText(ctx, tb, tx + tw / 2, y + 29, { size: 14, align: 'center', col: act ? PAL.ink : UIK.soft, outline: null, weight: act ? '800' : '700' }); game.ui.hit(tx, y + 14, tw, 28, () => { this.tab = i; this.focus = 0; this.scroll = 0; }); });
     drawText(ctx, game.ui.glyph('tabL') + ' ' + game.ui.glyph('tabR') + ' tabs · ' + game.ui.glyph('back') + ' close', x + w - 24, y + h - 16, { size: 10, align: 'right', col: PAL.inkSoft, outline: null }); game.ui.hit(x + w - 140, y + h - 30, 130, 28, () => this.close());
     const items = this.items(); const cx = x + 24, cy = y + 56, cw = w - 48;
     if (this.tab === 0) { const sw = 58; for (let i = 0; i < 30; i++) { const s = W.inv.slots[i], col = i % 10, row = Math.floor(i / 10), sx = cx + col * (sw + 4) + 30, sy = cy + row * (sw + 6) + (row ? 12 : 0); const f = i === this.focus;
@@ -3502,24 +3566,29 @@ function navMenu(sc, n, m) {
   if (!n) return -1; if (m.up) { sc.focus = (sc.focus - 1 + n) % n; game.audio.sfx('ui_move'); } if (m.down) { sc.focus = (sc.focus + 1) % n; game.audio.sfx('ui_move'); }
   if (m.ok) return sc.focus; return -1;
 }
+/** a menu as one cloth sheet with rows on it (not a stack of separate buttons).
+ *  opts.groups: indexes where a new group starts (adds space); opts.small: index from which rows use the small size */
 function drawButtons(ctx, sc, items, x, y, w, h = 44, gap = 8, opts = {}) {
+  const gs = opts.groups || [], ys = []; let yy = y; items.forEach((it, i) => { if (i && gs.includes(i)) yy += UIK.space.block - gap; ys.push(yy); yy += h + gap; });
+  const total = yy - gap - y; if (!opts.bare) panel(ctx, x - 6, y - 8, w + 12, total + 16, PAL.cream, { kind: 'sheet' });
   items.forEach((it, i) => {
-    const f = i === sc.focus, by = y + i * (h + gap), enter = clamp((sc.t - i * 0.05) / 0.3, 0, 1), k = Ease.outBack(enter); if (k <= 0) return;
-    ctx.save(); ctx.translate(x + w / 2, by + h / 2); ctx.scale(k * (f ? 1.04 + Math.sin(game.time * 5) * 0.01 : 1), k); ctx.rotate(f ? Math.sin(game.time * 3) * 0.01 : 0);
-    panel(ctx, -w / 2, -h / 2, w, h, it.disabled ? '#d8d0c8' : f ? PAL.butter : PAL.cream, { r: 14 }); if (it.icon && ITEMS[it.icon]) drawIcon(ctx, it.icon, -w / 2 + 26, 0, 24);
-    drawText(ctx, it.label, it.icon ? -w / 2 + 48 : 0, 1, { size: opts.size || 17, align: it.icon ? 'left' : 'center', col: it.disabled ? '#9a9090' : PAL.ink, outline: null, maxW: w - 30 }); if (it.right) drawText(ctx, it.right, w / 2 - 16, 1, { size: 13, align: 'right', col: '#8a5a20', outline: null });
-    ctx.restore(); game.ui.hit(x, by, w, h, () => { sc.focus = i; if (!it.disabled && it.fn) it.fn(); }, () => { sc.focus = i; });
+    const f = i === sc.focus, by = ys[i], small = opts.small !== undefined && i >= opts.small; const size = small ? (opts.size || 17) - 3 : (opts.size || 17);
+    if (i && !gs.includes(i) && !f && sc.focus !== i - 1) { ctx.fillStyle = UIK.seam; ctx.fillRect(x + 22, by - gap / 2 - 0.5, w - 44, 1); }
+    if (f) { ctx.fillStyle = it.disabled ? 'rgba(74,51,70,0.06)' : '#fffdf6'; rr(ctx, x + 4, by, w - 8, h, 6); ctx.fill(); ctx.strokeStyle = it.disabled ? 'rgba(74,51,70,0.3)' : PAL.tomato; ctx.lineWidth = 2; ctx.stroke(); drawNeedle(ctx, x + 26, by + h / 2, 16); }
+    const lx = x + 36; if (it.icon && ITEMS[it.icon]) drawIcon(ctx, it.icon, lx + 10, by + h / 2, 22);
+    drawText(ctx, it.label, it.icon ? lx + 28 : lx, by + h / 2 + 1, { size, col: it.disabled ? 'rgba(74,51,70,0.38)' : PAL.ink, outline: null, maxW: w - 70, weight: f ? '800' : '700' });
+    if (it.right) drawText(ctx, it.right, x + w - 16, by + h / 2 + 1, { size: 13, align: 'right', col: UIK.soft, outline: null, face: 'num' });
+    game.ui.hit(x, by, w, h, () => { sc.focus = i; if (!it.disabled && it.fn) it.fn(); }, () => { sc.focus = i; });
   });
 }
-function drawBackBtn(ctx, onBack) { panel(ctx, 16, VIEW_H - 54, 110, 38, PAL.cream, { r: 12 }); drawText(ctx, '◀ ' + game.ui.glyph('back'), 71, VIEW_H - 35, { size: 13, align: 'center', col: PAL.ink, outline: null }); game.ui.hit(16, VIEW_H - 54, 110, 38, onBack); }
-function drawTitleBar(ctx, text, sub) { drawText(ctx, text, VIEW_W / 2, 46, { size: 34, align: 'center', col: PAL.butter, outline: PAL.ink, ow: 7, rot: -0.02 }); if (sub) drawText(ctx, sub, VIEW_W / 2, 80, { size: 14, align: 'center', col: PAL.cream }); }
-/* ---------- quilted background used by menus ---------- */
+function drawBackBtn(ctx, onBack) { const x = 16, y = VIEW_H - 56, w = 110, h = 44; panel(ctx, x, y, w, h, PAL.cream, { r: UIK.r.button }); const k = glyphKey('back'); const kw = keycap(ctx, k, x + 14 + Math.max(22, textW(ctx, k, 11, '700', 'num') + 12) / 2, y + h / 2, { size: 11, col: PAL.butter }); drawText(ctx, 'Back', x + 22 + kw, y + h / 2 + 1, { size: 14, col: PAL.ink, outline: null }); game.ui.hit(x, y, w, h, onBack); }
+function drawTitleBar(ctx, text, sub) { drawText(ctx, text, 32, 44, { size: UIK.fs.title, face: 'disp', col: PAL.butter, outline: PAL.ink, ow: 6 }); if (sub) drawText(ctx, sub, 34, 78, { size: 13, col: PAL.cream, outline: null, weight: '700', maxW: VIEW_W - 68 }); }
+/* ---------- menu backdrop: navy ticking-stripe tablecloth (still; the menus move, the cloth doesn't) ---------- */
 function drawQuiltBG(ctx, t, tint) {
-  const cols = tint || ['#f4a6b8', '#f7cf5a', '#8fd9b6', '#8cc8f0', '#b9a3e3', '#fff4dc']; const s = 80;
-  for (let y = -1; y < VIEW_H / s + 1; y++) for (let x = -1; x < VIEW_W / s + 1; x++) { const ox = (t * 10) % s; ctx.fillStyle = cols[Math.floor(hash2(x, y) * cols.length)]; ctx.fillRect(x * s + ox, y * s, s, s); ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 2; ctx.strokeRect(x * s + ox + 5, y * s + 5, s - 10, s - 10); ctx.restore(); }
-  feltOver(ctx, 0, 0, VIEW_W, VIEW_H, 0.12); ctx.fillStyle = 'rgba(43,47,90,0.35)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  ctx.fillStyle = PAL.navy; ctx.fillRect(0, 0, VIEW_W, VIEW_H); const stripe = (tint && tint[0]) || '#8cc8f0';
+  ctx.save(); ctx.globalAlpha = 0.09; ctx.fillStyle = stripe; for (let x = 18; x < VIEW_W; x += 56) { ctx.fillRect(x, 0, 10, VIEW_H); ctx.fillRect(x + 16, 0, 2, VIEW_H); } ctx.restore();
+  feltOver(ctx, 0, 0, VIEW_W, VIEW_H, 0.1);
 }
-
 /* ---------- Boot: fake "Fluffing the pillows..." 1s transition ---------- */
 class BootScene extends Scene {
   enter(arg) { this.t = 0; this.next = arg && arg.next; this.msg = arg && arg.msg || 'Fluffing the pillows...'; }
@@ -3543,36 +3612,29 @@ class SplashScene extends Scene {
   render(ctx) {
     const t = this.t, fade = Math.min(1, t / 0.6), out = Math.max(0, Math.min(1, (this.dur - t) / 0.5));
     ctx.fillStyle = PAL.navy; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-    // drifting felt confetti
-    for (const b of this.bits) { ctx.globalAlpha = 0.25 * fade; ctx.fillStyle = b.col; const x = (b.x + t * 12 * b.s) % VIEW_W, y = b.y + Math.sin(t * 0.8 + b.ph) * 14; ctx.fillRect(x, y, 10 * b.s / 3, 4 * b.s / 3); }
     ctx.globalAlpha = fade * out;
     // bunting across the top
     for (let x = 0; x <= VIEW_W; x += 60) { const y = 26 + Math.sin(x * 0.02) * 10; ctx.fillStyle = [PAL.pink, PAL.butter, PAL.mint, PAL.tomato][(x / 60) % 4]; ctx.beginPath(); ctx.moveTo(x - 18, y); ctx.lineTo(x + 18, y); ctx.lineTo(x, y + 28); ctx.fill(); }
     // logo drops in with a bounce
-    const ls = t < 0.9 ? Ease.outElastic(Math.max(0, t) / 0.9) : 1, lb = Math.sin(t * 2) * 4;
-    ctx.save(); ctx.translate(VIEW_W / 2, 210 + lb); ctx.rotate(-0.03); ctx.scale(ls, ls);
-    panel(ctx, -250, -70, 500, 140, PAL.cream, { r: 34, seam: PAL.pink });
-    drawText(ctx, 'PLUSH VALLEY', 0, -8, { size: 66, align: 'center', col: PAL.tomato, outline: PAL.ink, ow: 10, noScale: true });
-    drawText(ctx, 'a cozy felt-and-thread farming story', 0, 44, { size: 16, align: 'center', col: PAL.navy, outline: null, noScale: true });
+    ctx.save(); ctx.translate(VIEW_W / 2, 206); ctx.rotate(-0.03);
+    panel(ctx, -262, -72, 524, 144, PAL.cream, { kind: 'sheet', seam: 'rgba(232,87,74,0.55)' });
+    drawText(ctx, 'PLUSH VALLEY', 0, -10, { size: 70, align: 'center', face: 'disp', col: PAL.tomato, outline: PAL.ink, ow: 9, noScale: true });
+    drawText(ctx, 'a cozy felt-and-thread farming story', 0, 44, { size: 17, align: 'center', col: PAL.navy, outline: null, noScale: true });
     ctx.restore();
     // "a JORJ production" is a link: tap/click opens JORJ_URL (taps here do not skip the splash)
     const jh = this.overJorj ? 1 : 0.85;
     ctx.globalAlpha = fade * out * jh;
     drawText(ctx, 'a JORJ production', VIEW_W / 2, 318, { size: 15, align: 'center', col: this.overJorj ? PAL.cream : PAL.butter, outline: PAL.ink, ow: 4 });
     ctx.globalAlpha = fade * out;
-    ctx.font = '15px ' + FONT; const ul = ctx.measureText('a JORJ production').width;
+    const ul = textW(ctx, 'a JORJ production', 15);
     ctx.fillStyle = this.overJorj ? PAL.cream : PAL.butter; ctx.fillRect(VIEW_W / 2 - ul / 2, 324, ul, 2);
     game.ui.hit(VIEW_W / 2 - ul / 2 - 10, 296, ul + 20, 36, () => this.openJorj(), () => { this.overJorj = true; });
     ctx.globalAlpha = fade * out;
     // hopping plushie
-    const hop = Math.abs(Math.sin(t * 3)) * 22;
+    const hop = RM ? 0 : Math.abs(Math.sin(t * 3)) * 22;
     drawPlushie(ctx, VIEW_W / 2, 420 - hop, { species: CHARACTERS[0].species, body: CHARACTERS[0].colors[0][0], belly: CHARACTERS[0].colors[0][1], hat: 'straw' }, { t, dir: 0, lift: 0, eyes: hop > 14 ? 'happy' : 'normal', mouth: hop > 14 ? 'tongue' : 'smile', armsUp: hop > 14, seed: 0.3, sy: 1 - hop * 0.004 });
-    // loading bar and prompt
-    const bw = 260, p = Math.min(1, t / this.dur);
-    ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(VIEW_W / 2 - bw / 2, 478, bw, 8);
-    ctx.fillStyle = PAL.butter; ctx.fillRect(VIEW_W / 2 - bw / 2, 478, bw * p, 8);
-    const blink = Math.floor(t * 2) % 2 === 0;
-    drawText(ctx, blink ? 'Press any key or tap to start' : ' ', VIEW_W / 2, 504, { size: 15, align: 'center', col: PAL.cream });
+    // prompt (the splash moves on by itself after a few seconds)
+    drawText(ctx, 'Press any key or tap to start', VIEW_W / 2, 494, { size: 15, align: 'center', col: PAL.cream, outline: null, weight: '700' });
     ctx.globalAlpha = 1;
   }
 }
@@ -3607,18 +3669,17 @@ class TitleScene extends Scene {
     hill(420, '#7cc65f', 10, 30, 0.015);
     for (let i = 0; i < 6; i++) drawCrop(ctx, 260 + i * 46, 440, { id: ['turnip', 'strawberry', 'tulip', 'pumpkin', 'melon', 'corn'][i], stage: 4, quality: i === 2 ? 2 : 0 }, t, 0.3);
     for (const c of this.cast) { const hop = Math.abs(Math.sin(t * 3 + c.ph)) * 8, xx = c.x + Math.sin(t * 0.5 + c.ph) * 10; drawPlushie(ctx, xx, 505 - hop, { species: c.c.species, body: c.c.colors[c.col][0], belly: c.c.colors[c.col][1], hat: ['straw', 'party', 'none', 'crown', 'chef', 'none', 'flowercrown', 'wizard'][CHARACTERS.indexOf(c.c)] }, { t: t + c.ph, dir: 0, lift: 0, eyes: hop > 6 ? 'happy' : 'normal', mouth: hop > 6 ? 'tongue' : 'smile', armsUp: hop > 6, seed: c.ph, sy: 1 - hop * 0.005 }); }
-    if (R.next() < 0.1) game.fx.spawn({ x: rand(0, VIEW_W), y: -10, vx: rand(10, 40), vy: rand(30, 60), life: 9, size: 3, col: PAL.pink, type: 'leaf', vr: 2, screen: true });
     // logo sticker
-    const lb = Math.sin(t * 2) * 4, ls = this.t < 0.6 ? Ease.outElastic(this.t / 0.6) : 1; ctx.save(); ctx.translate(VIEW_W / 2 - 120, 92 + lb); ctx.rotate(-0.04); ctx.scale(ls, ls);
-    panel(ctx, -230, -56, 460, 112, PAL.cream, { r: 30, seam: PAL.pink }); drawText(ctx, 'PLUSH VALLEY', 0, -6, { size: 56, align: 'center', col: PAL.tomato, outline: PAL.ink, ow: 9, noScale: true }); drawText(ctx, 'a cozy felt-and-thread farming story', 0, 36, { size: 15, align: 'center', col: PAL.navy, outline: null, noScale: true }); ctx.restore();
+    ctx.save(); ctx.translate(VIEW_W / 2 - 150, 96); ctx.rotate(-0.04);
+    panel(ctx, -238, -60, 476, 120, PAL.cream, { kind: 'sheet', seam: 'rgba(232,87,74,0.55)' }); drawText(ctx, 'PLUSH VALLEY', 0, -8, { size: 60, align: 'center', face: 'disp', col: PAL.tomato, outline: PAL.ink, ow: 8, noScale: true }); drawText(ctx, 'a cozy felt-and-thread farming story', 0, 38, { size: 15, align: 'center', col: PAL.navy, outline: null, noScale: true }); ctx.restore();
     // menu
-    drawButtons(ctx, this, this.items, VIEW_W - 290, 18, 260, 36, 5, { size: 15 });
+    drawButtons(ctx, this, this.items, VIEW_W - 262, 26, 236, 34, 4, { size: 17, groups: [5, 8], small: 5 });
     drawText(ctx, VERSION + (DEBUG ? ' · DEBUG' : ''), 12, VIEW_H - 12, { size: 10, col: PAL.ink, outline: null });
     // tiny mouse with sign (tap 5x = secret)
     const my = VIEW_H - 40; blob(ctx, 40, my, 9, 8, '#c8b8c8'); blob(ctx, 33, my - 8, 5, 5, '#c8b8c8'); blob(ctx, 47, my - 8, 5, 5, '#c8b8c8'); ctx.fillStyle = '#8a5a3a'; ctx.fillRect(52, my - 30, 3, 26); panel(ctx, 44, my - 52, 56, 24, PAL.cream, { r: 4 }); drawText(ctx, this.mouseTaps ? 'EEP' : 'HI.', 72, my - 40, { size: 12, align: 'center', col: PAL.ink, outline: null });
     game.ui.hit(20, my - 55, 90, 70, () => { this.mouseTaps++; game.audio.sfx('squeak'); if (this.mouseTaps >= 5) { this.mouseTaps = 0; game.bus.emit('konami'); game.ui.toast(game.audio.squawk ? 'Secret: SQUAWK MODE on!' : 'Squawk mode off.'); } });
-    if (game.input.touchMode && document.fullscreenEnabled && !document.fullscreenElement) { panel(ctx, VIEW_W - 290, VIEW_H - 50, 260, 36, PAL.mint, { r: 12 }); drawText(ctx, 'Go Fullscreen', VIEW_W - 160, VIEW_H - 32, { size: 14, align: 'center', col: PAL.ink, outline: null }); game.ui.hit(VIEW_W - 290, VIEW_H - 50, 260, 36, () => game.fullscreen()); }
-    if (!game.audio.ok) drawText(ctx, 'Press any key or tap for sound ♪', VIEW_W / 2 - 120, 190, { size: 14, align: 'center', col: PAL.cream });
+    if (game.input.touchMode && document.fullscreenEnabled && !document.fullscreenElement) { panel(ctx, 248, 194, 170, 44, PAL.mint, { r: UIK.r.button }); drawText(ctx, 'Go fullscreen', 333, 217, { size: 14, align: 'center', col: PAL.ink, outline: null }); game.ui.hit(248, 194, 170, 44, () => game.fullscreen()); }
+    if (!game.audio.ok) drawText(ctx, 'Sound starts after your first key press or tap', VIEW_W / 2 - 150, 176, { size: 13, align: 'center', col: PAL.navy, outline: null, weight: '700' });
   }
 }
 /* ---------- Play modes ---------- */
@@ -3626,7 +3687,7 @@ class ModeScene extends Scene {
   enter() { this.t = 0; this.focus = this.focus || 0; }
   update(dt, m) { this.t += dt; if (m.back) { game.audio.sfx('ui_back'); game.setScene('title'); return; } const i = navMenu(this, MODES.length, m); if (i >= 0) { game.audio.sfx('ui_ok'); game.startMode(MODES[i].id); } }
   render(ctx) { drawQuiltBG(ctx, game.time); drawTitleBar(ctx, 'Play Modes', 'Every mode works with keyboard, gamepad and touch'); const n = MODES.length, w = 400, h = 32;
-    const items = MODES.map(md => ({ label: md.name, fn: () => game.startMode(md.id), right: (game.profile.leaderboards[md.id] && game.profile.leaderboards[md.id][0]) ? '★ ' + game.profile.leaderboards[md.id][0].score : '' })); drawButtons(ctx, this, items, 60, 98, w, 28, 3, { size: 13 });
+    const items = MODES.map(md => ({ label: md.name, fn: () => game.startMode(md.id), right: (game.profile.leaderboards[md.id] && game.profile.leaderboards[md.id][0]) ? '★ ' + game.profile.leaderboards[md.id][0].score : '' })); drawButtons(ctx, this, items, 60, 96, w, 27, 2, { size: 14 });
     const md = MODES[this.focus]; panel(ctx, 500, 120, 400, 200, PAL.cream); drawText(ctx, md.name, 700, 150, { size: 22, align: 'center', col: PAL.tomato, outline: null }); wrapText(ctx, md.desc, 360, 14).forEach((l, i) => drawText(ctx, l, 700, 190 + i * 22, { size: 14, align: 'center', col: PAL.ink, outline: null }));
     const lb = game.profile.leaderboards[md.id]; if (lb && lb.length) { drawText(ctx, 'Local best:', 700, 260, { size: 12, align: 'center', col: PAL.inkSoft, outline: null }); lb.slice(0, 3).forEach((e, i) => drawText(ctx, (i + 1) + '. ' + e.name + ' — ' + e.score, 700, 280 + i * 16, { size: 12, align: 'center', col: PAL.ink, outline: null })); }
     drawPlushie(ctx, 700, 470, { species: CHARACTERS[this.focus % 8].species, body: CHARACTERS[this.focus % 8].colors[0][0], belly: CHARACTERS[this.focus % 8].colors[0][1], hat: 'party' }, { t: game.time, dir: 0, armsUp: true, eyes: 'happy', mouth: 'tongue', lift: Math.abs(Math.sin(game.time * 4)) * 10, sx: 1.6, sy: 1.6 });
@@ -3679,7 +3740,7 @@ class CharCreateScene extends Scene {
     drawText(ctx, '+ ' + c.perk, 545, 264, { size: 12, col: PAL.good, outline: null, maxW: 370 }); drawText(ctx, '– ' + c.weak, 545, 284, { size: 12, col: PAL.bad, outline: null, maxW: 370 });
     // option rows
     const rows = this.rows(); const val = r => ({ char: c.short, color: 'Variant ' + (this.color + 1) + (this.colorLocked() ? ' (locked)' : ''), hat: HATS[this.hat].name, name: (this.editing ? this.name + (Math.sin(game.time * 8) > 0 ? '_' : ' ') : this.name), farm: this.farm, pet: this.pet ? 'Puppy' : 'Kitty', pace: PACES[this.pace].name, players: this.players + (this.players > 1 ? ' (co-op)' : ''), go: '' }[r]);
-    const lab = { char: 'Plushie', color: 'Colors', hat: 'Hat', name: 'Name', farm: 'Farm', pet: 'Pet', pace: 'Pace', players: 'Players', go: this.arg.mode === 'browse' ? 'Set as favorite' : this.quick ? 'GO!' : "Let's farm!" };
+    const lab = { char: 'Plushie', color: 'Colors', hat: 'Hat', name: 'Name', farm: 'Farm', pet: 'Pet', pace: 'Pace', players: 'Players', go: this.arg.mode === 'browse' ? 'Set as favorite' : this.quick ? 'Start playing' : 'Start my farm' };
     const rh = rows.length > 7 ? 24 : 27; rows.forEach((r, i) => { const yy = 316 + i * rh, f = i === this.row; if (r === 'go') { panel(ctx, 620, yy - 4, 210, rh + 8, f ? PAL.tomato : PAL.butter, { r: 10 }); drawText(ctx, lab[r], 725, yy + rh / 2, { size: 15, align: 'center', col: f ? '#fff' : PAL.ink, outline: null }); game.ui.hit(620, yy - 4, 210, rh + 8, () => this.go()); return; }
       ctx.fillStyle = f ? '#fff' : 'rgba(255,244,220,0.85)'; rr(ctx, 540, yy, 380, rh - 3, 8); ctx.fill(); if (f) { ctx.strokeStyle = PAL.tomato; ctx.lineWidth = 2; ctx.stroke(); }
       drawText(ctx, lab[r], 556, yy + rh / 2 - 1, { size: 12, col: PAL.inkSoft, outline: null }); drawText(ctx, (r === 'name' && f ? '' : '◀ ') + val(r) + (r === 'name' && f ? '  (Enter to type)' : ' ▶'), 900, yy + rh / 2 - 1, { size: 13, align: 'right', col: PAL.ink, outline: null });
@@ -4573,18 +4634,17 @@ function worldToScreen(W, x, y) { const c = W.cam, z = c.zoom || 1; return { x: 
 
 /* ---------- tiny UI widgets ---------- */
 function keycap(ctx, label, x, y, o = {}) {
-  const s = o.size || 11; const w = Math.max(22, textW(ctx, label, s) + 12), h = s * (game.settings.textSize || 1) + 10;
-  ctx.save(); ctx.fillStyle = 'rgba(40,20,40,0.35)'; rr(ctx, x - w / 2 + 1, y - h / 2 + 3, w, h, 6); ctx.fill();
-  ctx.fillStyle = o.col || '#fff'; rr(ctx, x - w / 2, y - h / 2, w, h, 6); ctx.fill(); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 2; ctx.stroke();
-  ctx.fillStyle = 'rgba(74,51,70,0.14)'; rr(ctx, x - w / 2 + 3, y + h / 2 - 5, w - 6, 3, 2); ctx.fill();
-  drawText(ctx, label, x, y - 0.5, { size: s, align: 'center', col: PAL.ink, outline: null }); ctx.restore(); return w;
+  const s = o.size || 11; const w = Math.max(22, textW(ctx, label, s, '700', 'num') + 12), h = s * (game.settings.textSize || 1) + 10;
+  ctx.save(); ctx.fillStyle = 'rgba(40,20,40,0.35)'; rr(ctx, x - w / 2, y - h / 2 + 2, w, h, 4); ctx.fill();
+  ctx.fillStyle = o.col || '#fff'; rr(ctx, x - w / 2, y - h / 2, w, h, 4); ctx.fill(); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 1.5; ctx.stroke();
+  drawText(ctx, label, x, y, { size: s, align: 'center', col: PAL.ink, outline: null, face: 'num' }); ctx.restore(); return w;
 }
-/** pill with a key cap + text, e.g. [E] Ship items */
+/** key cap + what it does, e.g. [E] Ship items. A woven tag, not a pill. */
 function promptPill(ctx, key, text, x, y, o = {}) {
-  const s = o.size || 13; const kw = key ? Math.max(22, textW(ctx, key, 11) + 12) : 0; const tw = textW(ctx, text, s); const w = kw + tw + (key ? 26 : 22), h = 30;
-  ctx.save(); if (o.alpha !== undefined) ctx.globalAlpha = o.alpha; panel(ctx, x - w / 2, y - h / 2, w, h, o.col || '#fff8e8', { r: 15 });
+  const s = o.size || 13; const kw = key ? Math.max(22, textW(ctx, key, 11, '700', 'num') + 12) : 0; const tw = textW(ctx, text, s); const w = kw + tw + (key ? 26 : 22), h = 30;
+  ctx.save(); if (o.alpha !== undefined) ctx.globalAlpha = o.alpha; panel(ctx, x - w / 2, y - h / 2, w, h, o.col || '#fff8e8', { kind: 'tag' });
   if (key) keycap(ctx, key, x - w / 2 + 10 + kw / 2, y, { col: o.keyCol || PAL.butter });
-  drawText(ctx, text, x - w / 2 + (key ? kw + 16 : 11), y, { size: s, col: PAL.ink, outline: null }); ctx.restore(); return w;
+  drawText(ctx, text, x - w / 2 + (key ? kw + 16 : 11), y + 1, { size: s, col: PAL.ink, outline: null }); ctx.restore(); return w;
 }
 function drawSeasonIcon(ctx, s, x, y, r, t) {
   ctx.save(); ctx.translate(x, y);
@@ -4729,13 +4789,13 @@ const _nextTut = WorldScene.prototype.nextTut;
 WorldScene.prototype.nextTut = function () { if (this.tutorial) this.tutorial.flash = 1; _nextTut.call(this); if (this.tutorial) { const p = game.world && game.world.players[0]; if (p) game.fx.burst(p.x, p.y - 30, 12, { type: 'star', col: PAL.butter, life: 0.7, size: 3, sp: 80, g: 120, vz: 90, map: p.map }); } };
 function drawTutorialPanel(ctx, sc, W) {
   const T0 = sc.tutorial, st = T0 && sc.steps[T0.step]; if (!st) return 0; const n = sc.steps.length, w = 520, h = 56, x = (VIEW_W - w) / 2, y = 12; const t = game.time;
-  const k = clamp(T0.t / 0.3, 0, 1); ctx.save(); ctx.translate(0, (1 - Ease.outBack(k)) * -70);
-  panel(ctx, x, y, w, h, '#fff8e8', { r: 14, seam: PAL.pink }); if (T0.flash > 0) { T0.flash -= 1 / 40; ctx.save(); ctx.globalAlpha = T0.flash * 0.6; ctx.fillStyle = PAL.mint; rr(ctx, x, y, w, h, 14); ctx.fill(); ctx.restore(); }
-  blob(ctx, x + 30, y + 28, 19, 19, PAL.butter, PAL.ink, 2); drawIcon(ctx, st.icon || 'clover', x + 30, y + 28 + Math.sin(t * 4) * 1.5, 24);
-  drawText(ctx, 'FARM SCHOOL', x + 58, y + 15, { size: 9, col: PAL.tomato, outline: null });
-  for (let i = 0; i < n; i++) { const dx = x + 138 + i * 13; ctx.fillStyle = i < T0.step ? PAL.good : i === T0.step ? PAL.tomato : 'rgba(74,51,70,0.2)'; ctx.beginPath(); ctx.arc(dx, y + 15, i === T0.step ? 4.5 + Math.sin(t * 6) : 3.5, 0, TAU); ctx.fill(); }
+  const k = uiIn(T0.t, 0.3); ctx.save(); ctx.translate(0, (1 - k) * -20);
+  panel(ctx, x, y, w, h, '#fff8e8', { kind: 'tag' }); if (T0.flash > 0) { T0.flash -= 1 / 40; ctx.save(); ctx.globalAlpha = T0.flash * 0.6; ctx.fillStyle = PAL.mint; rr(ctx, x, y, w, h, UIK.r.tag); ctx.fill(); ctx.restore(); }
+  blob(ctx, x + 30, y + 28, 19, 19, PAL.butter, PAL.ink, 1.5); drawIcon(ctx, st.icon || 'clover', x + 30, y + 28, 24);
+  const lab = 'Farm School, lesson ' + (T0.step + 1) + ' of ' + n; drawText(ctx, lab, x + 58, y + 14, { size: 11, col: PAL.tomato, outline: null, weight: '700' });
+  for (let i = 0; i < n; i++) { const dx = x + 66 + textW(ctx, lab, 11, '700') + i * 11; ctx.fillStyle = i < T0.step ? PAL.good : i === T0.step ? PAL.tomato : 'rgba(74,51,70,0.2)'; ctx.beginPath(); ctx.arc(dx, y + 14, 3.5, 0, TAU); ctx.fill(); }
   const lines = wrapText(ctx, st.text(W), w - 80, 13); lines.slice(0, 2).forEach((l, i) => drawText(ctx, l, x + 58, y + 31 + i * 15 + (lines.length === 1 ? 2 : 0), { size: 13, col: PAL.ink, outline: null }));
-  drawText(ctx, 'skip ✕', x + w - 14, y + 15, { size: 9, align: 'right', col: PAL.inkSoft, outline: null }); game.ui.hit(x + w - 60, y + 4, 56, 20, () => { sc.tutorial = null; game.profile.tutorialDone = true; game.saveProfile(); if (sc.tutUnsub) sc.tutUnsub.forEach(f => f()); });
+  drawText(ctx, 'Skip lessons', x + w - 12, y + 14, { size: 11, align: 'right', col: PAL.inkSoft, outline: null }); game.ui.hit(x + w - 96, y, 96, 30, () => { sc.tutorial = null; game.profile.tutorialDone = true; game.saveProfile(); if (sc.tutUnsub) sc.tutUnsub.forEach(f => f()); });
   ctx.restore();
   // point at the hotbar slot the step needs
   const p = W.players[0]; if (st.sel !== undefined && p && p.sel !== st.sel && !W.ui.modal) { const s = hotbarSlotPos(st.sel), b = Math.abs(Math.sin(t * 5)) * 5; ctx.save(); ctx.translate(s.x, s.y - 40 - b); ctx.fillStyle = PAL.tomato; ctx.strokeStyle = PAL.ink; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-6, 6); ctx.lineTo(6, 6); ctx.lineTo(0, 14); ctx.closePath(); ctx.fill(); ctx.stroke(); blob(ctx, 0, 0, 11, 11, PAL.tomato, PAL.ink, 2.5); drawText(ctx, (st.sel + 1) % 10, 0, 0.5, { size: 12, align: 'center', col: '#fff', outline: null }); ctx.restore(); }
@@ -4921,65 +4981,86 @@ drawCrop = function (ctx, cx, cy, crop, t, wind) {
 /* =====================================================================
    VISUALS: HUD rebuilt — calendar dial, wallet roll, fluff, hotbar, tracker
    ===================================================================== */
+/** SIGNATURE: the day is a cloth tape measure. 6am at the brass end, 2am at the far end; the hours past
+ *  midnight are printed red because that's when you faint. A tomato-headed pin marks now. */
+function drawTapeMeasure(ctx, W, x, y, w, t) {
+  const h = 17, H0 = DAY_START / 60, H1 = DAY_END / 60, px = hr => x + 10 + (w - 14) * (hr - H0) / (H1 - H0), late = DAY_SLEEPY / 60;
+  ctx.save();
+  // tape body, with the past-bedtime stretch dyed red
+  ctx.fillStyle = PAL.butter; ctx.fillRect(x, y, w, h); ctx.fillStyle = '#e9a23b'; ctx.fillRect(x, y + h - 2, w, 2);
+  ctx.fillStyle = PAL.tomato; ctx.fillRect(px(late), y, x + w - px(late), h);
+  // brass end cap at 6am
+  ctx.fillStyle = '#b89a5a'; ctx.fillRect(x, y - 1, 8, h + 2); ctx.fillStyle = '#d9c08a'; ctx.fillRect(x + 1, y, 2, h);
+  // ticks: hours (numbered), half hours, quarter hours
+  for (let q = H0 * 4; q <= H1 * 4; q++) { const hr = q / 4, X = px(hr), major = q % 4 === 0, half = q % 2 === 0, red = hr >= late;
+    ctx.fillStyle = red ? 'rgba(255,244,220,0.9)' : PAL.ink; ctx.fillRect(Math.round(X) - 0.5, y, 1, major ? 7 : half ? 5 : 3);
+    if (major && hr < H1) { const h12 = ((Math.round(hr) + 11) % 12) + 1; drawText(ctx, h12, X + 1, y + 12, { size: 8.5, align: 'left', col: red ? PAL.cream : PAL.ink, outline: null, face: 'num', noScale: true }); } }
+  ctx.strokeStyle = PAL.ink; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+  // the pin
+  const now = clamp(W.time / 60, H0, H1), X = px(now);
+  ctx.strokeStyle = '#7d7682'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(X, y - 4); ctx.lineTo(X, y + h + 3); ctx.stroke();
+  blob(ctx, X, y - 5, 4.6, 4.6, PAL.tomato, PAL.ink, 1.4); ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.beginPath(); ctx.arc(X - 1.4, y - 6.4, 1.3, 0, TAU); ctx.fill();
+  ctx.restore(); return h;
+}
 function drawCalendar(ctx, W, t) {
-  const x = 10, y = 10, w = 210, h = 76; panel(ctx, x, y, w, h, PAL.cream);
-  drawSeasonIcon(ctx, W.season, x + 22, y + 22, 10, t); drawText(ctx, SEASONS[W.season] + ' ' + W.day + ' · Y' + W.year, x + 40, y + 21, { size: 15, col: PAL.ink, outline: null });
-  const late = W.time >= DAY_SLEEPY, pulse = late ? 1 + Math.sin(t * 6) * 0.06 : 1; ctx.save(); ctx.translate(x + 14, y + 46); ctx.scale(pulse, pulse); drawText(ctx, fmtTime(W.time), 0, 0, { size: 20, col: late ? PAL.tomato : W.time >= 1320 ? '#8a5aa8' : PAL.navy, outline: null }); ctx.restore();
-  drawWeatherIcon(ctx, W, x + 178, y + 30, t); drawText(ctx, W.wacky ? 'Wacky!' : (WEATHER_NAMES[W.weather] || W.weather), x + 178, y + 56, { size: 9, align: 'center', col: PAL.inkSoft, outline: null });
-  const ph = ['calm', 'busy', 'festival!'][W.phase], pc = W.phase === 2 ? PAL.tomato : W.phase === 1 ? '#c89a20' : PAL.good; const pw = textW(ctx, ph, 9) + 12; ctx.fillStyle = pc; rr(ctx, x + 112, y + 39, pw, 15, 7); ctx.fill(); drawText(ctx, ph, x + 112 + pw / 2, y + 46.5, { size: 9, align: 'center', col: '#fff', outline: null });
-  // day dial: gradient track + sun/moon knob
-  const k = clamp((W.time - DAY_START) / (DAY_END - DAY_START), 0, 1), tx = x + 14, ty = y + 64, tw = 150; const gr = ctx.createLinearGradient(tx, 0, tx + tw, 0); gr.addColorStop(0, '#ffd8a0'); gr.addColorStop(0.45, '#bfe6ff'); gr.addColorStop(0.62, '#ffb070'); gr.addColorStop(0.78, '#7a6ab8'); gr.addColorStop(1, '#2b2f5a');
-  ctx.fillStyle = gr; rr(ctx, tx, ty - 3, tw, 6, 3); ctx.fill(); ctx.strokeStyle = 'rgba(74,51,70,0.4)'; ctx.lineWidth = 1; ctx.stroke(); ctx.fillStyle = 'rgba(74,51,70,0.5)'; for (const hh of [12, 18, 24]) { const mx = tx + tw * clamp((hh * 60 - DAY_START) / (DAY_END - DAY_START), 0, 1); ctx.fillRect(mx - 0.5, ty + 3, 1, 3); }
-  const kx = tx + tw * k; if (W.time < 1140) { blob(ctx, kx, ty, 5.5, 5.5, PAL.butter, PAL.ink, 1.5); } else { blob(ctx, kx, ty, 5.5, 5.5, '#f0f0ff', PAL.ink, 1.5); blob(ctx, kx + 2.5, ty - 1.5, 4, 4, '#b8b0d8', null); }
-  if (W.wacky) { const lw = textW(ctx, WACKY[W.wacky].name, 10) + 26; ctx.save(); ctx.fillStyle = PAL.pink; rr(ctx, x + 4, y + h + 6, lw, 18, 9); ctx.fill(); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 1.5; ctx.stroke(); drawStar(ctx, x + 14, y + h + 15, 5, '#fff', t); drawText(ctx, WACKY[W.wacky].name, x + 22, y + h + 15, { size: 10, col: PAL.ink, outline: null }); ctx.restore(); return h + 26; }
+  const x = 10, y = 10, w = 210, h = 86; panel(ctx, x, y, w, h, PAL.cream, { kind: 'tag' });
+  drawSeasonIcon(ctx, W.season, x + 18, y + 17, 8, RM ? 0 : t); drawText(ctx, SEASONS[W.season] + ' ' + W.day + ' · Y' + W.year, x + 32, y + 17, { size: 13, col: PAL.ink, outline: null });
+  drawWeatherIcon(ctx, W, x + w - 20, y + 19, t); drawText(ctx, W.wacky ? 'Wacky!' : (WEATHER_NAMES[W.weather] || W.weather), x + w - 36, y + 17, { size: 11, align: 'right', col: UIK.soft, outline: null, weight: '700' });
+  const late = W.time >= DAY_SLEEPY, pulse = late && !RM ? 1 + Math.sin(t * 6) * 0.05 : 1; ctx.save(); ctx.translate(x + 12, y + 41); ctx.scale(pulse, pulse);
+  drawText(ctx, fmtTime(W.time), 0, 0, { size: 25, col: late ? PAL.tomato : PAL.ink, outline: null, face: 'num' }); ctx.restore();
+  const tw = textW(ctx, fmtTime(W.time), 25, '700', 'num'); const ph = ['calm day', 'busy day', 'festival day'][W.phase] || '', pc = W.phase === 2 ? PAL.tomato : W.phase === 1 ? '#a8781a' : '#3f8a52';
+  drawText(ctx, late ? 'past bedtime' : ph, x + 22 + tw, y + 44, { size: 11, col: late ? PAL.tomato : pc, outline: null });
+  drawTapeMeasure(ctx, W, x + 8, y + 60, w - 16, t);
+  if (W.wacky) { const lw = textW(ctx, WACKY[W.wacky].name, 11) + 28; ctx.save(); panel(ctx, x, y + h + 6, lw, 22, PAL.pink, { kind: 'tag' }); drawStar(ctx, x + 12, y + h + 17, 5, '#fff', 0); drawText(ctx, WACKY[W.wacky].name, x + 21, y + h + 18, { size: 11, col: PAL.ink, outline: null }); ctx.restore(); return h + 28; }
   return h;
 }
 function drawWallet(ctx, W, t) {
   const dt = 1 / 60; if (PV.money === null || !isFinite(PV.money)) PV.money = W.money; const diff = W.money - PV.money;
   if (Math.abs(diff) > 0.5) { if (PV.moneyTarget !== W.money) { PV.moneyDir = sign(diff); PV.moneyFlash = 1; PV.moneyTarget = W.money; if (diff > 0) for (let i = 0; i < Math.min(10, 3 + diff / 40); i++) game.fx.spawn({ x: VIEW_W - 168, y: 30, vx: rand(-70, 70), vy: rand(-90, -20), g: 200, life: 0.7, size: 3, col: PAL.gold, type: 'star', screen: true }); } PV.money += diff * Math.min(1, dt * 7); } else PV.money = W.money;
-  if (PV.moneyFlash > 0) PV.moneyFlash -= dt * 1.6; const x = VIEW_W - 190, y = 10, w = 180, h = 40; panel(ctx, x, y, w, h, PAL.cream);
-  if (PV.moneyFlash > 0) { ctx.save(); ctx.globalAlpha = PV.moneyFlash * 0.45; ctx.fillStyle = PV.moneyDir > 0 ? PAL.mint : PAL.tomato; rr(ctx, x, y, w, h, 14); ctx.fill(); ctx.restore(); }
-  const spin = Math.abs(Math.cos(t * 2.2)); blob(ctx, x + 22, y + 20, 9 * Math.max(0.25, spin), 9, PAL.gold, PAL.ink, 1.6); if (spin > 0.5) drawText(ctx, 'g', x + 22, y + 20, { size: 9, align: 'center', col: '#a87a10', outline: null });
-  const sc = 1 + Math.max(0, PV.moneyFlash) * 0.12; ctx.save(); ctx.translate(x + 40, y + 21); ctx.scale(sc, sc); drawText(ctx, fmtMoney(PV.money), 0, 0, { size: 16, col: PAL.ink, outline: null }); ctx.restore();
-  const stw = textW(ctx, game.profile.stitches, 13); drawStar(ctx, x + w - 24 - stw, y + 20, 7, PAL.gold, t * 0.5); drawText(ctx, game.profile.stitches, x + w - 14, y + 21, { size: 13, col: '#c89a20', outline: null, align: 'right' });
-  if (W.ship.length || W.shipToday > 0) { const label = 'Bin: +' + fmtMoney(W.shipToday) + ' tonight'; const lw = textW(ctx, label, 10) + 32; ctx.save(); ctx.fillStyle = '#c48a5a'; rr(ctx, VIEW_W - 10 - lw, y + h + 6, lw, 20, 10); ctx.fill(); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = '#9a6a4a'; rr(ctx, VIEW_W - 10 - lw + 7, y + h + 10, 14, 11, 2); ctx.fill(); ctx.stroke(); drawText(ctx, label, VIEW_W - 10 - lw + 26, y + h + 16, { size: 10, col: '#fff', outline: null }); ctx.restore(); }
+  if (PV.moneyFlash > 0) PV.moneyFlash -= dt * 1.6; const x = VIEW_W - 190, y = 10, w = 180, h = 40; panel(ctx, x, y, w, h, PAL.cream, { kind: 'tag' });
+  if (PV.moneyFlash > 0) { ctx.save(); ctx.globalAlpha = PV.moneyFlash * 0.4; ctx.fillStyle = PV.moneyDir > 0 ? PAL.mint : PAL.tomato; rr(ctx, x, y, w, h, UIK.r.tag); ctx.fill(); ctx.restore(); }
+  blob(ctx, x + 20, y + 20, 9, 9, PAL.gold, PAL.ink, 1.5); drawText(ctx, 'g', x + 20, y + 20, { size: 11, align: 'center', col: '#a87a10', outline: null, face: 'num' });
+  const sc = RM ? 1 : 1 + Math.max(0, PV.moneyFlash) * 0.1; ctx.save(); ctx.translate(x + 36, y + 21); ctx.scale(sc, sc); drawText(ctx, fmtMoney(PV.money), 0, 0, { size: 21, col: PAL.ink, outline: null, face: 'num' }); ctx.restore();
+  const stw = textW(ctx, game.profile.stitches, 15, '700', 'num'); drawStar(ctx, x + w - 22 - stw, y + 20, 6.5, PAL.gold, 0); drawText(ctx, game.profile.stitches, x + w - 12, y + 21, { size: 15, col: '#9a7414', outline: null, align: 'right', face: 'num' });
+  if (W.ship.length || W.shipToday > 0) { const label = 'In the bin: ' + fmtMoney(W.shipToday) + ', paid tonight'; const lw = textW(ctx, label, 11, '700') + 18; ctx.save(); panel(ctx, VIEW_W - 10 - lw, y + h + 5, lw, 22, '#c48a5a', { kind: 'tag' }); drawText(ctx, label, VIEW_W - 10 - lw + 9, y + h + 16.5, { size: 11, col: '#fff', outline: null, weight: '700' }); ctx.restore(); }
 }
 function drawFluffMeters(ctx, W, t) {
   W.players.forEach((q, i) => { const j = game.ui.jig[i] ? game.ui.jig[i].x : 0; const x = VIEW_W - 34 - i * 30, y = 222, h = 140; const f = clamp(q.fluff / q.maxFluff, 0, 1); PV.fluffShown[i] = PV.fluffShown[i] === undefined ? f : lerp(PV.fluffShown[i], f, 0.12); const fs = PV.fluffShown[i];
     ctx.save(); ctx.translate(x + 10, y + h / 2); ctx.scale(1 + j * 0.01, 1 - j * 0.006); ctx.translate(-x - 10, -y - h / 2);
-    panel(ctx, x - 5, y - 8, 30, h + 38, PAL.cream, { r: 10 }); ctx.fillStyle = PAL.ink; rr(ctx, x + 3, y, 14, h, 6); ctx.fill();
+    panel(ctx, x - 5, y - 8, 30, h + 38, PAL.cream, { kind: 'tag' }); ctx.fillStyle = PAL.ink; rr(ctx, x + 3, y, 14, h, 4); ctx.fill();
     if (fs > f + 0.01) { ctx.fillStyle = 'rgba(255,255,255,0.6)'; rr(ctx, x + 5, y + 2 + (h - 4) * (1 - fs), 10, (h - 4) * fs, 4); ctx.fill(); }
-    const col = f > 0.5 ? PAL.mint : f > 0.2 ? PAL.butter : PAL.tomato; const gr = ctx.createLinearGradient(x + 5, 0, x + 15, 0); gr.addColorStop(0, shade(col, 0.25)); gr.addColorStop(1, shade(col, -0.12)); ctx.fillStyle = gr; rr(ctx, x + 5, y + 2 + (h - 4) * (1 - f), 10, Math.max(0, (h - 4) * f), 4); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(x + 6, y + 4 + (h - 4) * (1 - f), 2, Math.max(0, (h - 8) * f));
+    const col = f > 0.5 ? PAL.mint : f > 0.2 ? PAL.butter : PAL.tomato; ctx.fillStyle = col; rr(ctx, x + 5, y + 2 + (h - 4) * (1 - f), 10, Math.max(0, (h - 4) * f), 3); ctx.fill();
     ctx.fillStyle = 'rgba(74,51,70,0.6)'; for (let k = 1; k < 4; k++) ctx.fillRect(x + 3, y + h * k / 4, 4, 1.5);
     if (game.settings.colorblind && f <= 0.2) drawText(ctx, '!', x + 10, y + h - 14, { size: 12, align: 'center' });
-    const beat = f < 0.25 ? 1 + Math.max(0, Math.sin(t * 8)) * 0.3 : 1; ctx.save(); ctx.translate(x + 10, y + h + 16); ctx.scale(beat, beat); drawHeart(ctx, 0, 0, 7, W.players.length > 1 ? q.color : PAL.pink); ctx.restore();
-    ctx.restore(); drawText(ctx, Math.round(q.fluff), x + 10, y + h + 34, { size: 9, align: 'center', col: f < 0.25 ? PAL.tomato : PAL.cream }); });
-  drawText(ctx, 'FLUFF', VIEW_W - 24, 206, { size: 9, align: 'center', col: PAL.cream });
+    const beat = f < 0.25 && !RM ? 1 + Math.max(0, Math.sin(t * 8)) * 0.3 : 1; ctx.save(); ctx.translate(x + 10, y + h + 16); ctx.scale(beat, beat); drawHeart(ctx, 0, 0, 7, W.players.length > 1 ? q.color : PAL.pink); ctx.restore();
+    ctx.restore(); drawText(ctx, Math.round(q.fluff), x + 10, y + h + 36, { size: 12, align: 'center', col: f < 0.25 ? PAL.tomato : PAL.cream, face: 'num' }); });
+  drawText(ctx, 'Fluff', VIEW_W - 24, 204, { size: 11, align: 'center', col: PAL.cream });
   // active buffs & statuses as little felt badges
   const p = W.players[0]; if (!p) return; const list = []; for (const k in p.buffs) list.push([k, p.buffs[k] / 600]); for (const k in p.status) if (STATUS_ICONS[k]) list.push([k, null]);
   list.slice(0, 6).forEach(([k, frac], i) => { const ic = STATUS_ICONS[k] || ['?', PAL.cream]; const bx = VIEW_W - 62, by = 236 + i * 30; blob(ctx, bx, by, 12, 12, '#fff8e8', PAL.ink, 2); if (frac !== null) { ctx.strokeStyle = ic[1]; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(bx, by, 12, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(frac, 0, 1)); ctx.stroke(); } drawText(ctx, ic[0], bx, by + 1, { size: 16, align: 'center', col: ic[1], outline: PAL.ink, ow: 3 }); if (bx && R.next() < 0) {} });
 }
+/** the hotbar is a shop button-card: ten items sewn onto kraft card. The selected one is ringed in tomato thread. */
 function drawHotbar(ctx, W, t) {
   const p = W.players[0], hb = 10, sw = 46, hx = VIEW_W / 2 - hb * sw / 2, hy = VIEW_H - 58; const full = W.inv.slots.indexOf(null) < 0;
-  panel(ctx, hx - 8, hy - 8, hb * sw + 16, sw + 14, full ? '#ffe6dc' : PAL.cream, { r: 12, border: full ? PAL.tomato : undefined });
-  for (let i = 0; i < hb; i++) { const s = W.inv.slots[i], sel = W.players.some(q => q.sel === i); PV.selLift[i] = lerp(PV.selLift[i] || 0, sel ? 1 : 0, 0.25); const L = PV.selLift[i], x = hx + i * sw, yy = hy - L * 6; const pulse = PV.hbPulse[i] || 0; if (pulse > 0) PV.hbPulse[i] = pulse - 1 / 25;
-    ctx.save(); if (pulse > 0) { ctx.translate(x + sw / 2, yy + sw / 2); ctx.scale(1 + pulse * 0.15, 1 + pulse * 0.15); ctx.translate(-x - sw / 2, -yy - sw / 2); }
-    if (sel) { ctx.save(); ctx.globalAlpha = 0.5 + Math.sin(t * 4) * 0.15; ctx.fillStyle = PAL.butter; rr(ctx, x - 1, yy - 3, sw + 2, sw + 2, 10); ctx.fill(); ctx.restore(); }
-    ctx.fillStyle = sel ? '#fff' : i % 2 ? 'rgba(74,51,70,0.1)' : 'rgba(74,51,70,0.06)'; rr(ctx, x + 2, yy, sw - 4, sw - 4, 8); ctx.fill(); if (sel) { ctx.strokeStyle = W.players.length > 1 ? W.players.find(q => q.sel === i).color : PAL.tomato; ctx.lineWidth = 3; ctx.stroke(); }
-    if (pulse > 0) { ctx.strokeStyle = 'rgba(255,207,58,' + pulse + ')'; ctx.lineWidth = 3; rr(ctx, x + 2, yy, sw - 4, sw - 4, 8); ctx.stroke(); }
+  panel(ctx, hx - 8, hy - 8, hb * sw + 16, sw + 12, full ? '#ffe2d6' : PAL.cream2, { r: UIK.r.sheet, border: full ? PAL.tomato : undefined });
+  for (let i = 0; i < hb; i++) { const s = W.inv.slots[i], owner = W.players.find(q => q.sel === i), sel = !!owner; const x = hx + i * sw, yy = hy; const pulse = PV.hbPulse[i] || 0; if (pulse > 0) PV.hbPulse[i] = pulse - 1 / 25;
+    ctx.save(); if (pulse > 0 && !RM) { ctx.translate(x + sw / 2, yy + sw / 2); ctx.scale(1 + pulse * 0.12, 1 + pulse * 0.12); ctx.translate(-x - sw / 2, -yy - sw / 2); }
+    // the pocket each item is sewn into
+    ctx.fillStyle = sel ? '#fffdf6' : 'rgba(74,51,70,0.07)'; rr(ctx, x + 2, yy, sw - 4, sw - 4, UIK.r.slot); ctx.fill();
+    if (sel) { ctx.strokeStyle = W.players.length > 1 ? owner.color : PAL.tomato; ctx.lineWidth = 2.5; ctx.stroke(); } else { rr(ctx, x + 4, yy + 2, sw - 8, sw - 8, UIK.r.slot - 2); stitch(ctx, 'rgba(74,51,70,0.18)', 1, [3, 3]); }
+    if (pulse > 0) { ctx.strokeStyle = 'rgba(255,207,58,' + pulse + ')'; ctx.lineWidth = 3; rr(ctx, x + 2, yy, sw - 4, sw - 4, UIK.r.slot); ctx.stroke(); }
     game.ui.hit(x, hy, sw, sw, () => { p.lastSel = p.sel; p.sel = i; game.audio.sfx('ui_move'); }, null);
-    if (s) { const it = ITEMS[s.id]; const bob = sel ? Math.sin(t * 5) * 1.5 : 0;
+    if (s) { const it = ITEMS[s.id];
       if (it.cat === 'tool' && it.id !== 'hand') { const tier = W.toolTiers[s.id] || 0; if (tier) { ctx.strokeStyle = TOOL_TIER_COL[tier]; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x + sw / 2 - 2, yy + sw / 2 - 2, 17, 0, TAU); ctx.stroke(); }
-        ctx.save(); ctx.translate(x + sw / 2 - 2, yy + sw / 2 - 2 + bob); ctx.rotate(0.6); ctx.translate(0, 9); drawTool(ctx, s.id, tier); ctx.restore();
-        if (s.id === 'can') { const cap = TUNING.canCapacity[W.toolTiers.can], k = clamp(W.canWater / cap, 0, 1); ctx.fillStyle = 'rgba(43,47,90,0.35)'; rr(ctx, x + sw - 12, yy + 6, 5, sw - 16, 2); ctx.fill(); ctx.fillStyle = k > 0.25 ? PAL.sky : PAL.tomato; rr(ctx, x + sw - 12, yy + 6 + (sw - 16) * (1 - k), 5, (sw - 16) * k, 2); ctx.fill(); if (k <= 0 && Math.sin(t * 6) > 0) drawText(ctx, '!', x + sw - 10, yy + 10, { size: 11, align: 'center', col: PAL.tomato }); } }
-      else drawIcon(ctx, s.id, x + sw / 2 - 2, yy + sw / 2 - 2 + bob, 30);
-      if (s.q > 1) { const qs = String(s.q), qw = Math.max(14, textW(ctx, qs, 9) + 8); ctx.fillStyle = PAL.ink; rr(ctx, x + sw - 6 - qw, yy + sw - 18, qw, 13, 6); ctx.fill(); drawText(ctx, qs, x + sw - 6 - qw / 2, yy + sw - 11.5, { size: 9, align: 'center', col: '#fff', outline: null }); }
+        ctx.save(); ctx.translate(x + sw / 2 - 2, yy + sw / 2 - 2); ctx.rotate(0.6); ctx.translate(0, 9); drawTool(ctx, s.id, tier); ctx.restore();
+        if (s.id === 'can') { const cap = TUNING.canCapacity[W.toolTiers.can], k = clamp(W.canWater / cap, 0, 1); ctx.fillStyle = 'rgba(43,47,90,0.35)'; rr(ctx, x + sw - 12, yy + 6, 5, sw - 16, 2); ctx.fill(); ctx.fillStyle = k > 0.25 ? PAL.sky : PAL.tomato; rr(ctx, x + sw - 12, yy + 6 + (sw - 16) * (1 - k), 5, (sw - 16) * k, 2); ctx.fill(); if (k <= 0) drawText(ctx, '!', x + sw - 10, yy + 10, { size: 12, align: 'center', col: PAL.tomato }); } }
+      else drawIcon(ctx, s.id, x + sw / 2 - 2, yy + sw / 2 - 2, 30);
+      if (s.q > 1) drawText(ctx, s.q, x + sw - 6, yy + sw - 11, { size: 12, align: 'right', col: PAL.ink, outline: '#fffdf6', ow: 3, face: 'num' });
       if (s.ql) drawText(ctx, qualityStars(s.ql), x + 6, yy + 8, { size: 8, col: PAL.gold }); }
-    ctx.fillStyle = sel ? PAL.tomato : 'rgba(74,51,70,0.25)'; ctx.beginPath(); ctx.arc(x + 9, yy + sw - 11, 6, 0, TAU); ctx.fill(); drawText(ctx, (i + 1) % 10, x + 9, yy + sw - 11, { size: 8, align: 'center', col: '#fff', outline: null }); ctx.restore(); }
+    drawText(ctx, (i + 1) % 10, x + 7, yy + 8, { size: 10, col: sel ? PAL.tomato : 'rgba(74,51,70,0.45)', outline: null, face: 'num', noScale: true }); ctx.restore(); }
   const cur = W.inv.slots[p.sel]; let topY = hy - 22;
-  if (cur) { const it = ITEMS[cur.id]; const nm = it.name + (W.toolTiers[cur.id] ? ' (' + TOOL_UPGRADES[W.toolTiers[cur.id]].name + ')' : '') + (cur.ql ? ' ' + qualityStars(cur.ql) : '') + (cur.q > 1 ? '  x' + cur.q : ''); const nw = textW(ctx, nm, 12) + 22; ctx.save(); ctx.fillStyle = 'rgba(43,47,90,0.78)'; rr(ctx, VIEW_W / 2 - nw / 2, topY - 10, nw, 20, 10); ctx.fill(); drawText(ctx, nm, VIEW_W / 2, topY, { size: 12, align: 'center', col: PAL.cream, outline: null }); ctx.restore(); topY -= 28; }
-  if (full) drawText(ctx, 'Pack full!', hx + hb * sw + 4, hy - 14, { size: 11, align: 'right', col: PAL.tomato });
+  if (cur) { const it = ITEMS[cur.id]; const nm = it.name + (W.toolTiers[cur.id] ? ' (' + TOOL_UPGRADES[W.toolTiers[cur.id]].name + ')' : '') + (cur.ql ? ' ' + qualityStars(cur.ql) : '') + (cur.q > 1 ? '  ×' + cur.q : ''); const nw = textW(ctx, nm, 12) + 20; ctx.save(); ctx.fillStyle = 'rgba(43,47,90,0.85)'; rr(ctx, VIEW_W / 2 - nw / 2, topY - 11, nw, 22, UIK.r.tag); ctx.fill(); drawText(ctx, nm, VIEW_W / 2, topY, { size: 12, align: 'center', col: PAL.cream, outline: null }); ctx.restore(); topY -= 30; }
+  if (full) drawText(ctx, 'Pack full: ship or store something', hx + hb * sw + 4, hy - 16, { size: 11, align: 'right', col: PAL.tomato });
   return topY;
 }
 function drawHintPills(ctx, W, y) {
@@ -4988,7 +5069,7 @@ function drawHintPills(ctx, W, y) {
   if (hint.info) { const I0 = hint.info, w = 230, x = VIEW_W / 2 - w / 2; panel(ctx, x, yy - 20, w, 38, '#fff8e8', { r: 12 }); drawIcon(ctx, I0.id, x + 20, yy - 1, 20);
     if (I0.withered) drawText(ctx, I0.name + ': scythe it to save seeds', x + 36, yy - 1, { size: 11, col: PAL.inkSoft, outline: null, maxW: w - 46 });
     else { drawText(ctx, I0.name + ' · ' + (I0.left <= 1 ? 'ready tomorrow!' : I0.left + ' days left'), x + 36, yy - 7, { size: 11, col: PAL.ink, outline: null }); ctx.fillStyle = 'rgba(74,51,70,0.15)'; rr(ctx, x + 36, yy + 4, 120, 6, 3); ctx.fill(); ctx.fillStyle = PAL.good; rr(ctx, x + 36, yy + 4, 120 * I0.prog, 6, 3); ctx.fill();
-      drawText(ctx, I0.water ? '💧 watered' : 'needs water', x + w - 10, yy + 7, { size: 9, align: 'right', col: I0.water ? '#3a88c0' : PAL.tomato, outline: null }); } }
+      drawText(ctx, I0.water ? 'watered' : 'needs water', x + w - 10, yy + 7, { size: 9, align: 'right', col: I0.water ? '#3a88c0' : PAL.tomato, outline: null }); } }
 }
 function drawTracker2(ctx, W, y0) {
   const lines = []; let pend = 0; for (const s of W.ship) pend += W.sellPrice(s.id, s.ql) * s.q;
@@ -5002,7 +5083,7 @@ function drawTracker2(ctx, W, y0) {
   if (!PV.sugg || game.time - PV.suggT > 1) { PV.suggT = game.time; const sg = W.suggestions(); PV.sugg = sg[0]; }
   if (PV.sugg && game.settings.nextTip !== false) lines.push({ t: 'Next: ' + PV.sugg[1].replace(/\s*\(.*?\)/g, ''), c: '#ffe9b0', icon: PV.sugg[0], small: 1 });
   const w = 250, x = 10; let h = 12; for (const l of lines) h += l.head ? 20 : l.prog !== undefined && l.prog !== null ? 26 + (l.pend ? 8 : 0) : l.small ? 18 + (wrapText(ctx, l.t, w - 44, 10).length > 1 ? 13 : 0) : 18; h += 22;
-  ctx.save(); ctx.fillStyle = 'rgba(43,47,90,0.62)'; rr(ctx, x, y0, w, h, 12); ctx.fill(); ctx.strokeStyle = 'rgba(255,244,220,0.35)'; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.2; rr(ctx, x + 4, y0 + 4, w - 8, h - 8, 9); ctx.stroke(); ctx.restore();
+  ctx.save(); ctx.fillStyle = 'rgba(43,47,90,0.72)'; rr(ctx, x, y0, w, h, UIK.r.tag); ctx.fill(); ctx.restore();
   let y = y0 + 14; const t = game.time;
   for (const l of lines) {
     if (l.head) { ctx.fillStyle = l.col || PAL.butter; ctx.beginPath(); ctx.arc(x + 16, y, 5, 0, TAU); ctx.fill(); drawText(ctx, l.head, x + 26, y, { size: 12, col: PAL.butter, maxW: w - 36 }); y += 20; continue; }
@@ -5011,8 +5092,8 @@ function drawTracker2(ctx, W, y0) {
     if (l.prog !== undefined && l.prog !== null && !l.done) { ctx.fillStyle = 'rgba(255,255,255,0.18)'; rr(ctx, x + 28, y + 8, w - 42, 5, 2.5); ctx.fill(); ctx.fillStyle = l.c === PAL.sky ? PAL.sky : PAL.mint; rr(ctx, x + 28, y + 8, (w - 42) * l.prog, 5, 2.5); ctx.fill();
       if (l.pend) { drawText(ctx, '+' + fmtMoney(l.pend) + ' in bin (paid overnight)', x + 28, y + 19, { size: 9, col: PAL.butter }); y += 8; } y += 26; } else y += 18;
   }
-  const hk = 'H'; const tw = textW(ctx, 'What now?', 10); ctx.save(); ctx.globalAlpha = 0.85 + Math.sin(t * 3) * 0.1 * (PV.helpHint ? 1 : 0); keycap(ctx, hk, x + 22, y + 2, { size: 9, col: PAL.butter }); drawText(ctx, 'What now?', x + 38, y + 2, { size: 10, col: PAL.cream }); ctx.restore();
-  game.ui.hit(x + 8, y - 8, tw + 44, 20, () => { if (!W.ui.modal) W.ui.open(new HelpPanel(W)); });
+  const hk = 'H'; const tw = textW(ctx, 'What should I do?', 11); keycap(ctx, hk, x + 22, y + 2, { size: 9, col: PAL.butter }); drawText(ctx, 'What should I do?', x + 38, y + 2, { size: 11, col: PAL.cream, outline: null });
+  game.ui.hit(x + 8, y - 12, tw + 44, 28, () => { if (!W.ui.modal) W.ui.open(new HelpPanel(W)); });
 }
 function drawCrowWarn(ctx, W, y) {
   if (!W.crowWarn) return 0; const t = game.time, a = 0.75 + Math.sin(t * 9) * 0.25, w = 250, x = (VIEW_W - w) / 2; ctx.save(); ctx.globalAlpha = a; panel(ctx, x, y, w, 36, '#ffe0d8', { r: 12, border: PAL.tomato });
@@ -5069,64 +5150,70 @@ drawMinimap = function (ctx, W, x, y, w, h) {
    ===================================================================== */
 UI.prototype.drawOverlays = function (ctx) {
   const inWorld = game.sceneName === 'world'; let y = inWorld && PV.toastY ? PV.toastY : VIEW_H - 26 - (this.toasts.length - 1) * 40;
-  for (const t of this.toasts) { const kin = t.t < 0.35 ? Ease.outBack(t.t / 0.35) : 1, kout = t.t > 3.8 ? 1 - (t.t - 3.8) / 0.4 : 1; const w = Math.min(440, textW(ctx, t.text, 13) + (t.icon ? 62 : 36)); ctx.save(); ctx.globalAlpha = clamp(kout, 0, 1); ctx.translate(VIEW_W / 2, y - (1 - kin) * 40);
-    panel(ctx, -w / 2, -17, w, 34, '#fff8e8', { r: 17 }); ctx.save(); rr(ctx, -w / 2, -17, w, 34, 17); ctx.clip(); ctx.fillStyle = t.col; ctx.fillRect(-w / 2, -17, 10, 34); ctx.restore();
-    if (t.icon && ITEMS[t.icon]) { blob(ctx, -w / 2 + 28, 0, 13, 13, t.col, PAL.ink, 1.5); drawIcon(ctx, t.icon, -w / 2 + 28, 0, 20); }
-    const tx = t.icon ? -w / 2 + 48 : -w / 2 + 20; drawText(ctx, t.text, tx, 1, { size: 13, col: PAL.ink, outline: null, maxW: w - (t.icon ? 58 : 30) });
-    ctx.fillStyle = 'rgba(74,51,70,0.15)'; rr(ctx, -w / 2 + 16, 12, (w - 32) * clamp(1 - t.t / 4.2, 0, 1), 2, 1); ctx.fill(); ctx.restore(); y += 40 * clamp(kout, 0, 1) + 0.0001; }
-  if (this.narr && game.settings.subtitles && game.sceneName === 'world' && !(game.world && game.world.ui.modal)) { const n = this.narr; const k = n.t < 0.35 ? Ease.outBack(n.t / 0.35) : n.t > 4.6 ? 1 - (n.t - 4.6) / 0.4 : 1; const shown = n.text.slice(0, Math.floor(n.t * 40)); const lines = wrapText(ctx, n.text, 228, 13); const h = 30 + lines.length * 17, w = 308;
-    ctx.save(); ctx.globalAlpha = clamp(k, 0, 1); ctx.translate(12 - (1 - k) * 340, VIEW_H - 76 - h); panel(ctx, 0, 0, w, h, '#fff8e8', { r: 14 }); blob(ctx, 34, h / 2 + 4, 24, 24, PAL.butter, PAL.ink, 1.5); drawPlushie(ctx, 34, h / 2 + 24, { species: 'duck', body: '#f6d070', belly: '#fff', hat: 'party', npc: 1, scale: 0.8 }, { t: game.time, dir: 0, mouth: Math.sin(game.time * 16) > 0 && n.t < n.text.length / 40 ? 'o' : 'smile', seed: 1 });
-    ctx.fillStyle = PAL.tomato; rr(ctx, 64, -9, textW(ctx, 'Village Crier', 10) + 14, 18, 9); ctx.fill(); drawText(ctx, 'Village Crier', 71, 0, { size: 10, col: '#fff', outline: null });
-    wrapText(ctx, shown, 228, 13).forEach((l, i) => drawText(ctx, l, 68, 22 + i * 17, { size: 13, col: PAL.ink, outline: null })); ctx.restore(); }
+  for (const t of this.toasts) { const kin = uiIn(t.t, 0.25), kout = t.t > 3.8 ? 1 - (t.t - 3.8) / 0.4 : 1; const w = Math.min(440, textW(ctx, t.text, 13) + (t.icon ? 58 : 30)); ctx.save(); ctx.globalAlpha = clamp(Math.min(kin, kout), 0, 1); ctx.translate(VIEW_W / 2, y - (1 - kin) * 12);
+    panel(ctx, -w / 2, -17, w, 34, '#fff8e8', { kind: 'tag' });
+    if (t.icon && ITEMS[t.icon]) { blob(ctx, -w / 2 + 22, 0, 12, 12, t.col, PAL.ink, 1.2); drawIcon(ctx, t.icon, -w / 2 + 22, 0, 20); }
+    const tx = t.icon ? -w / 2 + 42 : -w / 2 + 15; drawText(ctx, t.text, tx, 1, { size: 13, col: PAL.ink, outline: null, maxW: w - (t.icon ? 52 : 26) });
+    ctx.restore(); y += 40 * clamp(kout, 0, 1) + 0.0001; }
+  if (this.narr && game.settings.subtitles && game.sceneName === 'world' && !(game.world && game.world.ui.modal)) { const n = this.narr; const k = n.t > 4.6 ? 1 - (n.t - 4.6) / 0.4 : uiIn(n.t, 0.3); const shown = n.text.slice(0, Math.floor(n.t * 40)); const lines = wrapText(ctx, n.text, 228, 13); const h = Math.max(70, 22 + lines.length * 17), w = 308;
+    ctx.save(); ctx.globalAlpha = clamp(k, 0, 1); ctx.translate(12 - (1 - k) * 24, VIEW_H - 76 - h); panel(ctx, 0, 0, w, h, '#fff8e8', { kind: 'tag' }); blob(ctx, 34, h / 2 - 4, 22, 22, PAL.butter, PAL.ink, 1.5); drawPlushie(ctx, 34, h / 2 + 16, { species: 'duck', body: '#f6d070', belly: '#fff', hat: 'party', npc: 1, scale: 0.8 }, { t: game.time, dir: 0, mouth: Math.sin(game.time * 16) > 0 && n.t < n.text.length / 40 ? 'o' : 'smile', seed: 1 });
+    drawText(ctx, 'Crier', 34, h - 10, { size: 10, align: 'center', col: PAL.tomato, outline: null });
+    wrapText(ctx, shown, 228, 13).forEach((l, i) => drawText(ctx, l, 68, 18 + i * 17, { size: 13, col: PAL.ink, outline: null })); ctx.restore(); }
   if (this.mouseSign) { const m = this.mouseSign; const up = m.t < 0.3 ? Ease.outBack(m.t / 0.3) : m.t > 2.1 ? 1 - (m.t - 2.1) / 0.4 : 1; const yy = VIEW_H - 12 - up * 46; ctx.save(); ctx.translate(26, yy); blob(ctx, 0, 0, 10, 9, '#c8b8c8'); blob(ctx, -8, -8, 5, 5, '#c8b8c8'); blob(ctx, 8, -8, 5, 5, '#c8b8c8'); ctx.fillStyle = PAL.ink; ctx.fillRect(-4, -2, 2, 2); ctx.fillRect(2, -2, 2, 2); ctx.fillStyle = '#8a5a3a'; ctx.fillRect(12, -30, 3, 30); panel(ctx, 4, -50, 50, 22, PAL.cream, { r: 4 }); drawText(ctx, m.text, 29, -39, { size: 11, align: 'center', col: PAL.ink, outline: null }); ctx.restore(); }
   if (this.banner) { const b = this.banner; panel(ctx, VIEW_W / 2 - 260, VIEW_H / 2 - 50, 520, 100, PAL.butter); drawText(ctx, b.text, VIEW_W / 2, VIEW_H / 2 - 12, { size: 20, align: 'center', col: PAL.ink, outline: null }); drawText(ctx, b.sub || '', VIEW_W / 2, VIEW_H / 2 + 20, { size: 13, align: 'center', col: PAL.inkSoft, outline: null }); }
   if (game.sceneName !== 'world') PV.toastY = 0;
 };
 ListMenu.prototype.render = function (ctx) {
-  const o = this.o, n = this.items.length, rows = Math.min(this.maxRows, n), w = this.w, h = 82 + rows * this.rowH + (o.footer ? 26 : 0) + (o.tabs ? 34 : 0) + (o.sub ? 14 : 0); const x = (VIEW_W - w) / 2, y = Math.max(20, (VIEW_H - h) / 2 - 10); const t = game.time;
-  const k = this.t < 0.25 ? Ease.outBack(this.t / 0.25) : 1; const isTop = this.ui && this.ui.modal === this;
-  if (isTop) { const g = ctx.createRadialGradient(VIEW_W / 2, VIEW_H / 2, 80, VIEW_W / 2, VIEW_H / 2, VIEW_W * 0.7); g.addColorStop(0, 'rgba(43,47,90,' + 0.3 * Math.min(1, this.t * 5) + ')'); g.addColorStop(1, 'rgba(43,47,90,' + 0.6 * Math.min(1, this.t * 5) + ')'); ctx.fillStyle = g; ctx.fillRect(0, 0, VIEW_W, VIEW_H); }
-  ctx.save(); ctx.translate(VIEW_W / 2, y + h / 2); ctx.scale(k, k); ctx.translate(-VIEW_W / 2, -(y + h / 2));
-  panel(ctx, x, y, w, h, o.col || PAL.cream);
-  // title ribbon
-  const tw = Math.min(w - 40, textW(ctx, o.title || '', 16) + 40); ctx.fillStyle = PAL.tomato; rr(ctx, VIEW_W / 2 - tw / 2, y - 12, tw, 30, 12); ctx.fill(); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 2.5; ctx.stroke(); rr(ctx, VIEW_W / 2 - tw / 2 + 4, y - 8, tw - 8, 22, 9); stitch(ctx, 'rgba(255,255,255,0.7)', 1.2, [4, 3]);
-  drawText(ctx, o.title || '', VIEW_W / 2, y + 3, { size: 16, align: 'center', col: '#fff', outline: PAL.ink, ow: 3, maxW: tw - 24 });
-  let yy = y + 28; if (o.portrait) drawPlushie(ctx, x - 36, y + 80, Object.assign({}, o.portrait.look, { scale: ACTOR_SCALE }), { t: game.time, dir: 0, mouth: 'smile', eyes: 'happy', seed: 2 }); yy += 12;
-  if (o.tabs) { const tbw = (w - 40) / o.tabs.length; o.tabs.forEach((tb, i) => { const tx = x + 20 + i * tbw, act = i === o.tab; ctx.fillStyle = act ? PAL.tomato : 'rgba(74,51,70,0.1)'; rr(ctx, tx + 2, yy - (act ? 2 : 0), tbw - 4, 26 + (act ? 2 : 0), 8); ctx.fill(); if (act) { ctx.strokeStyle = PAL.ink; ctx.lineWidth = 2; ctx.stroke(); } drawText(ctx, tb, tx + tbw / 2, yy + 13, { size: 12, align: 'center', col: act ? '#fff' : PAL.ink, outline: null }); game.ui.hit(tx, yy, tbw, 26, () => o.onTab(i - o.tab), null); }); drawText(ctx, game.ui.glyph('tabL') + '/' + game.ui.glyph('tabR'), x + w - 20, y + 30, { size: 9, align: 'right', col: PAL.inkSoft, outline: null }); yy += 34; }
-  if (o.sub) { drawText(ctx, o.sub, VIEW_W / 2, yy, { size: 12, align: 'center', col: PAL.inkSoft, outline: null, maxW: w - 40 }); yy += 14; }
-  // animated focus highlight
-  const fr = this.focus - this.scroll, targetY = yy + 6 + fr * this.rowH; let fy = PV.focusY.get(this); fy = fy === undefined ? targetY : lerp(fy, targetY, 0.35); PV.focusY.set(this, fy);
-  for (let r = 0; r < rows; r++) { const i = r + this.scroll; const it = this.items[i]; if (!it) break; const ry = yy + 6 + r * this.rowH; ctx.fillStyle = it.warn ? 'rgba(240,160,48,0.12)' : r % 2 ? 'rgba(74,51,70,0.07)' : 'rgba(74,51,70,0.03)'; rr(ctx, x + 16, ry, w - 32, this.rowH - 6, 10); ctx.fill(); }
-  if (n && fr >= 0 && fr < rows) { ctx.fillStyle = '#fff'; rr(ctx, x + 16, fy, w - 32, this.rowH - 6, 10); ctx.fill(); ctx.strokeStyle = PAL.tomato; ctx.lineWidth = 2.5; ctx.stroke(); const ax = x + 8 + Math.sin(t * 8) * 2.5; ctx.fillStyle = PAL.tomato; ctx.beginPath(); ctx.moveTo(ax, fy + (this.rowH - 6) / 2 - 6); ctx.lineTo(ax + 8, fy + (this.rowH - 6) / 2); ctx.lineTo(ax, fy + (this.rowH - 6) / 2 + 6); ctx.closePath(); ctx.fill(); }
-  for (let r = 0; r < rows; r++) { const i = r + this.scroll; const it = this.items[i]; if (!it) break; const ry = yy + 6 + r * this.rowH, f = i === this.focus;
-    let lx = x + 30; if (it.icon && ITEMS[it.icon]) { const bob = f ? Math.sin(t * 6) * 1.5 : 0; drawIcon(ctx, it.icon, lx + 10, ry + (this.rowH - 6) / 2 + bob, f ? 29 : 26); lx += 32; } if (it.draw) it.draw(ctx, lx, ry, this.rowH - 6);
-    if (it.disabled && it.fn) { ctx.save(); ctx.globalAlpha = 0.5; ctx.strokeStyle = PAL.ink; ctx.lineWidth = 1.6; const lx2 = x + w - 26, ly2 = ry + (this.rowH - 6) / 2; ctx.beginPath(); ctx.arc(lx2, ly2 - 4, 3.5, Math.PI, 0); ctx.stroke(); ctx.fillStyle = PAL.ink; rr(ctx, lx2 - 5, ly2 - 4, 10, 8, 2); ctx.fill(); ctx.restore(); }
-    drawText(ctx, it.label, lx, ry + (it.sub ? 13 : (this.rowH - 6) / 2), { size: 14, col: it.disabled ? 'rgba(74,51,70,0.4)' : PAL.ink, outline: null, maxW: w - 200 });
-    if (it.sub) drawText(ctx, it.sub, lx, ry + (this.rowH - 6) - 10, { size: 10, col: it.warn ? '#b8701a' : it.disabled ? 'rgba(74,51,70,0.35)' : PAL.inkSoft, outline: null, maxW: w - 140 });
-    if (it.right) drawText(ctx, it.right, x + w - (it.disabled && it.fn ? 40 : 30), ry + (this.rowH - 6) / 2, { size: 13, align: 'right', col: it.disabled ? 'rgba(74,51,70,0.4)' : '#8a5a20', outline: null });
-    game.ui.hit(x + 16, ry, w - 32, this.rowH - 6, () => { this.focus = i; if (!it.disabled && it.fn) it.fn(it); }, () => { this.focus = i; }); }
-  if (n > rows) { const sx = x + w - 12, sy = yy + 8, sh = rows * this.rowH - 10; ctx.fillStyle = 'rgba(74,51,70,0.12)'; rr(ctx, sx, sy, 5, sh, 2.5); ctx.fill(); const th = Math.max(16, sh * rows / n), tp = sy + (sh - th) * (this.scroll / Math.max(1, n - rows)); ctx.fillStyle = PAL.tomato; rr(ctx, sx, tp, 5, th, 2.5); ctx.fill();
-    drawText(ctx, (this.focus + 1) + '/' + n, x + w - 24, y + h - 16, { size: 10, align: 'right', col: PAL.inkSoft, outline: null }); }
-  if (o.footer) drawText(ctx, o.footer, VIEW_W / 2, y + h - 18, { size: 11, align: 'center', col: PAL.inkSoft, outline: null, maxW: w - 160 });
-  keycap(ctx, glyphKey('back'), x + 32, y + h - 17, { size: 9 }); drawText(ctx, 'Back', x + 52, y + h - 16, { size: 10, col: PAL.inkSoft, outline: null }); game.ui.hit(x + 10, y + h - 30, 80, 28, () => { if (o.onBack) o.onBack(); else this.close(); });
+  const o = this.o, n = this.items.length, rows = Math.min(this.maxRows, n), w = this.w, rh = this.rowH, h = 92 + rows * rh + (o.footer ? 24 : 0) + (o.tabs ? 38 : 0) + (o.sub ? 16 : 0); const x = (VIEW_W - w) / 2, y = Math.max(26, (VIEW_H - h) / 2 - 6);
+  const k = uiIn(this.t, 0.16); const isTop = this.ui && this.ui.modal === this;
+  if (isTop) { ctx.fillStyle = 'rgba(43,47,90,' + (0.5 * k) + ')'; ctx.fillRect(0, 0, VIEW_W, VIEW_H); }
+  ctx.save(); ctx.globalAlpha = k; ctx.translate(0, (1 - k) * 10);
+  // tabs are cloth tabs sewn to the sheet's top edge; the open one is the same cloth as the sheet
+  let tabY = y; if (o.tabs) { const tbw = Math.min(150, (w - 40) / o.tabs.length); o.tabs.forEach((tb, i) => { const tx = x + 20 + i * tbw, act = i === o.tab; if (act) return; panel(ctx, tx + 2, y - 26, tbw - 4, 32, PAL.cream2, { kind: 'tag' }); drawText(ctx, tb, tx + tbw / 2, y - 11, { size: 13, align: 'center', col: UIK.soft, outline: null, weight: '700' }); game.ui.hit(tx, y - 30, tbw, 36, () => o.onTab(i - o.tab), null); }); }
+  panel(ctx, x, y, w, h, o.col || PAL.cream, { kind: 'sheet' });
+  if (o.tabs) { const tbw = Math.min(150, (w - 40) / o.tabs.length), i = o.tab, tx = x + 20 + i * tbw; ctx.fillStyle = o.col || PAL.cream; ctx.strokeStyle = 'rgba(74,51,70,0.55)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(tx + 2, y + 2); ctx.lineTo(tx + 2, y - 30 + UIK.r.tag); ctx.arcTo(tx + 2, y - 30, tx + 6, y - 30, UIK.r.tag); ctx.lineTo(tx + tbw - 6, y - 30); ctx.arcTo(tx + tbw - 2, y - 30, tx + tbw - 2, y - 26, UIK.r.tag); ctx.lineTo(tx + tbw - 2, y + 2); ctx.fill(); ctx.stroke(); ctx.fillRect(tx + 3, y - 2, tbw - 6, 8);
+    drawText(ctx, o.tabs[i], tx + tbw / 2, y - 13, { size: 14, align: 'center', col: PAL.ink, outline: null }); game.ui.hit(tx, y - 30, tbw, 36, null, null);
+    drawText(ctx, glyphKey('tabL') + ' / ' + glyphKey('tabR') + ' switch tabs', x + w - 24, y + 30, { size: 11, align: 'right', col: PAL.inkSoft, outline: null, weight: '700' }); }
+  // title in the puffy face, set left like a label sewn on the sheet
+  drawText(ctx, o.title || '', x + 26, y + 30, { size: 20, face: 'disp', col: PAL.ink, outline: null, maxW: w - (o.tabs ? 190 : 52) });
+  let yy = y + 50; if (o.portrait) drawPlushie(ctx, x - 36, y + 80, Object.assign({}, o.portrait.look, { scale: ACTOR_SCALE }), { t: game.time, dir: 0, mouth: 'smile', eyes: 'happy', seed: 2 });
+  if (o.sub) { drawText(ctx, o.sub, x + 26, yy, { size: 12, col: PAL.inkSoft, outline: null, maxW: w - 52, weight: '700' }); yy += 16; }
+  if (o.tabs) yy += 4;
+  if (!n) drawText(ctx, o.empty || 'Nothing here yet.', x + 26, yy + 24, { size: 14, col: PAL.inkSoft, outline: null, maxW: w - 52 });
+  // focus band slides to the new row (that's the change being shown)
+  const fr = this.focus - this.scroll, targetY = yy + 6 + fr * rh; let fy = PV.focusY.get(this); fy = fy === undefined || RM ? targetY : lerp(fy, targetY, 0.4); PV.focusY.set(this, fy);
+  for (let r = 1; r < rows; r++) { const ry = yy + 6 + r * rh - 3; ctx.fillStyle = UIK.seam; ctx.fillRect(x + 22, ry, w - 44, 1); }
+  for (let r = 0; r < rows; r++) { const it = this.items[r + this.scroll]; if (it && it.warn) { ctx.fillStyle = 'rgba(240,160,48,0.12)'; ctx.fillRect(x + 16, yy + 6 + r * rh, w - 32, rh - 6); } }
+  if (n && fr >= 0 && fr < rows) { const cur = this.items[this.focus]; ctx.fillStyle = '#fffdf6'; rr(ctx, x + 14, fy, w - 28, rh - 6, 6); ctx.fill(); ctx.strokeStyle = cur && cur.disabled ? 'rgba(74,51,70,0.35)' : PAL.tomato; ctx.lineWidth = 2; ctx.stroke(); drawNeedle(ctx, x + 12, fy + (rh - 6) / 2, 16); }
+  for (let r = 0; r < rows; r++) { const i = r + this.scroll; const it = this.items[i]; if (!it) break; const ry = yy + 6 + r * rh, f = i === this.focus;
+    let lx = x + 30; if (it.icon && ITEMS[it.icon]) { drawIcon(ctx, it.icon, lx + 10, ry + (rh - 6) / 2, 26); lx += 32; } if (it.draw) it.draw(ctx, lx, ry, rh - 6);
+    if (it.disabled && it.fn) { ctx.save(); ctx.globalAlpha = 0.5; ctx.strokeStyle = PAL.ink; ctx.lineWidth = 1.6; const lx2 = x + w - 26, ly2 = ry + (rh - 6) / 2; ctx.beginPath(); ctx.arc(lx2, ly2 - 4, 3.5, Math.PI, 0); ctx.stroke(); ctx.fillStyle = PAL.ink; rr(ctx, lx2 - 5, ly2 - 4, 10, 8, 2); ctx.fill(); ctx.restore(); }
+    drawText(ctx, it.label, lx, ry + (it.sub ? 13 : (rh - 6) / 2), { size: 15, col: it.disabled ? 'rgba(74,51,70,0.42)' : PAL.ink, outline: null, maxW: w - 200, weight: f ? '800' : '700' });
+    if (it.sub) drawText(ctx, it.sub, lx, ry + (rh - 6) - 9, { size: 11, col: it.warn ? '#a8640f' : it.disabled ? 'rgba(74,51,70,0.38)' : PAL.inkSoft, outline: null, maxW: w - 140, weight: '700' });
+    if (it.right) drawText(ctx, it.right, x + w - (it.disabled && it.fn ? 40 : 30), ry + (rh - 6) / 2, { size: 15, align: 'right', col: it.disabled ? 'rgba(74,51,70,0.4)' : '#7a4f1c', outline: null, face: 'num' });
+    game.ui.hit(x + 14, ry, w - 28, Math.max(rh - 6, 34), () => { this.focus = i; if (!it.disabled && it.fn) it.fn(it); }, () => { this.focus = i; }); }
+  if (n > rows) { const sx = x + w - 14, sy = yy + 8, sh = rows * rh - 10; ctx.fillStyle = 'rgba(74,51,70,0.12)'; ctx.fillRect(sx, sy, 3, sh); const th = Math.max(16, sh * rows / n), tp = sy + (sh - th) * (this.scroll / Math.max(1, n - rows)); ctx.fillStyle = PAL.tomato; ctx.fillRect(sx - 1, tp, 5, th);
+    drawText(ctx, (this.focus + 1) + ' of ' + n, x + w - 24, y + h - 20, { size: 12, align: 'right', col: PAL.inkSoft, outline: null, face: 'num' }); }
+  if (o.footer) drawText(ctx, o.footer, VIEW_W / 2, y + h - 22, { size: 12, align: 'center', col: PAL.inkSoft, outline: null, maxW: w - 200, weight: '700' });
+  const bk = glyphKey('back'), bkw = keycap(ctx, bk, x + 26 + Math.max(22, textW(ctx, bk, 10, '700', 'num') + 12) / 2, y + h - 21, { size: 10 }); drawText(ctx, 'Back', x + 34 + bkw, y + h - 20, { size: 12, col: PAL.inkSoft, outline: null }); game.ui.hit(x + 10, y + h - 42, 96, 40, () => { if (o.onBack) o.onBack(); else this.close(); });
   ctx.restore();
 };
 Dialogue.prototype.render = function (ctx) {
-  const L = this.lines[this.i]; if (!L) return; const v = VILLAGER_BY_ID[L.who]; const k = this.t < 0.2 ? Ease.outBack(this.t / 0.2) : 1; const x = 90, y = VIEW_H - 190, w = VIEW_W - 180, h = 130; const t = game.time;
-  if (this.lastI !== this.i) { this.lastI = this.i; this.lineT = t; } const lk = clamp((t - (this.lineT || 0)) / 0.25, 0, 1);
-  ctx.save(); ctx.translate(0, (1 - k) * 60);
+  const L = this.lines[this.i]; if (!L) return; const v = VILLAGER_BY_ID[L.who]; const k = uiIn(this.t, 0.18); const x = 90, y = VIEW_H - 190, w = VIEW_W - 180, h = 130; const t = game.time;
+  if (this.lastI !== this.i) { this.lastI = this.i; this.lineT = t; } const lk = RM ? 1 : clamp((t - (this.lineT || 0)) / 0.25, 0, 1);
+  ctx.save(); ctx.globalAlpha = k; ctx.translate(0, (1 - k) * 24);
   if (this.opts.comic) { ctx.fillStyle = 'rgba(43,47,90,0.45)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H); panel(ctx, VIEW_W / 2 - 220, 40, 440, 240, '#fff8e8'); drawText(ctx, this.opts.title || '', VIEW_W / 2, 64, { size: 15, align: 'center', col: PAL.tomato, outline: null });
     for (let i = 0; i < 18; i++) drawHeart(ctx, VIEW_W / 2 - 200 + hash2(i, 1) * 400, 90 + hash2(i, 2) * 170 - ((t * 10 + i * 13) % 30), 4 + hash2(i, 3) * 4, 'rgba(244,166,184,0.4)');
     if (v) drawPlushie(ctx, VIEW_W / 2 - 70, 250, { species: v.species, body: v.col[0], belly: v.col[1], acc: v.acc, hat: v.hat || 'none', npc: 1 }, { t, dir: 0, eyes: 'happy', mouth: Math.sin(t * 14) > 0 ? 'o' : 'smile', seed: 1, sx: 1.6, sy: 1.6 });
     const pl = this.W.players[0]; drawPlushie(ctx, VIEW_W / 2 + 70, 250, Object.assign({}, pl.look, { hat: pl.hat }), { t, dir: 1, eyes: 'happy', seed: 2, sx: 1.6, sy: 1.6 }); }
-  panel(ctx, x, y, w, h, '#fff8e8');
-  if (v) { const acc = SEASON_ACCENT[this.W.season] || PAL.cream; panel(ctx, x + 14, y + 14, 100, 100, acc, { r: 12 }); ctx.save(); rr(ctx, x + 14, y + 14, 100, 100, 12); ctx.clip(); for (let i = 0; i < 6; i++) { ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.beginPath(); ctx.arc(x + 64, y + 64, 20 + i * 14 + (t * 10) % 14, 0, TAU); ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,255,255,0.15)'; ctx.stroke(); } ctx.restore();
+  panel(ctx, x, y, w, h, '#fff8e8', { kind: 'sheet' });
+  if (v) { const acc = SEASON_ACCENT[this.W.season] || PAL.cream; panel(ctx, x + 14, y + 14, 100, 100, acc, { kind: 'tag', r: UIK.r.slot });
     const hop = Math.sin(lk * Math.PI) * 6; drawPlushie(ctx, x + 64, y + 104 - hop, { species: v.species, body: v.col[0], belly: v.col[1], acc: v.acc, hat: v.hat || 'none', npc: 1 }, { t, dir: 0, eyes: 'normal', mouth: this.c < L.text.length && Math.sin(t * 18) > 0 ? 'o' : 'smile', seed: 3, sx: 1.5, sy: 1.5 }); }
-  const tx = v ? x + 130 : x + 24; const nm = L.name || ''; if (nm) { const nw = textW(ctx, nm, 13) + 24; ctx.fillStyle = v ? (v.acc && v.acc !== '#ffffff' ? v.acc : PAL.tomato) : PAL.tomato; rr(ctx, tx - 6, y - 12, nw, 26, 10); ctx.fill(); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 2.5; ctx.stroke(); drawText(ctx, nm, tx + 6, y + 1, { size: 13, col: '#fff', outline: PAL.ink, ow: 3 }); }
+  const tx = v ? x + 130 : x + 24; const nm = L.name || ''; if (nm) drawText(ctx, nm, tx, y + 24, { size: 18, face: 'disp', col: PAL.tomato, outline: null, maxW: w - (tx - x) - 140 });
   if (v && this.W.friends[v.id]) { const hearts = this.W.friendHearts(v.id); for (let i = 0; i < 10; i++) drawHeart(ctx, x + w - 120 + i * 10, y + 20, 4, i < hearts ? PAL.tomato : 'rgba(74,51,70,0.18)'); }
-  const shown = L.text.slice(0, Math.floor(this.c)); const ls = wrapText(ctx, shown, w - (tx - x) - 24, 15); ls.forEach((ln, i) => drawText(ctx, ln, tx, y + 44 + i * 21, { size: 15, col: PAL.ink, outline: null }));
-  if (this.c < L.text.length && ls.length && Math.sin(t * 14) > 0) { const last = ls[ls.length - 1]; ctx.fillStyle = PAL.tomato; ctx.fillRect(tx + textW(ctx, last, 15, '900') + 2, y + 36 + (ls.length - 1) * 21, 2.5, 16); }
-  if (this.c >= L.text.length) { const b = Math.sin(t * 6) * 2; keycap(ctx, glyphKey('ok'), x + w - 34, y + h - 20 + b, { size: 9, col: PAL.butter }); ctx.fillStyle = PAL.tomato; ctx.beginPath(); ctx.moveTo(x + w - 66, y + h - 24 + b); ctx.lineTo(x + w - 56, y + h - 24 + b); ctx.lineTo(x + w - 61, y + h - 17 + b); ctx.closePath(); ctx.fill(); }
+  const shown = L.text.slice(0, Math.floor(this.c)); const ls = wrapText(ctx, shown, w - (tx - x) - 24, 15); ls.forEach((ln, i) => drawText(ctx, ln, tx, y + 50 + i * 21, { size: 15, col: PAL.ink, outline: null, weight: '700' }));
+  if (this.c < L.text.length && ls.length) { const last = ls[ls.length - 1]; ctx.fillStyle = PAL.tomato; ctx.fillRect(tx + textW(ctx, last, 15, '700') + 2, y + 42 + (ls.length - 1) * 21, 2.5, 16); }
+  if (this.c >= L.text.length) { const b = 0; keycap(ctx, glyphKey('ok'), x + w - 34, y + h - 20 + b, { size: 9, col: PAL.butter }); ctx.fillStyle = PAL.tomato; ctx.beginPath(); ctx.moveTo(x + w - 66, y + h - 24 + b); ctx.lineTo(x + w - 56, y + h - 24 + b); ctx.lineTo(x + w - 61, y + h - 17 + b); ctx.closePath(); ctx.fill(); }
   if (this.lines.length > 1) for (let i = 0; i < this.lines.length; i++) { ctx.fillStyle = i === this.i ? PAL.tomato : 'rgba(74,51,70,0.2)'; ctx.beginPath(); ctx.arc(tx + i * 10, y + h - 14, 3, 0, TAU); ctx.fill(); }
   game.ui.hit(0, 0, VIEW_W, VIEW_H, () => { if (this.c < L.text.length) this.c = L.text.length; else { this.i++; this.c = 0; if (this.i >= this.lines.length) { this.close(); if (this.after) this.after(); } } });
   ctx.restore();
@@ -5780,29 +5867,30 @@ try { game.init(); } catch (e) { showCrash(e && e.stack || e); }
     '.mm-stick{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;background:rgba(24,24,30,.55);border:2px solid rgba(255,255,255,.5)}',
     '.mm-stick i{position:absolute;left:50%;top:50%;width:46%;height:46%;margin:-23% 0 0 -23%;border-radius:50%;background:rgba(255,255,255,.8);border:2px solid rgba(0,0,0,.35);box-shadow:0 2px 6px rgba(0,0,0,.4)}',
     '.mm-stick b{position:absolute;color:rgba(255,255,255,.75);font-size:12px;font-weight:900}',
-    '.mm-chip{position:fixed;z-index:2147483100;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%);padding:9px 16px;border-radius:22px;border:2px solid rgba(255,255,255,.8);',
-    ' background:rgba(20,20,28,.88);color:#fff;font:800 14px system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer;display:none;white-space:nowrap;box-shadow:0 4px 18px rgba(0,0,0,.5);touch-action:manipulation;-webkit-tap-highlight-color:transparent}',
-    '.mm-chip.show{display:block}.mm-chip.on{background:rgba(255,255,255,.92);color:#111;border-color:#111}',
-    '.mm-toast{position:fixed;z-index:2147483200;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);transform:translateX(-50%);max-width:90vw;background:rgba(0,0,0,.85);color:#fff;padding:9px 16px;border-radius:16px;font:700 13px system-ui,sans-serif;pointer-events:none;opacity:0;transition:opacity .25s;text-align:center}',
+    '.mm-chip{position:fixed;z-index:2147483100;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%);min-height:44px;padding:0 16px;border-radius:4px;border:1.5px solid #4a3346;',
+    ' background:#fff4dc;color:#4a3346;font:800 14px "PV Nunito",system-ui,sans-serif;cursor:pointer;display:none;white-space:nowrap;box-shadow:0 2px 0 rgba(40,20,40,.35);touch-action:manipulation;-webkit-tap-highlight-color:transparent}',
+    '.mm-chip:focus-visible,.mm-box button:focus-visible{outline:3px solid #f7cf5a;outline-offset:2px}',
+    '.mm-chip.show{display:block}.mm-chip.on{background:#f7cf5a}',
+    '.mm-toast{position:fixed;z-index:2147483200;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);transform:translateX(-50%);max-width:90vw;background:#fff4dc;color:#4a3346;border:1.5px solid #4a3346;padding:9px 16px;border-radius:4px;font:700 13px "PV Nunito",system-ui,sans-serif;pointer-events:none;opacity:0;transition:opacity .25s;text-align:center}',
     '.mm-toast.show{opacity:1}',
-    '.mm-panel{position:fixed;z-index:2147483300;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.6);touch-action:manipulation}',
+    '.mm-panel{position:fixed;z-index:2147483300;inset:0;display:none;align-items:center;justify-content:center;background:rgba(43,47,90,.6);touch-action:manipulation}',
     '.mm-panel.show{display:flex}',
-    '.mm-box{width:min(420px,92vw);max-height:92vh;overflow:auto;background:#17171f;color:#f2f2f5;border:1px solid #3a3a48;border-radius:16px;padding:16px 18px;box-shadow:0 20px 60px rgba(0,0,0,.6);font:600 15px system-ui,-apple-system,"Segoe UI",sans-serif}',
-    '.mm-box h2{margin:0 0 10px;font-size:19px}',
-    '.mm-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid #2a2a36}',
+    '.mm-box{width:min(420px,92vw);max-height:92vh;overflow:auto;background:#fff4dc;color:#4a3346;border:1.5px solid #4a3346;border-radius:6px;padding:16px 18px;box-shadow:0 4px 0 rgba(40,20,40,.35);font:700 15px "PV Nunito",system-ui,sans-serif;outline:1.4px dashed rgba(74,51,70,.28);outline-offset:-9px}',
+    '.mm-box h2{margin:0 0 10px;font:800 24px "PV Gluten","PV Nunito",system-ui,sans-serif;color:#4a3346}',
+    '.mm-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid rgba(74,51,70,.16)}',
     '.mm-row:first-of-type{border-top:0}',
     '.mm-row label{flex:1}',
-    '.mm-row small{display:block;color:#9a9aaa;font-weight:500;font-size:12px;margin-top:2px}',
-    '.mm-seg{display:flex;border:1px solid #555;border-radius:10px;overflow:hidden}',
-    '.mm-seg button{border:0;background:#22222c;color:#ddd;padding:9px 12px;font:700 13px system-ui,sans-serif;min-height:40px}',
-    '.mm-seg button.sel{background:#f2f2f5;color:#111}',
-    '.mm-box input[type=range]{width:150px;height:30px}',
-    '.mm-sw{width:50px;height:30px;border-radius:15px;border:0;background:#3a3a48;position:relative;flex:none}',
-    '.mm-sw:after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}',
-    '.mm-sw.on{background:#3fae6a}.mm-sw.on:after{left:23px}',
+    '.mm-row small{display:block;color:#6d5468;font-weight:700;font-size:12px;margin-top:2px}',
+    '.mm-seg{display:flex;border:1.5px solid #4a3346;border-radius:4px;overflow:hidden}',
+    '.mm-seg button{border:0;border-left:1px solid rgba(74,51,70,.25);background:#f6e3bf;color:#6d5468;padding:9px 12px;font:800 13px "PV Nunito",system-ui,sans-serif;min-height:44px}',
+    '.mm-seg button:first-child{border-left:0}.mm-seg button.sel{background:#fffdf6;color:#4a3346;box-shadow:inset 0 -3px 0 #e8574a}',
+    '.mm-box input[type=range]{width:150px;height:44px;accent-color:#e8574a}',
+    '.mm-sw{width:56px;height:44px;border-radius:4px;border:1.5px solid #4a3346;background:#f6e3bf;position:relative;flex:none;font:800 12px "PV Barlow",system-ui,sans-serif;color:#6d5468}',
+    '.mm-sw:after{content:"off"}',
+    '.mm-sw.on{background:#8fd9b6;color:#4a3346}.mm-sw.on:after{content:"on"}',
     '.mm-act{display:flex;gap:8px;margin-top:12px}',
-    '.mm-act button{flex:1;min-height:44px;border-radius:10px;border:1px solid #555;background:#22222c;color:#fff;font:800 14px system-ui,sans-serif}',
-    '.mm-act button.pri{background:#f2f2f5;color:#111;border-color:#f2f2f5}',
+    '.mm-act button{flex:1;min-height:44px;border-radius:10px;border:2px solid #4a3346;background:#f6e3bf;color:#4a3346;font:800 14px "PV Nunito",system-ui,sans-serif;box-shadow:0 3px 0 rgba(40,20,40,.3)}',
+    '.mm-act button.pri{background:#e8574a;color:#fff}',
     /* the canvas is fitted into the area the pad leaves free */
     'html.mm-on,html.mm-on body{overflow:hidden!important;overscroll-behavior:none;touch-action:none}',
     'html.mm-on canvas.mm-canvas{position:fixed!important;left:var(--mm-x)!important;top:var(--mm-y)!important;width:var(--mm-w)!important;height:var(--mm-h)!important;max-width:none!important;max-height:none!important;margin:0!important;transform:none!important;aspect-ratio:auto!important}',
@@ -6055,7 +6143,7 @@ try { game.init(); } catch (e) { showCrash(e && e.stack || e); }
   function openPanel() { buildPanel(); panel.classList.add('show'); }
   function closePanel() { panel.classList.remove('show'); }
   function buildPanel() {
-    panel.innerHTML = ''; var box = el('div', 'mm-box', panel); el('h2', '', box, '📱 Mobile Mode');
+    panel.innerHTML = ''; var box = el('div', 'mm-box', panel); el('h2', '', box, 'Mobile Mode');
     function row(label, sub) { var r = el('div', 'mm-row', box); var l = el('label', '', r, label + (sub ? '<small>' + sub + '</small>' : '')); return r; }
     var r1 = row('Mode', 'Standard keeps the game exactly as it is.');
     var seg = el('div', 'mm-seg', r1); ['Standard', 'Mobile'].forEach(function (t, i) {
@@ -6094,7 +6182,7 @@ try { game.init(); } catch (e) { showCrash(e && e.stack || e); }
   function updateChip() {
     var show = !isPlaying() && !panel.classList.contains('show');
     chip.classList.toggle('show', show); chip.classList.toggle('on', S.on);
-    chip.textContent = S.on ? '📱 Mobile Mode · On  ⚙' : '📱 Mobile Mode';
+    chip.textContent = S.on ? 'Mobile Mode: on · settings' : 'Turn on Mobile Mode';
   }
 
   function init(c) {
