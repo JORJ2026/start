@@ -20,6 +20,7 @@ Browser music apps on one site, with a hub page (`index.html`) that links to all
 | [`chord-charts/`](chord-charts/) | Chord Chart Studio | MIDI / Guitar Pro to video, bar-by-bar chord charts |
 | [`play-along/`](play-along/) | Play-Along Studio | MIDI / Guitar Pro to video, melody on a large fretboard |
 | [`play-along-2/`](play-along-2/) | Play-Along Studio 2 | MIDI / Guitar Pro to video, with a songwriting timeline and 1,000 drum loops. A separate program that also calls itself "Play-Along Studio"; the 2 is only used here to tell them apart |
+| [`chalktab/`](chalktab/) | ChalkTab | MIDI / Guitar Pro to video, scrolling guitar and bass tab with a song builder and 1,000 drum loops |
 
 The hub's own files are in `hub/`.
 
