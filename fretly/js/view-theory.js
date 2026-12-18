@@ -23,12 +23,12 @@
   const QSYM = { maj: '', min: 'm', dim: 'dim', aug: 'aug' };
   const strumChord = (pc, q) => { const v = ChordGen.best(pc, q); if (v) Audio2.strum(Chords.midi(v)); };
   const TABS = [
-    { id: 'circle', label: '⭕ Circle of fifths' }, { id: 'harmony', label: '🧱 Chords from scales' }, { id: 'triads', label: '🔺 Triads' },
-    { id: 'caged', label: '🧩 CAGED' }, { id: 'intervals', label: '📏 Interval map' },
+    { id: 'circle', label: '⭕ Circle of fifths' }, { id: 'harmony', label: 'Chords from scales' }, { id: 'triads', label: 'Triads' },
+    { id: 'caged', label: 'CAGED' }, { id: 'intervals', label: 'Interval map' },
   ];
 
   App.register({
-    id: 'theory', title: 'Theory', icon: '🧠', order: 3.2,
+    id: 'theory', title: 'Theory', icon: '', order: 3.2,
     blurb: 'Circle of fifths, triads, CAGED and how chords come from scales.',
     mount(host) {
       Theory.setTuning('standard');

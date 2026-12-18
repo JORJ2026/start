@@ -15,7 +15,7 @@
   window.SCALES = SCALES;
 
   App.register({
-    id: 'scales', title: 'Scales', icon: '🎼', order: 3,
+    id: 'scales', title: 'Scales', icon: '', order: 3,
     blurb: 'Pentatonic, blues, major, minor and modes across the whole neck.',
     mount(host) {
       Theory.setTuning('standard');
@@ -37,7 +37,7 @@
           <div class="fb-wrap" id="fb"></div>
           <div class="btn-row">
             <button class="btn primary" id="play">▶ Play scale</button>
-            <button class="btn" id="drone">🎵 Backing drone</button>
+            <button class="btn" id="drone">Backing drone</button>
             <label class="hint" style="display:flex;align-items:center;gap:8px">Speed <input type="range" id="bpm" min="50" max="160" value="80"> <b id="bpmVal">80</b></label>
           </div>
           <p class="hint" style="margin:0">Tip: start the drone, then tap the highlighted dots to improvise. Landing on an orange-red root note always sounds "home".</p>
@@ -143,7 +143,7 @@
       // backing drone: root power chord + bass pulse via transport
       const droneBtn = host.querySelector('#drone');
       let droning = false;
-      function stopDrone() { Audio2.transport.stop(); droning = false; droneBtn.textContent = '🎵 Backing drone'; droneBtn.classList.remove('primary'); }
+      function stopDrone() { Audio2.transport.stop(); droning = false; droneBtn.textContent = 'Backing drone'; droneBtn.classList.remove('primary'); }
       droneBtn.addEventListener('click', () => {
         if (droning) return stopDrone();
         droning = true; droneBtn.textContent = '■ Stop drone'; droneBtn.classList.add('primary');

@@ -13,7 +13,7 @@
   ];
 
   App.register({
-    id: 'rhythm', title: 'Rhythm', icon: '🥁', order: 4,
+    id: 'rhythm', title: 'Rhythm', icon: '', order: 4,
     blurb: 'Metronome, speed trainer and a strumming timing game.',
     mount(host) {
       const progress = Store.get('progress', {}); progress.rhythm = true; Store.set('progress', progress);

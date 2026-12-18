@@ -9,7 +9,7 @@
   registerCustom();
 
   App.register({
-    id: 'settings', title: 'Settings', icon: '⚙️', order: 9,
+    id: 'settings', title: 'Settings', icon: '', order: 9,
     blurb: 'Left-handed mode, custom tuning, and backing up your progress.',
     mount(host) {
       host.appendChild(App.h(`<div>

@@ -1,15 +1,15 @@
 /* Train: fretboard quizzes, chord quiz and ear training */
 (function () {
   const MODES = [
-    { id: 'find', label: '📍 Find the note', desc: 'A note and a string are shown. Tap where that note lives on the fretboard (frets 0–12).' },
-    { id: 'name', label: '🔤 Name the note', desc: 'A dot lights up on the neck. Pick its name.' },
-    { id: 'chord', label: '🎶 Name the chord', desc: 'Look at the diagram and pick the chord name.' },
-    { id: 'quality', label: '👂 Major or minor?', desc: 'Listen to the chord. Is it happy (major) or sad (minor)?' },
-    { id: 'interval', label: '👂 Intervals', desc: 'Two notes play one after the other. How far apart are they?' },
-    { id: 'degree', label: '👂 Scale degrees', desc: 'A short chord sequence sets the key, then one note plays. Which step of the scale is it? (Do re mi…)' },
-    { id: 'prog', label: '👂 Progressions', desc: 'Four chords play. Which progression is it? The key is shown and the first chord is always played on beat one.' },
-    { id: 'echo', label: '🦜 Melody echo', desc: 'Listen to a short melody, then play it back on the fretboard. The first note is given. Any position works, as long as the pitch is right.' },
-    { id: 'daily', label: '⭐ Daily challenge', desc: '10 mixed questions from every drill. Your best score for each day is saved.' },
+    { id: 'find', label: 'Find the note', desc: 'A note and a string are shown. Tap where that note lives on the fretboard (frets 0–12).' },
+    { id: 'name', label: 'Name the note', desc: 'A dot lights up on the neck. Pick its name.' },
+    { id: 'chord', label: 'Name the chord', desc: 'Look at the diagram and pick the chord name.' },
+    { id: 'quality', label: 'Major or minor?', desc: 'Listen to the chord. Is it happy (major) or sad (minor)?' },
+    { id: 'interval', label: 'Intervals', desc: 'Two notes play one after the other. How far apart are they?' },
+    { id: 'degree', label: 'Scale degrees', desc: 'A short chord sequence sets the key, then one note plays. Which step of the scale is it? (Do re mi…)' },
+    { id: 'prog', label: 'Progressions', desc: 'Four chords play. Which progression is it? The key is shown and the first chord is always played on beat one.' },
+    { id: 'echo', label: 'Melody echo', desc: 'Listen to a short melody, then play it back on the fretboard. The first note is given. Any position works, as long as the pitch is right.' },
+    { id: 'daily', label: 'Daily challenge', desc: '10 mixed questions from every drill. Your best score for each day is saved.' },
   ];
   const SOLFEGE = ['1 · Do', '2 · Re', '3 · Mi', '4 · Fa', '5 · Sol', '6 · La', '7 · Ti'];
   const MAJ = [0, 2, 4, 5, 7, 9, 11];
@@ -36,7 +36,7 @@
   const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
   App.register({
-    id: 'train', title: 'Train', icon: '🎯', order: 7,
+    id: 'train', title: 'Train', icon: '', order: 7,
     blurb: 'Quizzes and ear training that build fretboard and listening skills.',
     mount(host) {
       Theory.setTuning('standard');
@@ -163,7 +163,7 @@
               const marks = right.slice(); if (!ok) marks.push({ s: ps, f: pf, cls: 'bad', label: Theory.noteName(midi) });
               fb.setMarks(marks);
               record(ok);
-              feedback(ok, ok ? `✓ Yes! ${Theory.NOTE_NAMES[q.pc]} is at fret ${right.map((r) => r.f).join(' and ')}.` : `✗ That was ${Theory.noteName(midi)}${ps !== q.s ? ' on a different string' : ''}. ${Theory.NOTE_NAMES[q.pc]} is at fret ${right.map((r) => r.f).join(' and ')} on that string.`);
+              feedback(ok, ok ? `✓ Yes! ${Theory.NOTE_NAMES[q.pc]} is at fret ${right.map((r) => r.f).join(' and ')}.` : `That was ${Theory.noteName(midi)}${ps !== q.s ? ' on a different string' : ''}. ${Theory.NOTE_NAMES[q.pc]} is at fret ${right.map((r) => r.f).join(' and ')} on that string.`);
               next(ok ? 1100 : 2200);
             },
           });
@@ -184,7 +184,7 @@
           options(pcs.map((p) => ({ label: Theory.NOTE_NAMES[p] + (opts.naturals ? '' : (Theory.FLAT_NAMES[p] !== Theory.NOTE_NAMES[p] ? '/' + Theory.FLAT_NAMES[p] : '')), value: p })), (v) => {
             const ok = +v === q.answer; record(ok);
             fb.setMarks([{ s, f, cls: ok ? 'ok' : 'bad', label: Theory.NOTE_NAMES[q.answer] }]);
-            feedback(ok, ok ? '✓ Correct!' : `✗ It's ${Theory.NOTE_NAMES[q.answer]}. Count up from the open string ${Theory.noteName(Theory.tuning[s])}: fret ${f}.`);
+            feedback(ok, ok ? '✓ Correct!' : `It's ${Theory.NOTE_NAMES[q.answer]}. Count up from the open string ${Theory.noteName(Theory.tuning[s])}: fret ${f}.`);
             next(ok ? 1000 : 2200); return ok;
           }, 'notes');
         }
@@ -197,10 +197,10 @@
           q = { answer: ch.name };
           prompt.innerHTML = 'Which chord is this?';
           const d = App.h('<div class="quiz-diagram"></div>'); d.appendChild(Chords.diagram(ch)); stage.appendChild(d);
-          const hear = App.h('<button class="btn sm">🔊 Hear it</button>'); hear.addEventListener('click', () => Audio2.strum(Chords.midi(ch))); stage.appendChild(hear);
+          const hear = App.h('<button class="btn sm">Hear it</button>'); hear.addEventListener('click', () => Audio2.strum(Chords.midi(ch))); stage.appendChild(hear);
           options(shuffle([ch, ...wrong]).map((c) => ({ label: c.name, value: c.name })), (v) => {
             const ok = v === ch.name; record(ok); Audio2.strum(Chords.midi(ch));
-            feedback(ok, ok ? `✓ Right, that's ${ch.name}.` : `✗ That's ${ch.name}. ${ch.tip}`);
+            feedback(ok, ok ? `✓ Right, that's ${ch.name}.` : `That's ${ch.name}. ${ch.tip}`);
             next(ok ? 1200 : 2600); return ok;
           });
         }
@@ -213,9 +213,9 @@
           const play = () => Audio2.strum(Chords.midi(ch), { spread: 0.05 });
           const b = App.h('<button class="btn primary big-play">▶ Play again</button>'); b.addEventListener('click', play); stage.appendChild(b);
           setTimeout(play, 250);
-          options([{ label: '😊 Major', value: 'Major' }, { label: '😢 Minor', value: 'Minor' }], (v) => {
+          options([{ label: 'Major', value: 'Major' }, { label: 'Minor', value: 'Minor' }], (v) => {
             const ok = v === ch.type; record(ok);
-            feedback(ok, `${ok ? '✓ Yes' : '✗ No'}, that was <b>${ch.name}</b>, a ${ch.type.toLowerCase()} chord.`);
+            feedback(ok, `${ok ? 'Yes' : 'No'}, that was <b>${ch.name}</b>, a ${ch.type.toLowerCase()} chord.`);
             next(ok ? 1300 : 2400); return ok;
           }, 'two');
         }
@@ -236,7 +236,7 @@
           setTimeout(play, 250);
           options(IV.filter((i) => set.includes(i.n)).map((i) => ({ label: i.name, value: i.n })), (v) => {
             const ok = +v === n; record(ok);
-            feedback(ok, `${ok ? '✓ Correct' : '✗ It was a ' + info.name}. Memory trick: ${info.hint}. That's ${n} fret${n > 1 ? 's' : ''} apart on one string.`);
+            feedback(ok, `${ok ? '✓ Correct' : 'It was a ' + info.name}. Memory trick: ${info.hint}. That's ${n} fret${n > 1 ? 's' : ''} apart on one string.`);
             next(ok ? 1800 : 3200); return ok;
           });
         }
@@ -261,7 +261,7 @@
           setTimeout(() => { const t = cadence(); setTimeout(() => playNote(), t * 1000); }, 200);
           options(degs.map((x) => ({ label: SOLFEGE[x], value: x })), (v) => {
             const ok = +v === d; record(ok);
-            feedback(ok, `${ok ? '✓ Yes' : '✗ No'}: it was <b>${SOLFEGE[d]}</b> (${Theory.NOTE_NAMES[(keyPc + MAJ[d]) % 12]}). ${d === 0 ? 'Do feels like home.' : d === 4 ? 'Sol feels strong and open.' : d === 2 ? 'Mi is the sweet, major-sounding note.' : d === 6 ? 'Ti pulls hard back up to Do.' : ''}`);
+            feedback(ok, `${ok ? 'Yes' : 'No'}: it was <b>${SOLFEGE[d]}</b> (${Theory.NOTE_NAMES[(keyPc + MAJ[d]) % 12]}). ${d === 0 ? 'Do feels like home.' : d === 4 ? 'Sol feels strong and open.' : d === 2 ? 'Mi is the sweet, major-sounding note.' : d === 6 ? 'Ti pulls hard back up to Do.' : ''}`);
             Audio2.sequence([root + 12, note], 0.5);
             next(ok ? 1700 : 3000); return ok;
           }, degs.length > 3 ? '' : 'two three');
@@ -281,7 +281,7 @@
           options(shuffle([P, ...wrong]).map((x) => ({ label: x.name, value: x.name })), (v) => {
             const ok = v === P.name; record(ok);
             const names = P.deg.map((dg) => ChordGen.name((keyPc + MAJ[dg]) % 12, TRIQ[dg])).join(' – ');
-            feedback(ok, `${ok ? '✓ Correct' : '✗ It was ' + P.name}: <b>${names}</b> in ${Theory.NOTE_NAMES[keyPc]}.`);
+            feedback(ok, `${ok ? '✓ Correct' : 'It was ' + P.name}: <b>${names}</b> in ${Theory.NOTE_NAMES[keyPc]}.`);
             next(ok ? 1800 : 3600); return ok;
           });
         }
@@ -315,12 +315,12 @@
                 fb.setMarks(marks);
                 if (q.pos >= q.mel.length) { record(true); feedback(true, '✓ Perfect echo!'); setTimeout(play, 350); next(2600); }
               } else {
-                marks.push({ s: ps, f: pf, cls: 'bad', label: '✗' });
+                marks.push({ s: ps, f: pf, cls: 'bad', label: '×' });
                 dots.children[q.pos].className = 'bad';
                 record(false);
                 const ans = q.mel.map((mm, i) => { const p = posFor(mm); return p && { s: p.s, f: p.f, cls: i === 0 ? 'root' : 'on', label: String(i + 1) }; }).filter(Boolean);
-                fb.setMarks(ans.concat([{ s: ps, f: pf, cls: 'bad', label: '✗' }]));
-                feedback(false, `✗ Note ${q.pos + 1} was <b>${Theory.noteName(want)}</b>, ${midi < want ? 'higher' : 'lower'} than what you played. Here's the whole melody:`);
+                fb.setMarks(ans.concat([{ s: ps, f: pf, cls: 'bad', label: '×' }]));
+                feedback(false, `Note ${q.pos + 1} was <b>${Theory.noteName(want)}</b>, ${midi < want ? 'higher' : 'lower'} than what you played. Here's the whole melody:`);
                 setTimeout(play, 500); next(3600);
               }
             },
@@ -336,7 +336,7 @@
         if (isBest) { all[k] = daily.right; Store.set('daily', all); }
         const days = [];
         for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); const kk = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); days.push([kk, all[kk], 'SMTWTFS'[d.getDay()]]); }
-        const msg = daily.right >= 9 ? 'Outstanding! 🏆' : daily.right >= 7 ? 'Great work! 🎉' : daily.right >= 5 ? 'Solid. Keep going! 💪' : 'Every day counts. Try again tomorrow! 🌱';
+        const msg = daily.right >= 9 ? 'Outstanding! ' : daily.right >= 7 ? 'Great work! ' : daily.right >= 5 ? 'Solid. Keep going! ' : 'Every day counts. Try again tomorrow! ';
         quiz.querySelector('#prompt').innerHTML = ''; quiz.querySelector('#subTag').innerHTML = '';
         quiz.querySelector('#opts').innerHTML = '';
         quiz.querySelector('#fbk').innerHTML = '&nbsp;';

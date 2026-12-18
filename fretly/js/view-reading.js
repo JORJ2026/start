@@ -111,7 +111,7 @@
   }
 
   App.register({
-    id: 'reading', title: 'Read Rhythm', icon: '📖', order: 4.2,
+    id: 'reading', title: 'Read Rhythm', icon: '', order: 4.2,
     blurb: 'Learn to read and count rhythms: quarters to triplets, with tap-along drills.',
     mount(host) {
       const progress = Store.get('progress', {}); progress.reading = true; Store.set('progress', progress);
@@ -131,8 +131,8 @@
           <div class="q-head"><h3 style="margin:0">Read it, then tap it</h3><div class="qstats" id="rStats"></div></div>
           <div class="rn-wrap" id="notation"></div>
           <div class="controls" style="margin-top:12px">
-            <button class="btn" id="listen">👂 Listen</button>
-            <button class="btn primary" id="tapGo">🥁 Tap it</button>
+            <button class="btn" id="listen">Listen</button>
+            <button class="btn primary" id="tapGo">Tap it</button>
             <button class="btn" id="next">New rhythm ↻</button>
             <label>Tempo <input type="range" id="rbpm" min="40" max="140"> <b id="rbpmVal"></b></label>
           </div>
@@ -202,7 +202,7 @@
       function highlight(i) { marks.forEach((m, j) => m.g.classList.toggle('now', j === i)); }
       function stop() {
         Audio2.transport.stop(); mode = null;
-        $('#listen').textContent = '👂 Listen'; $('#tapGo').textContent = '🥁 Tap it';
+        $('#listen').textContent = 'Listen'; $('#tapGo').textContent = 'Tap it';
         highlight(-1);
       }
       function playEvents(barsList, tap, short) {
@@ -254,7 +254,7 @@
           tally();
           const prev = best[st.level];
           if (prev == null || acc > prev) { best[st.level] = acc; Store.set('readingBest', best); }
-          judge(acc >= 80 ? `${acc}%: level passed! 🎉` : `${acc}%: try again or slow down`, acc >= 80 ? 'perfect' : 'off');
+          judge(acc >= 80 ? `${acc}%: level passed! ` : `${acc}%: try again or slow down`, acc >= 80 ? 'perfect' : 'off');
           drawLevels(); drawNotation();
           void c;
         }

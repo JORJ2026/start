@@ -15,7 +15,7 @@
   const midiOf = (v, capo) => Chords.midi(v).map((m) => m + (capo || 0));
 
   App.register({
-    id: 'finder', title: 'Chord Finder', icon: '🔎', order: 2.5,
+    id: 'finder', title: 'Chord Finder', icon: '', order: 2.5,
     blurb: 'Any chord in any key, several shapes each, plus capo and transpose tools.',
     mount(host) {
       Theory.setTuning('standard');
@@ -167,10 +167,10 @@
         const bestScore = Math.max(...rows.map((r) => r.score));
         out.innerHTML = `${bad.length ? `<p class="fbk bad" style="text-align:left">Couldn't read: ${bad.join(', ')}</p>` : ''}
           <div style="overflow-x:auto"><table class="tbl capo-tbl"><thead><tr><th>Capo</th><th>Play these shapes</th><th>Easy</th><th></th></tr></thead><tbody></tbody></table></div>
-          <p class="hint" style="margin-top:8px">⭐ = best options. Green chords are open shapes most beginners know. "Play" sounds the shapes at that capo, which should match the original key.</p>`;
+          <p class="hint" style="margin-top:8px">= best options. Green chords are open shapes most beginners know. "Play" sounds the shapes at that capo, which should match the original key.</p>`;
         const tb = out.querySelector('tbody');
         rows.forEach((r) => {
-          const tr = App.h(`<tr class="${r.score === bestScore && bestScore > 0 ? 'best' : ''}"><td><b>${r.capo === 0 ? 'None' : r.capo}</b>${r.score === bestScore && bestScore > 0 ? ' ⭐' : ''}</td><td class="shapes"></td><td>${r.score}/${n}</td><td><button class="btn sm">▶ Play</button></td></tr>`);
+          const tr = App.h(`<tr class="${r.score === bestScore && bestScore > 0 ? 'best' : ''}"><td><b>${r.capo === 0 ? 'None' : r.capo}</b>${r.score === bestScore && bestScore > 0 ? ' ' : ''}</td><td class="shapes"></td><td>${r.score}/${n}</td><td><button class="btn sm">▶ Play</button></td></tr>`);
           const cell = tr.querySelector('.shapes');
           r.shapes.forEach((s) => cell.appendChild(App.h(`<span class="chip${s.easy ? ' easy' : ''}">${s.nm}</span>`)));
           tr.querySelector('.btn').addEventListener('click', () => playSeq(r.shapes.map((s) => (s.qid ? G().best(s.pc, s.qid) : null)), r.capo));

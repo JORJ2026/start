@@ -182,7 +182,7 @@
     {
       id: 'l20', title: 'Final review: your playing check-up', mins: 30,
       body: [
-        { t: 'text', h: '<p>Time to see how far you\'ve come. Work through this check-up over a few days. Each item uses a tool you already know. Don\'t rush: the goal is clean, relaxed playing.</p><p>When you\'re done, keep going with a daily practice routine, the daily ear challenge, and songs of your own. Congratulations, you\'re a guitarist! 🎸</p>' },
+        { t: 'text', h: '<p>Time to see how far you\'ve come. Work through this check-up over a few days. Each item uses a tool you already know. Don\'t rush: the goal is clean, relaxed playing.</p><p>When you\'re done, keep going with a daily practice routine, the daily ear challenge, and songs of your own. Congratulations, you\'re a guitarist! </p>' },
       ],
       check: ['Played a full Jam song without stopping at its set tempo', 'Scored 8/10 or better on the daily challenge', 'Passed rhythm reading level 5 (sixteenths)', 'Reached the goal tempo on any Technique tab exercise', 'Completed a 30-minute practice session'],
       links: [{ label: 'Daily challenge', go: 'train', setup: () => Store.set('trainMode', 'daily') }, { label: 'Rhythm reading', go: 'reading' }, { label: 'Practice routines', go: 'practice' }, { label: 'Jam station', go: 'jam' }],
@@ -193,8 +193,8 @@
   window.LESSONS = L;
 
   App.register({
-    id: 'lessons', title: 'Lessons', icon: '📘', order: 0.5,
-    blurb: 'A 10-step beginner course, from your first chord to your first solo.',
+    id: 'lessons', title: 'Lessons', icon: '', order: 0.5,
+    blurb: 'Twenty short lessons, from your first chord to writing your own song.',
     mount(host) {
       Theory.setTuning('standard');
       const progress = Store.get('progress', {}); progress.lessons = true; Store.set('progress', progress);

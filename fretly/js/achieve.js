@@ -42,37 +42,37 @@
 
   // [id, icon, name, description, value(D), target]
   const BADGES = [
-    ['explore3', '🧭', 'First steps', 'Visit 3 different sections', (D) => Object.keys(D.visited).length, 3],
-    ['tuned', '🎚️', 'Tuned up', 'Open the tuner', (D) => (D.visited.tuner ? 1 : 0), 1],
-    ['chord1', '🎶', 'First chord', 'Mark a chord as learned', (D) => D.learned.length, 1],
+    ['explore3', '', 'First steps', 'Visit 3 different sections', (D) => Object.keys(D.visited).length, 3],
+    ['tuned', '', 'Tuned up', 'Open the tuner', (D) => (D.visited.tuner ? 1 : 0), 1],
+    ['chord1', '', 'First chord', 'Mark a chord as learned', (D) => D.learned.length, 1],
     ['chord10', '🃏', 'Chord collector', 'Learn 10 chords', (D) => D.learned.length, 10],
-    ['chord25', '👑', 'Chord master', 'Learn 25 chords', (D) => D.learned.length, 25],
-    ['lesson1', '📘', 'Day one', 'Complete your first lesson', (D) => D.lessons.length, 1],
-    ['beginner', '🎓', 'Beginner graduate', 'Complete lessons 1–10', (D) => D.lessons.filter((id) => +id.slice(1) <= 10).length, 10],
-    ['inter', '🏅', 'Intermediate graduate', 'Complete lessons 11–20', (D) => D.lessons.filter((id) => +id.slice(1) > 10).length, 10],
-    ['quiz50', '🧠', 'Quiz whiz', 'Answer 50 training questions correctly', (D) => D.quizRight, 50],
-    ['sharp', '📍', 'Sharp eye', 'Reach a 10-answer streak in Find the note', (D) => D.q('find').best, 10],
-    ['ears', '👂', 'Golden ears', '80% on intervals (20+ answers)', (D) => (D.q('interval').total >= 20 ? Math.round(acc(D.q('interval')) * 100) : 0), 80],
-    ['echo', '🦜', 'Melody memory', 'Echo 5 melodies correctly', (D) => D.q('echo').right, 5],
-    ['prog', '🔁', 'Progression pro', 'Identify 10 progressions', (D) => D.q('prog').right, 10],
-    ['daily3', '⭐', 'Daily devotee', 'Do the daily challenge on 3 days', (D) => D.dailyDays, 3],
-    ['perfect', '💯', 'Perfect day', 'Score 10/10 on a daily challenge', (D) => (D.dailyPerfect ? 1 : 0), 1],
-    ['steady', '🥁', 'Steady hands', '80%+ in the strum timing trainer', (D) => D.strumBest, 80],
-    ['read3', '📖', 'Rhythm reader', 'Pass rhythm reading level 3', (D) => (D.readPassed.includes(3) ? 1 : 0), 1],
-    ['read5', '⚡', 'Sixteenth hero', 'Pass rhythm reading level 5', (D) => (D.readPassed.includes(5) ? 1 : 0), 1],
-    ['read7', '🎠', 'Triplet feel', 'Pass rhythm reading level 7', (D) => (D.readPassed.includes(7) ? 1 : 0), 1],
-    ['tab1', '📝', 'Tab starter', 'Nail your first tab exercise', (D) => D.tabsNailed, 1],
-    ['tab5', '✋', 'Technique trained', 'Nail 5 tab exercises', (D) => D.tabsNailed, 5],
-    ['speed', '🚀', 'Speed demon', 'Play any tab exercise cleanly at its goal tempo', (D) => (D.speedDemon ? 1 : 0), 1],
-    ['changes', '🔄', 'Changes champ', '30 clean one-minute changes', (D) => D.changesBest, 30],
-    ['session1', '⏱️', 'On the clock', 'Finish a timed practice session', (D) => D.sessions, 1],
-    ['session5', '📅', 'Dedicated', 'Finish 5 practice sessions', (D) => D.sessions, 5],
-    ['hour', '⌛', 'Hour of power', 'Spend 60 minutes in timed sessions', (D) => D.minutes, 60],
-    ['streak3', '🔥', 'On fire', 'Practice 3 days in a row', (D) => D.streak, 3],
-    ['streak7', '🌋', 'Unstoppable', 'Practice 7 days in a row', (D) => D.streak, 7],
-    ['songwriter', '✍️', 'Songwriter', 'Save a song in the Jam station', (D) => D.jamSongs, 1],
-    ['pattern', '🎨', 'Pattern maker', 'Save a custom strum pattern', (D) => D.patterns, 1],
-    ['explorer', '🗺️', 'Explorer', 'Visit every section', (D) => Object.keys(D.visited).length, (D) => D.sectionsTotal],
+    ['chord25', '', 'Chord master', 'Learn 25 chords', (D) => D.learned.length, 25],
+    ['lesson1', '', 'Day one', 'Complete your first lesson', (D) => D.lessons.length, 1],
+    ['beginner', '', 'Beginner graduate', 'Complete lessons 1–10', (D) => D.lessons.filter((id) => +id.slice(1) <= 10).length, 10],
+    ['inter', '', 'Intermediate graduate', 'Complete lessons 11–20', (D) => D.lessons.filter((id) => +id.slice(1) > 10).length, 10],
+    ['quiz50', '', 'Quiz whiz', 'Answer 50 training questions correctly', (D) => D.quizRight, 50],
+    ['sharp', '', 'Sharp eye', 'Reach a 10-answer streak in Find the note', (D) => D.q('find').best, 10],
+    ['ears', '', 'Golden ears', '80% on intervals (20+ answers)', (D) => (D.q('interval').total >= 20 ? Math.round(acc(D.q('interval')) * 100) : 0), 80],
+    ['echo', '', 'Melody memory', 'Echo 5 melodies correctly', (D) => D.q('echo').right, 5],
+    ['prog', '', 'Progression pro', 'Identify 10 progressions', (D) => D.q('prog').right, 10],
+    ['daily3', '', 'Daily devotee', 'Do the daily challenge on 3 days', (D) => D.dailyDays, 3],
+    ['perfect', '', 'Perfect day', 'Score 10/10 on a daily challenge', (D) => (D.dailyPerfect ? 1 : 0), 1],
+    ['steady', '', 'Steady hands', '80%+ in the strum timing trainer', (D) => D.strumBest, 80],
+    ['read3', '', 'Rhythm reader', 'Pass rhythm reading level 3', (D) => (D.readPassed.includes(3) ? 1 : 0), 1],
+    ['read5', '', 'Sixteenth hero', 'Pass rhythm reading level 5', (D) => (D.readPassed.includes(5) ? 1 : 0), 1],
+    ['read7', '', 'Triplet feel', 'Pass rhythm reading level 7', (D) => (D.readPassed.includes(7) ? 1 : 0), 1],
+    ['tab1', '', 'Tab starter', 'Nail your first tab exercise', (D) => D.tabsNailed, 1],
+    ['tab5', '', 'Technique trained', 'Nail 5 tab exercises', (D) => D.tabsNailed, 5],
+    ['speed', '', 'Speed demon', 'Play any tab exercise cleanly at its goal tempo', (D) => (D.speedDemon ? 1 : 0), 1],
+    ['changes', '', 'Changes champ', '30 clean one-minute changes', (D) => D.changesBest, 30],
+    ['session1', '', 'On the clock', 'Finish a timed practice session', (D) => D.sessions, 1],
+    ['session5', '', 'Dedicated', 'Finish 5 practice sessions', (D) => D.sessions, 5],
+    ['hour', '', 'Hour of power', 'Spend 60 minutes in timed sessions', (D) => D.minutes, 60],
+    ['streak3', '', 'On fire', 'Practice 3 days in a row', (D) => D.streak, 3],
+    ['streak7', '', 'Unstoppable', 'Practice 7 days in a row', (D) => D.streak, 7],
+    ['songwriter', '', 'Songwriter', 'Save a song in the Jam station', (D) => D.jamSongs, 1],
+    ['pattern', '', 'Pattern maker', 'Save a custom strum pattern', (D) => D.patterns, 1],
+    ['explorer', '', 'Explorer', 'Visit every section', (D) => Object.keys(D.visited).length, (D) => D.sectionsTotal],
   ];
   const LEVELS = [[0, 'Beginner'], [100, 'Strummer'], [250, 'Picker'], [500, 'Player'], [850, 'Riff Maker'], [1300, 'Groover'], [1900, 'Soloist'], [2700, 'Performer'], [3700, 'Virtuoso'], [5000, 'Guitar Hero']];
 
@@ -125,9 +125,9 @@
       const mins = Math.floor((g('practiceSecs', {})[k] || 0) / 60);
       const qs = (g('act', {})[k] || {}).q || 0;
       return [
-        { id: 'min', icon: '⏱️', text: `Practice ${goalMin} min in a timed session`, value: Math.min(mins, goalMin), target: goalMin, go: 'practice' },
-        { id: 'daily', icon: '⭐', text: 'Complete the daily ear challenge', value: g('daily', {})[k] != null ? 1 : 0, target: 1, go: 'train', setup: () => Store.set('trainMode', 'daily') },
-        { id: 'q', icon: '🎯', text: 'Answer 20 training questions', value: Math.min(qs, 20), target: 20, go: 'train' },
+        { id: 'min', icon: '', text: `Practice ${goalMin} min in a timed session`, value: Math.min(mins, goalMin), target: goalMin, go: 'practice' },
+        { id: 'daily', icon: '', text: 'Complete the daily ear challenge', value: g('daily', {})[k] != null ? 1 : 0, target: 1, go: 'train', setup: () => Store.set('trainMode', 'daily') },
+        { id: 'q', icon: '', text: 'Answer 20 training questions', value: Math.min(qs, 20), target: 20, go: 'train' },
       ];
     },
     week() {
@@ -146,11 +146,11 @@
       if (!seen) { seen = {}; done.forEach((b) => { seen[b.id] = null; }); Store.set('badgesSeen', seen); Store.set('lastLevel', lvl.n); return; }
       const fresh = done.filter((b) => !(b.id in seen));
       fresh.forEach((b) => { seen[b.id] = today(); });
-      if (fresh.length > 2) A.toast(`🏅 <b>${fresh.length} badges unlocked:</b> ${fresh.map((b) => b.icon + ' ' + b.name).join(', ')}`);
-      else fresh.forEach((b) => A.toast(`${b.icon} Badge unlocked: <b>${b.name}</b>`));
+      if (fresh.length > 2) A.toast(`<b>${fresh.length} badges earned:</b> ${fresh.map((b) => b.name).join(', ')}`);
+      else fresh.forEach((b) => A.toast(`Badge earned: <b>${b.name}</b>. ${b.desc}.`));
       if (fresh.length) Store.set('badgesSeen', seen);
       const last = g('lastLevel', 1);
-      if (lvl.n > last) { Store.set('lastLevel', lvl.n); A.toast(`🎉 Level up! You're now level ${lvl.n}: <b>${lvl.name}</b>`); }
+      if (lvl.n > last) { Store.set('lastLevel', lvl.n); A.toast(`Level ${lvl.n} reached: <b>${lvl.name}</b>`); }
     },
     toast(html) {
       let box = document.getElementById('toasts');

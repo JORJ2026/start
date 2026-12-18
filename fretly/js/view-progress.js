@@ -1,6 +1,6 @@
 /* Progress: summary of everything saved in this browser */
 App.register({
-  id: 'progress', title: 'Progress', icon: '📈', order: 8,
+  id: 'progress', title: 'Progress', icon: '', order: 8,
   blurb: 'Your lessons, chords, quiz scores and practice streak.',
   mount(host) {
     const days = Store.get('days', []);
@@ -31,7 +31,7 @@ App.register({
         <h2>Your progress</h2>
         <p>Everything here is saved in this browser on this device.</p>
         <div class="stat-grid">
-          <div class="stat"><b>${streak}</b><span>day practice streak 🔥</span></div>
+          <div class="stat"><b>${streak}</b><span>day practice streak </span></div>
           <div class="stat"><b>${days.length}</b><span>days practiced</span></div>
           <div class="stat"><b>${lessonsDone.length}/${total}</b><span>lessons complete</span></div>
           <div class="stat"><b>${learned.length}/${Chords.all.length}</b><span>chords learned</span></div>
@@ -88,7 +88,7 @@ App.register({
         const box = top.querySelector('#goals'); box.innerHTML = '';
         Achieve.goals().forEach((gl) => {
           const done = gl.value >= gl.target;
-          const row = App.h(`<button class="goal${done ? ' done' : ''}"><span class="g-ico">${done ? '✅' : gl.icon}</span><span class="g-txt">${gl.text}<span class="lbar"><span style="width:${(gl.value / gl.target) * 100}%"></span></span></span><b>${gl.value}/${gl.target}</b></button>`);
+          const row = App.h(`<button class="goal${done ? ' done' : ''}"><span class="g-ico">${done ? '' : gl.icon}</span><span class="g-txt">${gl.text}<span class="lbar"><span style="width:${(gl.value / gl.target) * 100}%"></span></span></span><b>${gl.value}/${gl.target}</b></button>`);
           row.addEventListener('click', () => { if (gl.setup) gl.setup(); App.go(gl.go); });
           box.appendChild(row);
         });
@@ -111,7 +111,7 @@ App.register({
       // badges
       const B = Achieve.badges(D);
       const bp = App.h(`<div class="card" style="margin-top:16px"><div class="q-head"><h3 style="margin:0">Badges</h3><span class="hint">${B.filter((b) => b.done).length} of ${B.length} unlocked</span></div><div class="badges" id="badges"></div></div>`);
-      B.forEach((b) => bp.querySelector('#badges').appendChild(App.h(`<div class="badge-c${b.done ? ' done' : ''}" title="${b.desc}"><div class="b-i">${b.icon}</div><b>${b.name}</b><span>${b.desc}</span>${b.done ? '' : `<div class="lbar"><span style="width:${(b.value / b.target) * 100}%"></span></div><small>${b.value}/${b.target}</small>`}</div>`)));
+      B.forEach((b) => bp.querySelector('#badges').appendChild(App.h(`<div class="badge-c${b.done ? ' done' : ''}" title="${b.desc}"><div class="b-i" aria-hidden="true">${b.target > 1 ? b.target : b.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase()}</div><b>${b.name}</b><span>${b.desc}</span>${b.done ? '' : `<div class="lbar"><span style="width:${(b.value / b.target) * 100}%"></span></div><small>${b.value}/${b.target}</small>`}</div>`)));
       root.insertBefore(bp, root.lastElementChild);
     }
 

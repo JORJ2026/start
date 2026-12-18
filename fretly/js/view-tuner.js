@@ -1,6 +1,6 @@
 /* Tuner: reference tones for each string + how to tune by ear */
 App.register({
-  id: 'tuner', title: 'Tuner', icon: '🎚️', order: 5,
+  id: 'tuner', title: 'Tuner', icon: '', order: 5,
   blurb: 'Reference tones for every string and tuning, plus how to tune by ear.',
   mount(host) {
     const progress = Store.get('progress', {}); progress.tuner = true; Store.set('progress', progress);

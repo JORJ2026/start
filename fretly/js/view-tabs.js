@@ -120,7 +120,7 @@
   }
 
   App.register({
-    id: 'tabs', title: 'Tabs', icon: '📝', order: 3.5,
+    id: 'tabs', title: 'Tabs', icon: '', order: 3.5,
     blurb: '22 playable tab exercises: warm-ups, picking, techniques and riffs.',
     mount(host) {
       Theory.setTuning('standard');

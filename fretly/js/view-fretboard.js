@@ -1,6 +1,6 @@
 /* Fretboard explorer view */
 App.register({
-  id: 'fretboard', title: 'Fretboard', icon: '🎸', order: 1,
+  id: 'fretboard', title: 'Fretboard', icon: '', order: 1,
   blurb: 'Tap any fret to hear it. Find every note on the neck.',
   mount(host) {
     const progress = Store.get('progress', {});

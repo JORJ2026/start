@@ -62,7 +62,7 @@
   }
 
   App.register({
-    id: 'jam', title: 'Jam', icon: '🎛️', order: 4.5,
+    id: 'jam', title: 'Jam', icon: '', order: 4.5,
     blurb: 'Play along with drum, bass and guitar backing tracks in six styles.',
     mount(host) {
       Theory.setTuning('standard');
@@ -93,9 +93,9 @@
             <label>Loop <select id="loop"></select></label>
           </div>
           <div class="controls mixer">
-            <label class="mix"><input type="checkbox" id="mDrums"> 🥁 Drums</label>
-            <label class="mix"><input type="checkbox" id="mBass"> 🎸 Bass</label>
-            <label class="mix"><input type="checkbox" id="mGtr"> 🎶 Guitar</label>
+            <label class="mix"><input type="checkbox" id="mDrums"> Drums</label>
+            <label class="mix"><input type="checkbox" id="mBass"> Bass</label>
+            <label class="mix"><input type="checkbox" id="mGtr"> Guitar</label>
             <label><input type="checkbox" id="countIn"> Count-in</label>
           </div>
           <div class="chart" id="chart"></div>
@@ -127,7 +127,7 @@
           mine.forEach((s) => { const o = document.createElement('option'); o.value = s.id; o.textContent = s.title; g2.appendChild(o); });
           sel.appendChild(g2);
         }
-        const draftOpt = document.createElement('option'); draftOpt.value = '__draft'; draftOpt.textContent = '✎ ' + (cur.title || 'Untitled') + ' (unsaved)';
+        const draftOpt = document.createElement('option'); draftOpt.value = '__draft'; draftOpt.textContent = '' + (cur.title || 'Untitled') + ' (unsaved)';
         if (!SONGS.concat(mine).some((s) => s.id === cur.id)) { sel.appendChild(draftOpt); sel.value = '__draft'; } else sel.value = cur.id;
         $('#del').disabled = !mine.some((s) => s.id === cur.id);
       }

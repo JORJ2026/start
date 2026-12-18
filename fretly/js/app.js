@@ -37,15 +37,34 @@
   const nav = () => document.getElementById('nav');
   const main = () => document.getElementById('view');
 
+  // amp-style section groups
+  const GROUPS = [['Learn', ['home', 'lessons', 'theory']], ['Play', ['fretboard', 'chords', 'finder', 'scales', 'tabs', 'jam']],
+    ['Practice', ['rhythm', 'reading', 'practice', 'tuner']], ['Track', ['train', 'progress', 'settings']]];
+  const LABEL = { home: 'Today', lessons: 'Course', finder: 'Chord finder', reading: 'Read rhythm', train: 'Drills', practice: 'Practice timer' };
+  App.label = (v) => LABEL[v.id] || v.title;
+  App.GROUPS = GROUPS;
   function buildNav() {
     nav().innerHTML = '';
-    views.forEach((v) => {
-      const a = document.createElement('a');
-      a.href = '#' + v.id;
-      a.textContent = v.icon + ' ' + v.title;
-      a.dataset.id = v.id;
-      nav().appendChild(a);
+    const placed = new Set();
+    const groups = GROUPS.map(([name, ids]) => [name, ids.map((id) => views.find((v) => v.id === id)).filter(Boolean)]);
+    const rest = views.filter((v) => !GROUPS.some(([, ids]) => ids.includes(v.id)));
+    if (rest.length) groups[groups.length - 1][1].push(...rest);
+    groups.forEach(([name, list]) => {
+      const sec = document.createElement('div'); sec.className = 'nav-group';
+      const h = document.createElement('div'); h.className = 'nav-h'; h.textContent = name; sec.appendChild(h);
+      list.forEach((v) => {
+        if (placed.has(v.id)) return; placed.add(v.id);
+        const a = document.createElement('a');
+        a.href = '#' + v.id; a.textContent = App.label(v); a.dataset.id = v.id;
+        a.addEventListener('click', () => setMenu(false));
+        sec.appendChild(a);
+      });
+      nav().appendChild(sec);
     });
+  }
+  function setMenu(open) {
+    document.body.classList.toggle('menu-open', open);
+    const b = document.getElementById('menuBtn'); if (b) { b.setAttribute('aria-expanded', open); b.textContent = open ? 'Close' : 'Sections'; }
   }
 
   function show(id) {
@@ -58,14 +77,14 @@
     const today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
     const days = Store.get('days', []);
     if (!days.includes(today)) { days.push(today); Store.set('days', days.slice(-400)); }
-    nav().querySelectorAll('a').forEach((a) => a.classList.toggle('active', a.dataset.id === v.id));
+    nav().querySelectorAll('a').forEach((a) => { a.classList.toggle('active', a.dataset.id === v.id); if (a.dataset.id === v.id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    const sn = document.getElementById('screenName'); if (sn) sn.textContent = App.label(v);
     const host = main();
     host.innerHTML = '';
-    try { v.mount(host); } catch (e) { host.innerHTML = '<div class="card">Something went wrong loading this section.</div>'; console.error(e); }
-    document.title = v.title + ' · Fretly';
+    try { v.mount(host); } catch (e) { host.innerHTML = '<div class="card"><h2>This section didn\'t load</h2><p>Something broke while opening it. Reload the page; your progress is saved and won\'t be lost.</p></div>'; console.error(e); }
+    if (window.Knob) host.querySelectorAll('input[type=range]').forEach((r) => Knob.attach(r));
+    document.title = App.label(v) + ' · Fretly';
     window.scrollTo(0, 0);
-    const a = nav().querySelector('a.active');
-    if (a && a.scrollIntoView) a.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
 
   function route() { show((location.hash || '').replace('#', '') || 'home'); }
@@ -75,6 +94,9 @@
     const skip = document.getElementById('skipLink');
     if (skip) skip.addEventListener('click', () => main().focus());
     buildNav();
+    const mb = document.getElementById('menuBtn');
+    if (mb) mb.addEventListener('click', () => setMenu(!document.body.classList.contains('menu-open')));
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('menu-open')) { setMenu(false); mb.focus(); } });
     window.addEventListener('hashchange', route);
     // volume
     const vol = document.getElementById('vol');
@@ -82,6 +104,7 @@
     Audio2.setVolume = ((orig) => (v) => orig(v))(Audio2.setVolume);
     vol.addEventListener('input', () => { Audio2.setVolume(+vol.value); Store.set('volume', +vol.value); });
     Audio2.setVolume(+vol.value);
+    if (window.Knob) Knob.attach(vol, { size: 40, label: 'Volume', min: 0, max: 10 });
     route();
   };
 

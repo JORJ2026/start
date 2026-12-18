@@ -1,6 +1,6 @@
 /* Chord library + progression player */
 App.register({
-  id: 'chords', title: 'Chords', icon: '🎶', order: 2,
+  id: 'chords', title: 'Chords', icon: '', order: 2,
   blurb: '40 chord shapes with diagrams, sound and a progression player.',
   mount(host) {
     Theory.setTuning('standard');

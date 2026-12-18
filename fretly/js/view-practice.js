@@ -1,16 +1,16 @@
 /* Practice: routine builder + session timer (keeps running across sections) + one-minute chord changes */
 (function () {
   const TYPES = {
-    warmup: { label: 'Warm-up', icon: '🔥', go: 'tabs', setup: () => Store.set('tabEx', 'chromatic'), tip: 'Chromatic or spider exercise. Slow and clean.' },
-    chords: { label: 'Chord changes', icon: '🎶', go: 'practice', anchor: 'changes', tip: 'One-minute changes on your weakest pair.' },
-    rhythm: { label: 'Strumming', icon: '🥁', go: 'rhythm', tip: 'Strum trainer or metronome at a comfortable tempo.' },
-    scales: { label: 'Scales', icon: '🎼', go: 'scales', tip: 'One position up and down, then improvise over the drone.' },
-    technique: { label: 'Technique', icon: '✋', go: 'tabs', setup: () => Store.set('tabEx', 'hammer'), tip: 'Hammer-ons, pull-offs, slides or bends.' },
-    fretboard: { label: 'Note memory', icon: '📍', go: 'train', setup: () => Store.set('trainMode', 'find'), tip: 'Find-the-note drill on one or two strings.' },
-    ear: { label: 'Ear training', icon: '👂', go: 'train', setup: () => Store.set('trainMode', 'interval'), tip: 'Intervals or major-vs-minor.' },
-    song: { label: 'Play songs', icon: '🎵', go: 'jam', tip: 'Jam along with a backing track, or play a song you love.' },
-    reading: { label: 'Rhythm reading', icon: '📖', go: 'reading', tip: 'Read, count and tap one level of rhythms.' },
-    free: { label: 'Free play', icon: '🎸', go: null, tip: 'Play anything you enjoy. This matters too!' },
+    warmup: { label: 'Warm-up', icon: '', go: 'tabs', setup: () => Store.set('tabEx', 'chromatic'), tip: 'Chromatic or spider exercise. Slow and clean.' },
+    chords: { label: 'Chord changes', icon: '', go: 'practice', anchor: 'changes', tip: 'One-minute changes on your weakest pair.' },
+    rhythm: { label: 'Strumming', icon: '', go: 'rhythm', tip: 'Strum trainer or metronome at a comfortable tempo.' },
+    scales: { label: 'Scales', icon: '', go: 'scales', tip: 'One position up and down, then improvise over the drone.' },
+    technique: { label: 'Technique', icon: '', go: 'tabs', setup: () => Store.set('tabEx', 'hammer'), tip: 'Hammer-ons, pull-offs, slides or bends.' },
+    fretboard: { label: 'Note memory', icon: '', go: 'train', setup: () => Store.set('trainMode', 'find'), tip: 'Find-the-note drill on one or two strings.' },
+    ear: { label: 'Ear training', icon: '', go: 'train', setup: () => Store.set('trainMode', 'interval'), tip: 'Intervals or major-vs-minor.' },
+    song: { label: 'Play songs', icon: '', go: 'jam', tip: 'Jam along with a backing track, or play a song you love.' },
+    reading: { label: 'Rhythm reading', icon: '', go: 'reading', tip: 'Read, count and tap one level of rhythms.' },
+    free: { label: 'Free play', icon: '', go: null, tip: 'Play anything you enjoy. This matters too!' },
   };
   const PRESETS = {
     quick: { label: 'Quick 10', blocks: [['warmup', 2], ['chords', 3], ['song', 5]] },
@@ -87,12 +87,13 @@
     const b = S.blocks[S.idx];
     pill.hidden = false;
     pill.classList.toggle('paused', !S.running);
-    pill.textContent = `${S.running ? '⏱' : '⏸'} ${TYPES[b.type].label} ${fmt(S.remaining)}`;
+    pill.textContent = `${S.running ? '' : 'Paused · '}${TYPES[b.type].label} ${fmt(S.remaining)}`;
+    pill.setAttribute('aria-label', `Practice timer: ${TYPES[b.type].label}, ${fmt(S.remaining)} left${S.running ? '' : ', paused'}. Open the practice timer.`);
   }
 
   // ---------- view ----------
   App.register({
-    id: 'practice', title: 'Practice', icon: '⏱️', order: 6.5,
+    id: 'practice', title: 'Practice', icon: '', order: 6.5,
     blurb: 'Timed daily routines and the one-minute chord-change challenge.',
     mount(host) {
       const progress = Store.get('progress', {}); progress.practice = true; Store.set('progress', progress);
@@ -103,7 +104,7 @@
         <div class="card" id="runner"></div>
         <div class="card" id="builder">
           <h2>Practice routine</h2>
-          <p>Short, focused blocks beat long, aimless sessions. Pick a preset or build your own. The timer keeps running while you jump to each tool, and the ⏱ button at the top brings you back.</p>
+          <p>Short, focused blocks beat long, aimless sessions. Pick a preset or build your own. The timer keeps running while you jump to each tool, and the button at the top brings you back.</p>
           <div class="controls"><label>Presets</label><span id="presetSeg"></span></div>
           <div class="blocks" id="blocks"></div>
           <div class="controls" style="margin-top:12px">
@@ -148,14 +149,14 @@
         routine = PRESETS[k].blocks.map(([type, mins]) => ({ type, mins })); saveR(); drawBlocks();
       });
       const add = $('#addType');
-      Object.keys(TYPES).forEach((k) => { const o = document.createElement('option'); o.value = k; o.textContent = TYPES[k].icon + ' ' + TYPES[k].label; add.appendChild(o); });
+      Object.keys(TYPES).forEach((k) => { const o = document.createElement('option'); o.value = k; o.textContent = TYPES[k].label; add.appendChild(o); });
       $('#addBtn').addEventListener('click', () => { if (routine.length < 12) { routine.push({ type: add.value, mins: 5 }); saveR(); drawBlocks(); } });
       function drawBlocks() {
         const box = $('#blocks'); box.innerHTML = '';
         routine.forEach((b, i) => {
           const T = TYPES[b.type];
           const row = App.h(`<div class="block-row">
-            <span class="b-ico">${T.icon}</span>
+            <span class="b-ico">${i + 1}</span>
             <div class="b-txt"><b>${T.label}</b><span>${T.tip}</span></div>
             <div class="b-min"><button class="btn sm" data-a="-" aria-label="Fewer minutes">−</button><b>${b.mins}</b><span>min</span><button class="btn sm" data-a="+" aria-label="More minutes">+</button></div>
             <div class="b-move"><button class="btn sm" data-a="up" aria-label="Move up">↑</button><button class="btn sm" data-a="down" aria-label="Move down">↓</button><button class="btn sm" data-a="x" aria-label="Remove">✕</button></div>
@@ -182,7 +183,7 @@
         const r = $('#runner');
         if (!S.blocks) {
           r.hidden = !S.justFinished;
-          if (S.justFinished) r.innerHTML = `<div class="runner-done"><div style="font-size:2.4rem">🎉</div><h2>Session complete!</h2><p>Nice work. You've finished ${Store.get('sessionsDone', 0)} session${Store.get('sessionsDone', 0) === 1 ? '' : 's'} so far.</p><button class="btn" id="dismiss">Close</button></div>`;
+          if (S.justFinished) r.innerHTML = `<div class="runner-done"><div style="font-size:2.4rem"></div><h2>Session complete!</h2><p>Nice work. You've finished ${Store.get('sessionsDone', 0)} session${Store.get('sessionsDone', 0) === 1 ? '' : 's'} so far.</p><button class="btn" id="dismiss">Close</button></div>`;
           const d = r.querySelector('#dismiss'); if (d) d.addEventListener('click', () => { S.justFinished = false; drawRunner(); });
           return;
         }
@@ -194,14 +195,14 @@
         if (!r.querySelector('.runner')) {
           r.innerHTML = `<div class="runner">
             <div class="tag" id="rStep"></div>
-            <div class="r-head"><span class="r-ico" id="rIco"></span><h2 id="rName" style="margin:0"></h2></div>
+            <div class="r-head"><h2 id="rName" style="margin:0"></h2></div>
             <p id="rTip" style="margin:.3em 0 0"></p>
             <div class="r-time" id="rTime"></div>
             <div class="lbar"><span id="rBar"></span></div>
             <p class="hint" id="rNext"></p>
             <div class="btn-row" style="justify-content:center">
               <button class="btn primary" id="rPause"></button>
-              <button class="btn" id="rSkip">Skip ⏭</button>
+              <button class="btn" id="rSkip">Skip to next block</button>
               <button class="btn" id="rOpen"></button>
               <button class="btn" id="rEnd">End session</button>
             </div></div>`;
@@ -216,14 +217,13 @@
           });
         }
         r.querySelector('#rStep').textContent = `Block ${S.idx + 1} of ${S.blocks.length}`;
-        r.querySelector('#rIco').textContent = T.icon;
         r.querySelector('#rName').textContent = T.label;
         r.querySelector('#rTip').textContent = T.tip;
         r.querySelector('#rTime').textContent = fmt(S.remaining);
         r.querySelector('#rTime').classList.toggle('paused', !S.running);
         r.querySelector('#rBar').style.width = (doneS / total) * 100 + '%';
-        r.querySelector('#rNext').textContent = next ? `Up next: ${TYPES[next.type].icon} ${TYPES[next.type].label} (${next.mins} min)` : 'Last block. Finish strong!';
-        r.querySelector('#rPause').textContent = S.running ? '⏸ Pause' : '▶ Resume';
+        r.querySelector('#rNext').textContent = next ? `Up next: ${TYPES[next.type].label} (${next.mins} min)` : 'Last block. Finish strong!';
+        r.querySelector('#rPause').textContent = S.running ? 'Pause' : '▶ Resume';
         const open = r.querySelector('#rOpen');
         open.hidden = !T.go; open.textContent = T.anchor ? 'Go to the trainer ↓' : `Open ${T.label} →`;
       }
@@ -255,7 +255,7 @@
           const box = $('#d' + k); box.innerHTML = '';
           const d = Chords.diagram(ch, { onString: (s) => Audio2.pluckString(s, ch.frets[s]) });
           box.appendChild(d);
-          const name = App.h(`<button class="btn sm">${ch.name} 🔊</button>`); name.addEventListener('click', () => Audio2.strum(Chords.midi(ch)));
+          const name = App.h(`<button class="btn sm">${ch.name} </button>`); name.addEventListener('click', () => Audio2.strum(Chords.midi(ch)));
           box.appendChild(name);
         });
         drawHist();
@@ -289,7 +289,7 @@
             const hist = Store.get('changes', []);
             const prevBest = hist.filter((h) => h.p === pairKey()).reduce((m, h) => Math.max(m, h.n), 0);
             hist.push({ p: pairKey(), n: cs.n, d: todayKey() }); Store.set('changes', hist.slice(-300));
-            $('#cTime').textContent = cs.n > prevBest && prevBest > 0 ? '🏆 New best!' : 'Done!';
+            $('#cTime').textContent = cs.n > prevBest && prevBest > 0 ? 'New best!' : 'Done!';
             setCs('idle'); drawHist();
           }
         }
