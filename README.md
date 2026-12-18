@@ -1,4 +1,4 @@
-# Music Hub
+# Jack’s Guitar Projects
 
 Browser music apps on one site, with a hub page (`index.html`) that links to all of them and offers the Windows programs. No build step and no server code.
 
