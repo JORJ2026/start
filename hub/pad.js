@@ -85,7 +85,7 @@
   const fire = e => { for (const n of ['input', 'change']) e.dispatchEvent(new (e.ownerDocument.defaultView.Event)(n, { bubbles: true })); };
   const adjust = d => { const e = target; if (e.tagName === 'INPUT' && e.type === 'range' && e.dataset.padOn) { d > 0 ? e.stepUp() : e.stepDown(); fire(e); return true; } if (e.tagName === 'SELECT' && e.dataset.padOn) { const i = e.selectedIndex + d; if (i >= 0 && i < e.options.length) { e.selectedIndex = i; fire(e); } return true; } return false; };
   const choose = () => {
-    if (!target || !target.isConnected) return list().length ? move(0, 1) : press(main(), 'Enter', 2);
+    if (!target || !target.isConnected || !vis(rectOf(target, tv))) return list().length ? move(0, 1) : press(main(), 'Enter', 2);
     const e = target, r = rectOf(e, tv);
     if (e.tagName === 'SELECT' || (e.tagName === 'INPUT' && e.type === 'range')) { if (e.dataset.padOn) { delete e.dataset.padOn; say('Set', 900); } else { e.dataset.padOn = 1; say('Left and right to change, A when done'); } return; }
     if (e.tagName === 'TEXTAREA' || (e.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|reset|file|color)$/.test(e.type))) { e.focus(); return say('Type with a keyboard'); }

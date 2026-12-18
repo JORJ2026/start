@@ -1,17 +1,18 @@
 /* Loads an app's heavy files (music, maps, books) from the app-data branch of this repository,
-   so the website stays under GitHub Pages' 1 GB limit. Put it first in <head>:
+   so the website stays under GitHub Pages' 1 GB limit. data-repo="bkbk" loads them from the main branch of
+   github.com/jackrose2029/bkbk instead; data-keep lists files that stay here. Put it first in <head>:
    <script src="../hub/remote.js" data-dir="threadbare" data-paths="music/"></script> */
 (() => {
   const me = document.currentScript, dir = me.dataset.dir, paths = me.dataset.paths.split(' ');
-  const root = new URL(me.dataset.root || './', location.href).href, BASE = 'https://raw.githubusercontent.com/jackrose2029/bk/app-data/' + dir + '/';
+  const root = new URL(me.dataset.root || './', location.href).href, BASE = 'https://raw.githubusercontent.com/jackrose2029/' + (me.dataset.repo ? me.dataset.repo + '/main/' : 'bk/app-data/') + dir + '/', keep = (me.dataset.keep || '').split(' ').filter(Boolean);
   const TYPES = { wasm: 'application/wasm', mp3: 'audio/mpeg', wav: 'audio/wav', mp4: 'video/mp4', pdf: 'application/pdf', json: 'application/json', txt: 'text/plain' };
   const type = u => TYPES[u.split(/[?#]/)[0].split('.').pop()] || 'application/octet-stream';
-  const map = u => { try { const h = new URL(u, document.baseURI).href; if (!h.startsWith(root)) return null; const p = h.slice(root.length); return paths.some(x => p.startsWith(x)) ? BASE + p : null; } catch (e) { return null; } };
+  const map = u => { try { const h = new URL(u, document.baseURI).href; if (!h.startsWith(root)) return null; const p = h.slice(root.length); return paths.some(x => p.startsWith(x)) && !keep.some(x => p.startsWith(x)) ? BASE + p : null; } catch (e) { return null; } };
   const fetch0 = window.fetch.bind(window);
   window.fetch = async (i, o) => {
     const m = map(typeof i === 'string' ? i : i && (i.url || i.href)); if (!m) return fetch0(i, o);
-    const r = await fetch0(m, o && o.signal ? { signal: o.signal } : undefined);
-    return new Response(r.body, { status: r.status, statusText: r.statusText, headers: { 'content-type': type(m), ...(r.headers.get('content-length') && !r.headers.get('content-encoding') ? { 'content-length': r.headers.get('content-length') } : {}) } });
+    const r = await fetch0(m, o && (o.signal || o.method === 'HEAD') ? { signal: o.signal, method: o.method === 'HEAD' ? 'HEAD' : 'GET' } : undefined);
+    return new Response(o && o.method === 'HEAD' ? null : r.body, { status: r.status, statusText: r.statusText, headers: { 'content-type': type(m), ...(r.headers.get('content-length') && !r.headers.get('content-encoding') ? { 'content-length': r.headers.get('content-length') } : {}) } });
   };
   const open0 = XMLHttpRequest.prototype.open;
   XMLHttpRequest.prototype.open = function (m, u, ...a) { return open0.call(this, m, map(u) || u, ...a); };

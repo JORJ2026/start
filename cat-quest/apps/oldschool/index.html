@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><script src="../../../hub/pad.js"></script><script src="../../../hub/remote.js" data-dir="cat-quest" data-root="../../" data-paths="apps/"></script><script src="../../../hub/back.js"></script>
+<head><script src="../../../hub/remote.js" data-repo="bkbk" data-dir="emulator" data-root="../../../emulator/" data-paths="data/cores/" data-keep="data/cores/manifest.json"></script><script src="../../../hub/pad.js"></script><script src="../../../hub/remote.js" data-dir="cat-quest" data-root="../../" data-paths="apps/"></script><script src="../../../hub/back.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#2b1d6b">
@@ -206,19 +206,19 @@ body:not(.snes) #bX,body:not(.snes) #bY{display:none}
   const msg = $('msg'), say = (h, retry) => { msg.classList.remove('hide'); msg.innerHTML = h + (retry ? '<button class="tb" onclick="location.reload()">↻ Try again</button><button class="tb" onclick="location.href=\'./\'">⏏ Cartridges</button>' : ''); };
   say('<b>Inserting cartridge…</b>' + name);
 
-  /* EmulatorJS (free, open source) plays the ROM; its cores come from its CDN the first time */
+  /* EmulatorJS (free, open source) plays the ROM; from this site's own copy in /emulator */
   window.EJS_player = '#game';
   window.EJS_core = core;
   window.EJS_gameUrl = url;
   window.EJS_gameName = name.replace(/[^\w .-]/g, '');
-  window.EJS_pathtodata = 'https://cdn.emulatorjs.org/stable/data/';
+  window.EJS_pathtodata = '../../../emulator/data/';
   window.EJS_startOnLoaded = true;
   window.EJS_color = '#4b36b8';
   window.EJS_backgroundColor = '#1a1530';
   window.EJS_Buttons = { playPause: false, restart: false, mute: false, settings: false, fullscreen: false, saveState: false, loadState: false, screenRecord: false, gamepad: false, cheat: false, volume: false, saveSavFiles: false, loadSavFiles: false, quickSave: false, quickLoad: false, screenshot: false, cacheManager: false, exitEmulation: false };
   window.EJS_onGameStart = () => { msg.classList.add('hide'); $('bezel').classList.add('on'); };
   const s = document.createElement('script'); s.src = EJS_pathtodata + 'loader.js';
-  s.onerror = () => say('<b>Can\'t reach the emulator</b>It downloads from cdn.emulatorjs.org the first time. Check your internet connection.', true);
+  s.onerror = () => say('<b>Can\'t reach the emulator</b>It downloads the first time. Check your internet connection.', true);
   document.body.appendChild(s);
   window.osName = name;
   setTimeout(() => { if (!$('bezel').classList.contains('on') && !msg.classList.contains('hide')) msg.insertAdjacentHTML('beforeend', '<br><small>Tap the screen if it is waiting for you.</small>'); }, 9000);

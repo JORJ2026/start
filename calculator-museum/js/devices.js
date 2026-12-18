@@ -457,5 +457,48 @@
       'Graphs: Window Settings lets you type XMin, XMax, YMin, YMax',
       'The CX II CAS edition (exact algebra) arrives with the CAS models in Phase 9']
   };
+  D.nscas = Object.assign({}, D.nscx, { name: 'N-CX CAS', cls: 'Color CAS handheld with documents', standsFor: 'ti-nspire-cx2-cas', skin: 'nscas', make: () => new NspireCAS(),
+    does: ['Everything the N-CX does, with exact symbolic algebra in Calculator pages (the CAS downloads on first use, about 0.5 MB)',
+      'Algebra: solve(x^2=2,x) → x=−√(2) or x=√(2); factor, expand, zeros, cSolve and cZeros (complex roots), simplify, comDenom, taylor; equations with no algebraic solution are solved numerically',
+      'Calculus: derivative(x^2·sin(x),x), integral(x^2,x) and integral(x^2,x,0,3), limit(sin(x)/x,x,0) and limits at ∞, sum and product',
+      'Exact answers: fractions, surds (2·√(2)), π and e stay exact; ctrl+enter or approx() gives a decimal; Define f(x)=… works symbolically and also graphs on Graphs pages; matrices [[1,2],[3,4]] with det and inv']
+      .concat(D.nscx.does.slice(1, -1)) });
+  /* ---------- TI-89 / TI-92 Plus / Voyage 200-style ---------- */
+  const k89 = [
+    fk('F1', 'f1', 'F6', 'f6', 'Y=', 'yeq'), fk('F2', 'f2', '', '', 'WIND', 'window'), fk('F3', 'f3', '', '', 'GRAPH', 'graph'), fk('F4', 'f4', '', '', 'TblSet', 'tblset'), fk('F5', 'f5', '', '', 'TABLE', 'table'), fk('APPS', 'apps'),
+    ['2nd', '2nd', 's2 fk'], ['♦', 'g', 'sg fk'], fk('ESC', 'esc', 'QUIT', 'home'), fk('HOME', 'home'), fk('MODE', 'mode'), fk('CATALOG', 'catalog', 'VAR-LINK', 'var'),
+    fk('◄', 'left'), fk('▲', 'up'), fk('▼', 'down'), fk('►', 'right'), fk('CLEAR', 'clear'), fk('←', 'del'),
+    fk('x', 'T:x'), fk('y', 'T:y'), fk('z', 'T:z'), fk('t', 'T:t'), fk('^', '^', 'π', 'pi'), fk('=', 'T:=', '≠', 'T:≠'),
+    fk('EE', 'ee'), fk('|', 'T:|'), fk('(', '(', '{', '{'), fk(')', ')', '}', '}'), fk(',', ','), fk('÷', '/'),
+    fk('STO▸', 'sto', 'RCL', 'var'), fk('LN', 'ln', 'eˣ', 'ex'), fk('SIN', 'sin', 'SIN⁻¹', 'asin'), fk('COS', 'cos', 'COS⁻¹', 'acos'), fk('TAN', 'tan', 'TAN⁻¹', 'atan'), fk('×', '*'),
+    nk('7', '7', 'n'), nk('8', '8', 'n'), nk('9', '9', 'n'), nk('−', '-', 'o'), nk('+', '+', 'o'),
+    nk('4', '4', 'n'), nk('5', '5', 'n'), nk('6', '6', 'n'), nk('√', 'sqrt', 'm'), nk('ANS', 'ans', 'm'),
+    nk('1', '1', 'n'), nk('2', '2', 'n'), nk('3', '3', 'n'), nk('(−)', 'neg', 'm'), nk('≈', 'approx', 'm'),
+    nk('0', '0', 'n'), nk('.', '.', 'n'), nk('∫', 'T:∫(', 'm', 'd(', 'T:d('), nk('i', 'T:i', 'm'), nk('ENTER', 'enter', 'e', '≈', 'approx'),
+  ];
+  const does89 = (wide) => [
+    'Home screen: F1 Tools, F2 Algebra (solve, factor, expand, zeros, approx, comDenom, propFrac, cSolve, cZeros), F3 Calc (d, ∫, limit, Σ, Π, taylor, nDeriv, nInt), F4 Other (Define, DelVar, ClrHome, |, →), F6 Clean Up (Clear a–z, NewProb). Type with your keyboard; the CAS downloads on first use',
+    'Exact answers: x^2+1|x=3 → 10, solve(x^2-x-6=0,x) → x=-2 or x=3, d(x^3,x) → 3·x^2, ∫(x^2,x,0,3) → 9; ≈ (or 2nd ENTER) for decimals; ↑ picks an earlier answer to paste',
+    '♦F1 Y= editor (F4 ✓ selects), ♦F2 Window, ♦F3 Graph (F2 Zoom, F3 Trace, F5 Math: zero, minimum, maximum, intersection, dy/dx, ∫f(x)dx with shading), ♦F4 Table setup, ♦F5 Table; MODE for degrees/radians and exact/approximate; APPS lists the screens',
+    wide ? 'Wide 240×128 screen as on the TI-92 Plus / Voyage 200 (which have a QWERTY keyboard: use your computer keyboard)' : '160×100 screen as on the TI-89 Titanium'];
+  D.t89 = { name: 'T-89', cls: 'CAS graphing calculator', standsFor: 'ti-89t', skin: 't89', screen: 'pixel', pw: 160, ph: 100, shift: true, cols: 30, make: () => new TI89({ w: 160, h: 100 }), keys: k89, annList: [], does: does89(false) };
+  D.v200 = { name: 'V-200', cls: 'Wide-screen CAS calculator', standsFor: 'ti-v200', skin: 'v200', screen: 'pixel', pw: 240, ph: 128, mono: true, shift: true, cols: 30, make: () => new TI89({ w: 240, h: 128 }), keys: k89, annList: [], does: does89(true) };
+  /* ---------- ClassPad-style touchscreen ---------- */
+  const kCP = [
+    fk('Menu', 'cpmenu'), fk('Setup', 'cpset'), fk('Resize', 'resize'), fk('Swap', 'swap'), fk('Keybd', 'kbd'), fk('Clear', 'clear'),
+    fk('◄', 'left'), fk('▲', 'up'), fk('▼', 'down'), fk('►', 'right'), fk('⇐', 'del'), fk('Tab', 'tab'),
+    fk('x', 'T:x'), fk('y', 'T:y'), fk('z', 'T:z'), fk('^', '^'), fk('=', 'T:='), fk('÷', '/'),
+    fk('(', '('), fk(')', ')'), fk(',', ','), fk('(−)', 'neg'), fk('√', 'sqrt'), fk('×', '*'),
+    nk('7', '7', 'n'), nk('8', '8', 'n'), nk('9', '9', 'n'), nk('−', '-', 'o'), nk('+', '+', 'o'),
+    nk('4', '4', 'n'), nk('5', '5', 'n'), nk('6', '6', 'n'), nk('π', 'pi', 'm'), nk('ans', 'ans', 'm'),
+    nk('1', '1', 'n'), nk('2', '2', 'n'), nk('3', '3', 'n'), nk('EXP', 'ee', 'm'), nk('eˣ', 'ex', 'm'),
+    nk('0', '0', 'n'), nk('.', '.', 'n'), nk('i', 'T:i', 'm'), nk('≈', 'approx', 'm'), nk('EXE', 'exe', 'e'),
+  ];
+  D.cp400 = { name: 'CP-400', cls: 'Touchscreen CAS calculator', standsFor: 'casio-cp400', skin: 'cp400', screen: 'pixel', pw: 320, ph: 528, shift: false, cols: 30, make: () => new ClassPad(), keys: kCP, annList: [], does: [
+    'Touch screen: tap the menu bar (Edit / Action / Interactive …), the toolbar, the six-tab soft keyboard (Math1 Math2 Math3 Trig Var abc) and the status bar (Standard⇄Decimal, Real⇄Complex, Rad⇄Deg). Menu opens the app grid; Resize and Swap work the split screens',
+    'Main (CAS): factor, expand, simplify, rFactor, combine, solve → {x=-2,x=2}, diff, ∫, lim, Σ, Π, taylor, re/im/conjg/arg, det/inv/trn, list functions; Interactive applies a command to the line you typed. The CAS downloads on first use',
+    'Graph&Table: y-editor with check boxes above, graph or table below; Zoom, Trace, G-Solve (Root, Max, Min, Intersect, ∫dx, dy/dx), View Window, table start/step',
+    'Statistics: list1–list6, One-/Two-Variable, Linear/Quadratic/Cubic/Exponential/Logarithmic/Power Reg (copy the equation to Graph&Table), StatGraph scatter/histogram/MedBox/dot. Also Spreadsheet, Geometry, eActivity, NumSolve (solve for any variable) and Setup',
+    'Stands in for the fx-CP400 ClassPad II and the ClassPad 330 PLUS (whose 160×240 screen was monochrome)'] };
   if (typeof module !== 'undefined' && module.exports) module.exports = D; else root.DEVICES = D;
 })(typeof self !== 'undefined' ? self : this);

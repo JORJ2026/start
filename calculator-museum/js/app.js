@@ -8,7 +8,7 @@
   const PHASES = [
     ['Basic & elementary', 'Complete'], ['TI scientific', 'Complete'], ['Casio & HP scientific', 'Complete'],
     ['Financial', 'Complete'], ['TI-84 core', 'Complete'], ['TI-84 programming & apps', 'Complete'],
-    ['Casio & HP graphing', 'Complete'], ['TI-Nspire CX II', 'Complete'], ['CAS models', 'Next'], ['HP Prime & RPL', 'Planned']
+    ['Casio & HP graphing', 'Complete'], ['TI-Nspire CX II', 'Complete'], ['CAS models', 'Complete'], ['HP Prime & RPL', 'Next']
   ];
   const CATS = [['all', 'All'], ['graphing', 'Graphing'], ['scientific', 'Scientific'], ['financial', 'Financial'], ['basic', 'Basic & elementary']];
   const BRANDS = [['all', 'All makers'], ['TI', 'TI'], ['HP', 'HP'], ['Casio', 'Casio'], ['play', 'Playable now']];
@@ -17,6 +17,7 @@
   let S = { exhibit: 'ti-15', theme: store.get('theme', 'museum'), match: store.get('match', false), cat: 'all', brand: 'all' };
 
   /* ---------------- themes ---------------- */
+  const THEME_FONTS = {'Archivo+Narrow:wght@400;600;700': 'f-e38dcb1e.css', 'Archivo:wght@400;600;800': 'f-e30db802.css', 'Inter:wght@400;600;800': 'f-3df61f62.css', 'Josefin+Sans:wght@400;600;700': 'f-959907d6.css', 'Jost:wght@400;600;800': 'f-7f686ba1.css', 'Space+Grotesk:wght@400;600;700': 'f-0a611aa6.css', 'Space+Mono:wght@400;700': 'f-df30983c.css'}; // local copies
   function applyTheme() {
     const t = THEMES.find((x) => x.id === S.theme) || THEMES[0];
     const dark = document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
@@ -25,7 +26,7 @@
     for (const k in v) r.setProperty('--' + k, v[k]);
     r.setProperty('--font', t.font); r.setProperty('--size', t.size || '16px');
     let link = document.getElementById('themefont');
-    const href = 'https://fonts.googleapis.com/css2?family=' + t.fontUrl + '&display=swap';
+    const href = new URL('../hub/fonts/' + THEME_FONTS[t.fontUrl], document.baseURI).href;
     if (!link) { link = document.createElement('link'); link.id = 'themefont'; link.rel = 'stylesheet'; document.head.appendChild(link); }
     if (link.href !== href) link.href = href;
     $('#match').hidden = !t.dev;
@@ -81,7 +82,7 @@
     if (pix) {      // mouse / touch on the screen (Cabri Jr)
       let down = false;
       const fbXY = (e) => { const r = pix.getBoundingClientRect(); return [(e.clientX - r.left) * D.pw / r.width, (e.clientY - r.top) * D.ph / r.height]; };
-      pix.addEventListener('pointerdown', (e) => { if (calc.pointer && calc.pointer('down', ...fbXY(e))) { down = true; try { pix.setPointerCapture(e.pointerId); } catch (x) { /* ok */ } e.preventDefault(); u.draw(); } });
+      pix.addEventListener('pointerdown', (e) => { if (calc.pointer && calc.pointer('down', ...fbXY(e))) { down = true; try { pix.setPointerCapture(e.pointerId); } catch (x) { /* ok */ } e.preventDefault(); u.draw(); if (calc.running && !u.ticking) { u.ticking = true; requestAnimationFrame(pump); } } });
       pix.addEventListener('pointermove', (e) => { if (down && calc.pointer('move', ...fbXY(e))) u.draw(); });
       const up = (e) => { if (down) { down = false; calc.pointer('up', ...fbXY(e)); u.draw(); } };
       pix.addEventListener('pointerup', up); pix.addEventListener('pointercancel', up);
@@ -106,7 +107,7 @@
       } else if (dev.screen === 'pixel') {
         calc.shift = shift === 'g' ? 'alpha' : shift ? '2nd' : null; calc.render();
         const cv = $('#pix'), ctx = cv.getContext('2d'), img = ctx.createImageData(dev.pw, dev.ph);
-        if (dev.pw < 200) {   // monochrome: ink pixels over the LCD colour
+        if (dev.pw < 200 || dev.mono) {   // monochrome: ink pixels over the LCD colour
           const ink = cs.getPropertyValue('--lcdInk').trim() || '#1d2416', m = /^#?([0-9a-f]{6})$/i.exec(ink), n = m ? parseInt(m[1], 16) : 0x1d2416;
           for (let i = 0; i < calc.fb.length; i += 4) { const on = calc.fb[i + 3] > 0 && calc.fb[i] + calc.fb[i + 1] + calc.fb[i + 2] < 400; img.data[i] = n >> 16; img.data[i + 1] = (n >> 8) & 255; img.data[i + 2] = n & 255; img.data[i + 3] = on ? 235 : 14; }
         } else img.data.set(calc.fb);
@@ -200,6 +201,9 @@
   KEYMAP.cg50 = { Enter: 'exe', Escape: 'exit', Backspace: 'del', Delete: 'del', ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', '^': '^', '(': '(', ')': ')', ',': ',', x: 'xt', s: 'sin', c: 'cos', t: 'tan', l: 'log', n: 'ln', p: 'pi', q: 'sq', m: 'menu', '=': 'exe' };
   KEYMAP.c9750 = KEYMAP.cg50;
   KEYMAP.ns = { Enter: 'enter', Escape: 'esc', Backspace: 'del', ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', PageUp: 'pgprev', PageDown: 'pgnext', F1: 'menu', F2: 'doc', F3: 'var', F4: 'catalog', Home: 'home', F6: 'scratch' };
+  KEYMAP.nscx = KEYMAP.nscas = KEYMAP.ns;
+  KEYMAP.cp400 = Object.assign({}, KEYMAP.ns, { Escape: 'clear', F1: 'cpmenu', F2: 'cpset', F3: 'resize', F4: 'swap', F5: 'kbd', Tab: 'tab' });
+  KEYMAP.t89 = KEYMAP.v200 = Object.assign({}, KEYMAP.ns, { Escape: 'esc', F1: 'f1', F2: 'f2', F3: 'f3', F4: 'f4', F5: 'f5', F6: 'f6', Home: 'home' });
   KEYMAP.h39 = Object.assign({}, KEYMAP.cg50, { h: 'home', m: 'optn' });
   function unitKey(u, e) {      // keyboard → calculator; returns true when used
     if (!u || e.ctrlKey || e.metaKey || e.altKey) return false;
@@ -224,7 +228,7 @@
     }
     if (!cmd) return false;
     const btn = u.el.querySelector(`[data-cmd="${CSS.escape(cmd)}"]`);
-    if (!btn && !['onc', 'on', 'ac'].includes(cmd) && !u.calc.ns) return false;
+    if (!btn && !['onc', 'on', 'ac'].includes(cmd) && !u.calc.ns && !u.calc.t89 && !u.calc.cp) return false;
     if (btn) { btn.classList.add('down'); setTimeout(() => btn.classList.remove('down'), 90); u.pressedEl = btn; setTimeout(() => { if (u.pressedEl === btn) { u.pressedEl = null; if (u.onChange) u.onChange(); } }, 120); }
     u.press(cmd);
     return true;
@@ -289,7 +293,7 @@
     if (location.hash === '#' + c.dataset.id) showExhibit(c.dataset.id); else location.hash = c.dataset.id;
     document.getElementById('stage').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
-  $('#phases').innerHTML = PHASES.map(([n, s], i) => `<li class="${i === 8 ? 'now' : ''}"><b>${i + 1}. ${n}</b>${s}</li>`).join('');
+  $('#phases').innerHTML = PHASES.map(([n, s], i) => `<li class="${i === 9 ? 'now' : ''}"><b>${i + 1}. ${n}</b>${s}</li>`).join('');
 
   addEventListener('claude:export', (e) => e.detail.setRows('#grid', CATALOG.map((x) => ({ Maker: x.brand, Model: x.model, Type: catName(x.cat), Display: x.display, Firmware: x.fw, 'Operating system': x.os, Notes: x.notes, Simulator: x.sim ? 'Playable' : 'Phase ' + x.phase }))));
 

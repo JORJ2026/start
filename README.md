@@ -9,7 +9,7 @@ A library of browser apps on one site: guitar and music apps, games, 3D simulato
 - `index.html` and `hub/`: the library page. Everything in it comes from `hub/apps.js`; to add an app, copy an entry there and put its 800 x 450 pictures in `hub/shots/`.
 - `hub/pad.js`: controller support, loaded first on every page. Games that read a controller themselves are left alone. Other pages get Menus, Pointer and Keys modes: hold View to change, View + Menu to return to the library.
 - `hub/back.js`: the "All apps" link inside apps.
-- `hub/remote.js`: loads an app's large files from the `app-data` branch.
+- `hub/remote.js`: loads an app's large files from the `app-data` branch, or from [jackrose2029/bkbk](https://github.com/jackrose2029/bkbk) when the page says `data-repo="bkbk"`.
 
 GitHub Pages allows 1 GB for a site, so large files are on other branches, and those branches have to stay:
 
@@ -18,6 +18,8 @@ GitHub Pages allows 1 GB for a site, so large files are on other branches, and t
 | `app-data` | Music, maps, books and game data. Ridgeline Roads' 191,859 map tiles are packed 4 x 4 into bundles |
 | `shape-models` | 2,000 models for the 3D print simulators |
 | `windows-downloads` | Windows programs and phone projects, in parts of up to 45 MB that the download buttons join and check |
+
+The `bkbk` repository is extra storage (emulator cores, some game engines and music). It has to stay public, with the same folder names.
 
 ## Apps
 
@@ -30,6 +32,8 @@ GitHub Pages allows 1 GB for a site, so large files are on other branches, and t
 - [Offcut Workshop](3d-sims/offcut-workshop/): A walkable 3D woodshop. Mark, saw, drill, plane, sand and finish real projects from 525 plans.
 - [Manufacturing Point](manufacturing-point/): A 3D industrial campus with 257 plants. Run production lines, answer alarms, build a company in Tycoon mode, or take quality courses.
 - [Hollowbrook Library](hollowbrook-library/): Walk through a nine-floor library and 40 libraries from around the world.
+- [BioSim 3D](biosim-3d/): Four interactive labs for biology, chemistry, physics and electronics, with 322 topics.
+- [Calculator Museum](calculator-museum/): Walk a 3D hall of calculators inspired by TI, HP and Casio models, and use them, from four-function to ones that solve algebra.
 
 ### Games
 
@@ -45,7 +49,7 @@ GitHub Pages allows 1 GB for a site, so large files are on other branches, and t
 - [Hollow Woods](hollow-woods/): A silhouette platformer: sneak, run and swing on vines through 10 worlds and 75 levels.
 - [Hollow Woods II](hollow-woods-2/): A silhouette puzzle platformer with 50 levels in five worlds, ropes, levers and weather.
 - [Night and Day](night-and-day/): Switch the world between night and day to find the way through 24 worlds.
-- [Pew!-Pew!](pew-pew/): A neon arena shooter with quick matches, tournaments and a wardrobe.
+- [Pew!-Pew!](pew-pew/): A neon arena shooter with quick matches, tournaments and a wardrobe. Plug in two controllers for 2-player games.
 - [Plush Valley](plush-valley/): A cozy felt-and-thread farming story.
 - [Stuffing Showdown](stuffing-showdown/): Chaos in the kitchen: a cartoon cooking party game.
 - [Play Something!](play-something/): More than 260 card, casino, puzzle, word and arcade games in one app, with no sign-up or ads.
@@ -55,6 +59,45 @@ GitHub Pages allows 1 GB for a site, so large files are on other branches, and t
 - [Neon Borough](weird-games/games/neon-borough/): Taxi jobs, friends and city activities in the neon harbor city of Baybell, 1993.
 - [Liberty ’95](weird-games/games/liberty-95/): Retro taxi and delivery jobs around Charleston, West Virginia, with police heat.
 - [Time Served](weird-games/games/timeserved/): A first-person prison simulator demo: live a day in a cell block.
+- [Inkbound](inkbound/): Draw temporary platforms with ink that slowly drips away. 42 pages in 7 chapters, in the browser or as a Windows install.
+- [Dab and the Colourless Book](dab/): A pen-and-watercolor platformer. Stomp smudges through 20 levels and watch the color bloom back into the pages.
+- [Lantern Run](lantern-run/): A 16-bit platformer. Play Wick the lamplighter through 20 levels, 5 bosses and animated cutscenes, in any of 99 art styles.
+- [Cat Quest](cat-quest/): A cat platformer and endless runner with 3D mini-games, a farm sim, a paint app and a shelf of homebrew 16-bit games.
+- [Elk River Bandit](elk-river-bandit/): Run, jump and spin through the valley as a trash-loving raccoon, with 28 music tracks.
+- [! platformer: 62 styles](platformer-62/): One platformer drawn in 62 visual styles, with 30 levels in each and 26 characters.
+- [The Hundred Nodes](hundred-nodes/): A glowing text-screen platformer with 100 worlds, 1,000 levels, bosses and cutscenes.
+- [Paint Runner](paint-runner/): A platformer where you paint the world to change its rules.
+- [Lanternwake](lanternwake/): Guide a small skiff through a drowned archive, find the voices and follow the light home.
+- [Card Arcade](card-arcade/): Solitaire, board games, word games and puzzles, plus two collectible card games with thousands of cards.
+- [Chess Coach](chess-coach/): Play the computer, ask for hints and learn from every move.
+- [Cafe Corner](cafe-corner/): Run a cozy cafe: set the menu, hire staff, decorate and keep the guests happy.
+- [Gran’s Study Time](gran-study/): Math and typing practice with Gran, and Elk River Bandit as the reward.
+- [Frostbound](frostbound/): Five Christmas games starring snowmen: snowball fights, building, platforming, tower defense and sleigh flights.
+- [Frostbite Frenzy](frostbite-frenzy/): A 3D corridor platformer with Sir Flurry, a snowman in a top hat who wants Christmas back.
+- [Jingle Jungle Jam](jingle-jungle-jam/): A Christmas 3D platformer with a claymation look.
+- [The Grumble of Jollywobble Hollow](jollywobble-hollow/): An open-world Christmas adventure as Grumble Grizzlethorpe, who is not in the mood.
+- [Tis the Season](tis-the-season/): Tour 101 Christmas light displays, with mini-games, collectibles and light shows.
+- [A Walk in the Woods](walk-in-the-woods/): A first-person walk through hundreds of places in 355 art styles, from photoreal daylight to cross-stitch. Change the look of the whole world as you go.
+- [Kart Kingdom](kart-kingdom/): A kart racer with drifting, items and eight tracks.
+- [Cardboard Hero](cardboard-hero/): A platformer about a cardboard character who folds into shapes to get past obstacles.
+- [Desert Drift](desert-drift/): Slide a car across the dunes, earn Sand Dollars and spend them in the garage.
+- [Grapple Cat](grapple-cat/): Swing across the city on a string of yarn.
+- [Melody Steps](melody-steps/): A rhythm platformer where the platforms appear in time with the music.
+- [Hawaiʻi Trails](hawaii-trails/): A survival hike across every island, with more than 3,000 expeditions on real trails. Keep your water up and watch the weather.
+- [Where the River Turns](river-turns/): A quiet adventure through a changing valley, with 162 levels, gardens to tend and guides to meet.
+- [OneShotE](random-gift/): Christmas Eve mission: Santa’s sleigh is grounded and twelve glowing gifts are scattered across the land.
+- [The Quiet Within](quiet-within/): A story adventure in 60 chapters, one ordinary choice at a time.
+- [The Deep Archive](deep-archive/): Guide a drifting light through three drowned maze halls and bring the stars home.
+- [Deep Current](deep-current/): Pilot a small vessel through four dives. Recover three signals on each, watch your oxygen and avoid the hunter.
+- [Deep Signal](deep-signal/): Explore a drowned city by sonar. Every ping shows you the way, and shows the hunter where you are.
+- [Pelagic](pelagic/): A deepwater expedition: find the fragments in the dark with short bursts of sonar.
+- [Glimmer Tide](glimmer-tide/): Carry a lantern over a dark sea. Your light draws in the good things and burns your oil.
+- [Tidewright](tidewright/): Keep a lighthouse lamp burning through the night, wave after wave.
+- [Tide of Cinders](tide-of-cinders/): Lead stranded colonists on an ocean world. Plan expeditions, then fight turn-based operations.
+- [Verdigris](verdigris/): Restore a soot-covered valley for the Restoration Office in 1894, one planting at a time.
+- [Verdigris Elsewhere](verdigris-elsewhere/): Run a frontier field office: follow traces, weigh the evidence and decide what the colony passes on.
+- [Nobody’s Purrfect](nobodys-purrfect/): A card and board game arcade with a cat mode full of cats and a plain Dad mode.
+- [EmulatorJS](emulator/): Play your homemade Super Nintendo and Game Boy Advance games, or open your own game files.
 
 ### Pet simulators
 
@@ -78,6 +121,8 @@ GitHub Pages allows 1 GB for a site, so large files are on other branches, and t
 - [String Shapes](string-shapes/): One finger pattern at a time, on every string.
 - [Musician Training Center](training-center/): Ten courses, from the basics of theory, piano and guitar up to advanced harmony.
 - [Multicart](multicart/): Watch piano MIDI files on a falling-note roll and an 88-key keyboard. Comes with classical pieces, or import your own.
+- [Chord Progression Practice](chord-practice/): A searchable set of chord progressions to play along with.
+- [Chord Progression Pro](chord-progression-pro/): Type a progression to hear it, see its key and Roman numerals, and get variations.
 
 ### Play-along videos
 
@@ -97,6 +142,9 @@ GitHub Pages allows 1 GB for a site, so large files are on other branches, and t
 - [Clay Studio](clay-studio/): Pick or shape clay models, choose a place, and save a stop-motion movie. Models can go to and from Blender.
 - [Paint 3D](paint-3d/): Draw with brushes, shapes and text, on flat and 3D canvases.
 - [locatube](localtube/): Your own videos and music, arranged like a video site. Nothing is uploaded.
+- [Paper Cutout Cartoon Studio](paper-cutout/): Build paper-cutout characters, record a scene with voices and effects, and save it as video.
+- [Web Site Studio](web-site-studio/): A drag-and-drop website builder, with a Kids mode and a Pro mode.
+- [MultiPiP](multipip/): Watch several of your own videos together in one floating window.
 
 ### Books and everyday
 
@@ -108,12 +156,36 @@ GitHub Pages allows 1 GB for a site, so large files are on other branches, and t
 - [Bible Verses](bible-verses/): A quiet King James Bible reader with notes, highlights, devotionals and prayers.
 - [0h $hit](budget/): A household budget built around one number: what’s safe to spend until payday.
 - [Quiet Corner](quiet-corner/): Two notebooks and a guided personal reset. Your writing stays in this browser.
+- [Recipe Book](recipe-book/): Keep recipes, plan the week’s meals and save favorites.
 
 ### Quality
 
 - [Offline QMS](qms/qms/): A quality management system that runs in the browser.
 - [ISO 9001 Audit Kit](iso-9001/): Internal audits, checklists, onboarding and dashboards for ISO 9001. The standard’s own text isn’t included; you can buy it from ISO.
 - [Site Ready](site-ready/): Assess a new location’s readiness, capture the evidence and plan the gaps.
+- [Get Stuff Done!](gsd/): An office suite and life organizer: docs, sheets, slides, tasks, budget, meals, notes and more, kept on your device.
+- [NewStart](newstart/): A day-by-day plan for rebuilding mind, body, money, work, people and home.
+- [Tidewatch](tidewatch/): A market-signals simulator with paper trading, backtests and a course. The prices are saved data, not live, and nothing in it is financial advice.
+- [Forge ERP](forge-erp/): An ERP for a small manufacturer: orders, stock, purchasing and reports. It’s a download that runs on your own computer and needs Python 3.10 or newer.
+
+### Windows programs
+
+- TabForge X: The desktop tab editor, with EasyMix Studio’s source files included.
+- EasyMix Studio 2.11: Audio editor and player with 186 effects, MIDI tools and visualizers. Nothing to install.
+- GrooveForge Guitar Studio 1.4: Record your guitar, then add drums, bass, piano, pedals and mastering.
+- StrumDrum Studio 1.4: Drums, bass and keys that follow your chords. Installer and portable version.
+- RiffBacker Studio 1.3: Finds the tempo in your playing and lines up 45,000 drum loops with it.
+- FretLab 3.1: The full fretboard app in its own window, with no internet needed.
+- ManicRulesGuitar 1.0: The earlier release of the fretboard app.
+- Fretboard: The Fretboard explorer in its own window.
+- String Shapes: The finger-pattern trainer in its own window.
+
+### Android and iPhone
+
+- FretLab 3.1: The FretLab 3.1 app as Android and iPhone projects.
+- ManicRulesGuitar 1.0: The ManicRulesGuitar 1.0 app as Android and iPhone projects.
+- Fretboard: The Fretboard app as Android and iPhone projects.
+- String Shapes: The String Shapes app as Android and iPhone projects.
 
 ## Publish on GitHub Pages
 
