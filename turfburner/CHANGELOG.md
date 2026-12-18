@@ -1,5 +1,18 @@
 # OffCourseRally (formerly TURFBURNER) changelog — Produced by Jack Orville Rose Jr.
 
+## v2.0 — Vehicles, weapons, off-road maps and new menus
+- **Select vehicle** and **Select map** on the title screen, with a picture of every choice, vehicle figures, route map and height
+- Start each map from end A or end B, fly over it first, or practise with no damage and no time saved
+- **233 more vehicles:** 100 cars in the style of 1900 to 1970, 12 motorbikes, 10 pedal bikes, 5 balancers, 6 hoverboards and 100 military machines, all original designs. All vehicles are free and unlocked, and nobody rides on them
+- **20 off-road maps** in their own category
+- **Weapons:** use the one fitted or add one in race set-up, then hit the target boards and clear obstacles (F or B)
+- **Richer maps:** detailed trees, rocks and buildings, ground plants, road edges, ground and road texture, snow-capped ridges, and rails and kerbs that follow the slope
+- New engine sounds and seven more views
+- Weather sorted into groups, and a separate time of day
+- Tutorial, corner calls with distance and seconds, crash warning, Recover to road button, quick restart (T or hold D-pad down), Surprise me
+- One tree costs less speed, and hits do less damage
+- Every menu works with a controller, including typing and color choices. Select changes the view. A slides, B fires, X recovers
+
 ## v1.5 — Settings update
 - **Settings in the pause menu**, as well as on the title screen, in three tabs: Sound, Picture and Driving
 - **Separate volumes** for the vehicle engine, tires and wind, weather, crashes and horn, menus and the co-driver, with a mute switch. Changing one plays a sample

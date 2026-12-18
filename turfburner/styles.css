@@ -322,3 +322,23 @@ label.sld input[type=range], label.sld small { grid-column: 1 / -1; }
 .settings input[type=checkbox] { accent-color: var(--turf); width: 18px; height: 18px; vertical-align: -3px; }
 button.mini.wide { display: block; width: 100%; margin-top: 12px; padding: 10px; }
 .fps { position: fixed; left: 8px; bottom: 8px; z-index: 50; padding: 2px 8px; background: rgba(0,0,0,.6); color: #fff; font: 700 13px system-ui, sans-serif; border-radius: 4px; pointer-events: none; }
+
+/* ---------- rally kit screens ---------- */
+.rk-focus { outline: 3px solid #fff !important; outline-offset: 2px; box-shadow: 0 0 0 6px rgba(0,0,0,.55); }
+.kithud .hud-notes, .kithud .hud-help { display: none !important; }
+.title-screen.kit { padding: 4vh 4vw 3vh; background: linear-gradient(90deg, rgba(8,14,10,.94) 0%, rgba(8,14,10,.78) 46%, rgba(8,14,10,0) 78%); }
+.title-screen.kit .logo .l1 { font-size: clamp(34px, 5.2vw, 78px); }
+.title-screen.kit .logo .l2 { font: 600 15px system-ui; letter-spacing: 0; color: #c9d8c0; }
+.kt-two { display: flex; gap: 26px; flex-wrap: wrap; align-items: flex-start; margin-top: 16px; width: min(900px, 92vw); }
+.kt-two > div, .kt-two > nav { flex: 1 1 330px; min-width: 0; }
+.kt-nav { display: flex; flex-wrap: wrap; gap: 8px; }
+.kt-nav .big { flex: 1 1 46%; margin: 0; padding: 12px 14px; font-size: 17px; background: rgba(12,22,14,.86); }
+.kt-nav .big.pri { flex-basis: 100%; background: var(--turf); color: var(--ink); font-size: 22px; padding: 15px 18px; }
+.kt-nav .big:hover { transform: none; background: #2a4020; }
+.kt-nav .big.pri:hover { background: #dcff62; }
+.title-screen.kit .stats { margin: 12px 0 4px; } .title-screen.kit .stat { font-size: 14px; color: #d7e3cf; margin: 4px 0; }
+.title-screen.kit .profile-chip { padding-top: 10px; }
+.dialog.ask { max-width: 560px; } .dialog.ask p { line-height: 1.5; color: #d7e3cf; }
+.hud-notes { pointer-events: none; }
+@media (max-height: 560px) { .title-screen.kit { padding: 10px 16px; } .title-screen.kit .logo .l1 { font-size: 30px; } .kt-two { margin-top: 8px; } .title-screen.kit .stats { display: none; } .kt-nav .big { padding: 8px 12px; font-size: 15px; } }
+.dialog { max-height: 96vh; overflow: auto; }

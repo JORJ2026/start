@@ -188,7 +188,7 @@ function makeRich(T) {
     float a = rnN(rq * 0.11), b = rnN(rq * 0.47 + 7.0), c = rnN(rq * 2.1 + 3.0), e = rnN(rq * 9.0);
     float sl = 1.0 - clamp(normalize(vRN).y, 0.0, 1.0); float bare = smoothstep(0.6, 0.78, a * 0.45 + b * 0.35 + c * 0.2) * rAmt;
     diffuseColor.rgb = mix(diffuseColor.rgb, rSoil * (0.7 + 0.6 * c), bare * rMid);
-    float cliff = smoothstep(0.16, 0.36, sl + (b - 0.5) * 0.12); float strata = 0.78 + 0.22 * sin(vRP.y * 2.6 + b * 6.0) + 0.16 * (rnN(vec2(vRP.x + vRP.z, vRP.y * 3.0) * 0.8) - 0.5);
+    float cliff = smoothstep(${(o.cliff || 0.16).toFixed(2)}, ${((o.cliff || 0.16) + 0.2).toFixed(2)}, sl + (b - 0.5) * 0.12); float strata = 0.78 + 0.22 * sin(vRP.y * 2.6 + b * 6.0) + 0.16 * (rnN(vec2(vRP.x + vRP.z, vRP.y * 3.0) * 0.8) - 0.5);
     diffuseColor.rgb = mix(diffuseColor.rgb, rRock * strata * (0.72 + 0.5 * c), cliff * 0.75);
     diffuseColor.rgb *= mix(1.0, (0.66 + 0.3 * c + 0.4 * e), rNear * 0.8) * (0.86 + 0.28 * b); }`)
         .replace('#include <normal_fragment_maps>', hi ? `#include <normal_fragment_maps>
