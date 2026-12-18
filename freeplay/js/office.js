@@ -1,7 +1,7 @@
-/* FreePlay - ArcadeSim: floors ten and eleven. Empty office space with carpet, windows and not much else, waiting for
+/* FreePlay - ArcadeSim: floor eleven. Empty office space with carpet, windows and not much else, waiting for
    somebody to move in. Produced by Jack Orville Rose Jr */
 'use strict';
-const OFF = { q: [], day: null, night: null }, OFFN = ['Tenth', 'Eleventh'], OFFC = [['#7a8490', '#5a82a8'], ['#6a7c74', '#4a8a6a'], ['#8a8070', '#b0803a']];
+const OFF = { q: [], day: null, night: null }, OFFN = ['Eleventh'], OFFC = [['#6a7c74', '#4a8a6a']];
 /* the city far below, drawn once: by day, and by night with the lights on */
 function offView() {
   const R = rnd(77), B = []; for (let l = 0; l < 3; l++) for (let x = -40; x < 2100;) { const w = 24 + R() * 60, h = [70, 52, 40][l] + R() * [80, 60, 46][l]; B.push([l, x, w, h, R()]); x += w + R() * 16; } const mk = night => { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 2048; c.height = 320; const s = g.createLinearGradient(0, 0, 0, 320), r = rnd(5); (night ? ['#05070f', '#141c38', '#3a3550'] : ['#4a8ad0', '#a8ccec', '#e8eef2']).forEach((k, i) => s.addColorStop([0, .55, 1][i], k)); g.fillStyle = s; g.fillRect(0, 0, 2048, 320); if (night) for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(255,255,255,${.2 + r() * .6})`; g.fillRect(r() * 2048, r() * 150, 1.4, 1.4); } else for (let i = 0; i < 16; i++) { const x = r() * 2048, y = 24 + r() * 90; g.fillStyle = 'rgba(255,255,255,.42)'; for (let k = 0; k < 7; k++) { g.beginPath(); g.ellipse(x + k * 17 - 50, y + Math.sin(k) * 5, 26, 9 + k % 3 * 3, 0, 0, TAU); g.fill(); } }
@@ -10,7 +10,7 @@ function offView() {
 }
 function officeFloors() {
   offView(); const X = 28, W = 30, H = 3.1, grid = tex(512, 512, (c, w) => { c.fillStyle = '#e9ebe9'; c.fillRect(0, 0, w, w); const r = rnd(3); for (let i = 0; i < 5000; i++) { c.fillStyle = r() > .5 ? 'rgba(90,96,100,.2)' : 'rgba(255,255,255,.5)'; c.fillRect(r() * w, r() * w, 2, 2); } c.strokeStyle = '#c2c6c8'; c.lineWidth = 7; for (let i = 0; i <= 2; i++) { c.beginPath(); c.moveTo(i * 256, 0); c.lineTo(i * 256, w); c.moveTo(0, i * 256); c.lineTo(w, i * 256); c.stroke(); } }, 1.2);
-  OFFN.forEach((n, f) => { const [carpet, acc] = OFFC[f], key = 'off' + (10 + f), q = zone({ i: 24 + f, key, n: n + ' floor', c: acc, s: 'Empty office space', x0: -X, x1: X, z: -1400 - f * 90, W, roof: H, light: ['#f2f6fa', 1.45, '#fff6e6', 1.15, 1.0] }), g = new THREE.Group(), b = new Builder(), p = [], Z = q.z, r = rnd(f * 13 + 5); OFF.q.push(q);
+  OFFN.forEach((n, f) => { const [carpet, acc] = OFFC[f], key = 'off' + (11 + f), q = zone({ i: 25 + f, key, n: n + ' floor', c: acc, s: 'Empty office space', x0: -X, x1: X, z: -1490 - f * 90, W, roof: H, light: ['#f2f6fa', 1.45, '#fff6e6', 1.15, 1.0] }), g = new THREE.Group(), b = new Builder(), p = [], Z = q.z, r = rnd(f * 13 + 5); OFF.q.push(q);
     const fk = ['carpetT', 'planks', 'concrete', 'terrazzo'][f], wk = ['panel', 'shiplap', 'brick', 'geo'][f];
     flAt(b, fk, f ? '#cfc9c0' : shade(carpet, 1.2), 2 * X, W, 0, Z); for (const x of [-X + 5, X - 5]) b.box('fl_' + ['hexF', 'marbleF', 'herringF', 'parquet'][f], '#d4cec4', 9.8, .006, 8, x, 0, Z, { c: .001 }); { const m = floorMesh(2 * X, W, 0, Z, grid, .95); m.rotation.x = Math.PI / 2; m.position.y = H; m.receiveShadow = false; g.add(m); }
     // ends: plain plaster with one painted wall, and a skirting board

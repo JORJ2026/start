@@ -74,5 +74,5 @@ function roomControls() {
   $('#ltest').onclick = () => { $('#lform').requestSubmit(); launch($('#launch').d); }; $('#pick').onclick = async () => { const p = await window.museumPick(); if (p) $('#lpath').value = p; };
   loadSetup();
 }
-const btnPos = d => { if (d.arc || d.pin) { const u = d.arc ? [.23, .78, .33] : [-.23, .7, .67], c = Math.cos(d.ry), s = Math.sin(d.ry); return new THREE.Vector3(d.x + u[0] * c + u[2] * s, u[1], d.z - u[0] * s + u[2] * c); } const c = Math.cos(d.ry), s = Math.sin(d.ry); return new THREE.Vector3(d.x + BUTTON[0] * c + BUTTON[1] * s, SHELF + .05, d.z - BUTTON[0] * s + BUTTON[1] * c); };
+const btnPos = d => { if (d.rm) return d.btn; if (d.arc || d.pin) { const u = d.arc ? [.23, .78, .33] : [-.23, .7, .67], c = Math.cos(d.ry), s = Math.sin(d.ry); return new THREE.Vector3(d.x + u[0] * c + u[2] * s, u[1], d.z - u[0] * s + u[2] * c); } const c = Math.cos(d.ry), s = Math.sin(d.ry); return new THREE.Vector3(d.x + BUTTON[0] * c + BUTTON[1] * s, SHELF + .05, d.z - BUTTON[0] * s + BUTTON[1] * c); };
 function rayButton(ray) { const h = hallAt(S.x, S.z); if (!h) return null; return h.items.find(d => Math.hypot(d.x - S.x, d.z - S.z) < 4.5 && ray.distanceToPoint(btnPos(d)) < .055) || null; }
