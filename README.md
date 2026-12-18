@@ -45,6 +45,7 @@ The `bkbk` repository is extra storage (emulator cores, some game engines and mu
 - [Elk River Harvest](elk-river-harvest/): A farm game on a real map of the Elk River Valley in West Virginia. Explore on foot, by car or in the air, or play the story.
 - [Living Rough](living-rough/): A 3D survival and life simulator about being homeless in a modern city.
 - [LockDown](lockdown/): A survival drama about neighbors sharing one landing through a long winter siege, with a second game, The Long Walk, inside.
+- [DoingTime](doing-time/): Serve a one-year sentence across five jails: jobs, classes, trades, crews, visits and the parole board. Or take a shorter stretch, the Hole or a breakout. Built from LockDown’s source with `doing-time/build.py`.
 - [Threadbare](threadbare/): A silhouette adventure in a moonlit house. Enter the House and see who you meet.
 - [Hollow Woods](hollow-woods/): A silhouette platformer: sneak, run and swing on vines through 10 worlds and 75 levels.
 - [Hollow Woods II](hollow-woods-2/): A silhouette puzzle platformer with 50 levels in five worlds, ropes, levers and weather.
