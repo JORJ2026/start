@@ -1,9 +1,10 @@
-/* A guitar: three-ply pickguard, six real strings across the front. Dark (deep green, black guard) by default; light is surf green with a white guard. */
+/* A white guitar with black three-ply pickguards and six real strings. White by default; the button makes the body black too. */
 @font-face{font-family:"Titan One";src:url(titan-one-400-normal.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"Barlow Semi Condensed";font-weight:400;src:url(barlow-semi-condensed-400-normal.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"Barlow Semi Condensed";font-weight:600;src:url(barlow-semi-condensed-600-normal.woff2) format("woff2");font-display:swap}
-:root{color-scheme:dark;--body:#15403a;--guard:#0a1614;--ink:#e6f4ed;--soft:#a8c6bc;--shell:#f4b860;--nickel:#a7b9b4;--bronze:#c8954a;--rule:#2c4540;--edge:clamp(18px,5vw,72px);--ply:0 0 0 3px var(--ink),0 0 0 7px var(--guard)}
-:root[data-theme=light]{color-scheme:light;--body:#a6d8c4;--guard:#fbfdfb;--ink:#0d2b26;--soft:#2b4d46;--shell:#8a2a16;--nickel:#5f716d;--bronze:#8f6420;--rule:#b9cac4}
+:root{color-scheme:light;--body:#fff;--ink:#0b0b0b;--shell:#8a2a16;--nickel:#8b8b8b;--bronze:#b07c34;--edge:clamp(18px,5vw,72px)}
+:root[data-theme=dark]{color-scheme:dark;--body:#1c1c1c;--ink:#fff;--shell:#f4b860}
+.hero,.plate{--guard:#0b0b0b;--ink:#fff;--soft:#c2c2c2;--shell:#f4b860;--rule:#3a3a3a;--ply:0 0 0 3px var(--ink),0 0 0 7px var(--guard);color:var(--ink);color-scheme:dark}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;scroll-padding-top:24px}
 body{margin:0;background:var(--body);color:var(--ink);font:400 18px/1.5 "Barlow Semi Condensed","Segoe UI",system-ui,sans-serif;overflow-x:clip}
@@ -18,7 +19,7 @@ a{color:var(--shell);text-underline-offset:.18em}
 .hero{position:relative;padding-top:clamp(30px,5vw,64px)}
 .hero::before{content:"";position:absolute;z-index:-1;inset:0 clamp(16px,14vw,230px) clamp(70px,9vw,110px) 0;background:var(--guard);box-shadow:var(--ply);border-bottom-right-radius:clamp(80px,17vw,240px)}
 .intro{padding:0 var(--edge)}
-h1{font-size:clamp(60px,13vw,184px);letter-spacing:-.015em;line-height:.95}
+h1{font-size:clamp(40px,13vw,184px);letter-spacing:-.015em;line-height:.95}
 .intro p{margin-top:18px;font-size:clamp(18px,1.7vw,21px);max-width:min(54ch,78vw)}
 nav{display:flex;flex-wrap:wrap;gap:2px 24px;margin-top:12px;max-width:78vw}
 nav a{font-weight:600;padding:6px 0}
