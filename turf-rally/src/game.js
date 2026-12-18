@@ -4,7 +4,8 @@ import { SURF, WORLDS, CAMS } from './data.js';
 import { buildTrack, speedProfile, clamp, wrapA, DS, rng } from './track.js';
 import { effParams, mkState, step, autopilot, resetToRoad, setDamage } from './physics.js';
 import { buildScene } from './scenery.js';
-import { buildVehicle, buildCrewFigure } from './vehicles.js';
+import { buildVehicle } from './vehicles.js';
+import { Kit } from './kitglue.js';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
@@ -26,10 +27,10 @@ const GradeShader = { uniforms: { tDiffuse: { value: null }, sat: { value: 1.12 
 import { VEHICLES, WX } from './data.js';
 
 export const QUALITY = {
-  low: { shadows: false, pr: 1, tuft: 0.2, dens: 0.3, far: 300, dd: 230, minRs: 0.45 },
-  medium: { shadows: true, shadowSize: 1024, pr: 1, tuft: 0.5, dens: 0.55, far: 520, dd: 380, minRs: 0.5, shEvery: 3 },
-  high: { shadows: true, shadowSize: 2048, pr: 1.5, tuft: 0.8, dens: 0.85, dd: 650, minRs: 0.6, shEvery: 2 },
-  ultra: { shadows: true, shadowSize: 2048, pr: 1.5, tuft: 1, dens: 1, dd: 950, post: true, minRs: 0.6 },
+  low: { rich: 0, shadows: false, pr: 1, tuft: 0.2, dens: 0.3, far: 300, dd: 230, minRs: 0.45 },
+  medium: { rich: 1, shadows: true, shadowSize: 1024, pr: 1, tuft: 0.5, dens: 0.55, far: 520, dd: 380, minRs: 0.5, shEvery: 3 },
+  high: { rich: 2, shadows: true, shadowSize: 2048, pr: 1.5, tuft: 0.8, dens: 0.85, dd: 650, minRs: 0.6, shEvery: 2 },
+  ultra: { rich: 3, shadows: true, shadowSize: 2048, pr: 1.5, tuft: 1, dens: 1, dd: 950, post: true, minRs: 0.6 },
 };
 // 'auto' starts on High and steps itself down a tier when a stage could not hold its frame rate even at reduced resolution
 const TIERS = ['low', 'medium', 'high'];
@@ -65,7 +66,7 @@ export class Input {
       const pth = Math.max(b(7), g.axes[3] < -0.3 ? -g.axes[3] : 0), pbr = Math.max(b(6), g.axes[3] > 0.3 ? g.axes[3] : 0);
       if (Math.abs(ax) > 0.02 || pth > 0.05 || pbr > 0.05) this.usingPad = true;
       if (Math.abs(ax) > Math.abs(steer)) steer = -ax; th = Math.max(th, pth); br = Math.max(br, pbr);
-      if (b(0)) hand = true; if (b(2) || b(1) || b(5)) nitro = true; if (pe[3]) reset = true; if (pe[4]) cam = true; if (pe[8]) camPrev = true; if (pe[12]) lights = true; if (pe[9]) pause = true; if (pe[10] || pe[11]) horn = true;
+      if (b(0)) hand = true; if (b(2) || (b(1) && !this.armed) || b(5)) nitro = true; if (pe[3]) reset = true; if (pe[8] && !b(9)) cam = true; if (pe[4]) camPrev = true; if (pe[12]) lights = true; if (pe[9]) pause = true; if (pe[10] || pe[11]) horn = true;
       const rx = g.axes[2] || 0; if (Math.abs(rx) > 0.2) look = -rx;
     }
     out.steer = clamp(steer, -1, 1); out.throttle = th; out.brake = br; out.hand = hand; out.nitro = nitro; out.reset = reset; out.cam = cam; out.camPrev = camPrev; out.lights = lights; out.look = look; out.pause = pause; out.horn = horn; return out;
@@ -80,6 +81,9 @@ export class Game {
     this.camera = new THREE.PerspectiveCamera(62, 1, 0.3, 6000); this.camMode = 0; this.inp = {}; this.aiInp = {};
     addEventListener('resize', () => this.resize()); this.last = 0; this.raf = 0; this.loop = this.loop.bind(this);
     this.buildHud(); this.resize();
+    const key = { go: ['W or ↑', 'RT'], brake: ['S or ↓', 'LT'], steer: ['A and D or ← →', 'the left stick'], hand: ['Space', 'A'], view: ['C', 'Select'], rec: ['R', 'Y'] };
+    this.coach = new Kit.Coach({ go: key.go, rec: key.rec, lessons: key, top: '14px', units: () => this.settings.units, rumble: (a, b, ms) => this.input.rumble(a, b, ms), recover: () => { if (this.state === 'racing') this.doReset(true); }, restart: () => { if (this.cfg && this.cfg.onRestart) this.cfg.onRestart(); },
+      rows: [['Go', 'W', 'RT'], ['Brake / reverse', 'S', 'LT'], ['Steer', 'A D', 'L-stick'], ['Slide', 'Space', 'A'], ['Boost', 'Shift', 'X'], ['Recover', 'R', 'Y'], ['Next view', 'C', 'Select'], ['Pause', 'Esc', 'Menu']] });
   }
   resize() { const Q = QUALITY[tierOf(this.settings)]; const w = innerWidth, h = innerHeight; this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, Q.pr) * (this.rs || 1) * (this.settings.scale || 1)); this.renderer.setSize(w, h, false); if (this.composer) { this.composer.setPixelRatio(this.renderer.getPixelRatio()); this.composer.setSize(w, h); this.grade.uniforms.res.value.set(1 / (w * this.renderer.getPixelRatio()), 1 / (h * this.renderer.getPixelRatio())); } this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); }
   buildHud() {
@@ -111,7 +115,7 @@ export class Game {
     if (Q.post) this.ensurePost();
     this.resize(); this.renderer.shadowMap.enabled = !!Q.shadows;
     Q.crewC = cfg.crew ? cfg.crew.c1 : 0; const tr = this.tr = buildTrack(stage, world); const S = this.S = buildScene(tr, Q, this.renderer); this.renderer.toneMappingExposure = S.tod.exp * this.settings.brightness; if (this.usePost) { this.rp.scene = S.scene; this.grade.uniforms.con.value = S.night ? 1.0 : 1.08; this.grade.uniforms.vig.value = S.night ? 0.35 : 0.55; }
-    this.P = effParams(cfg.veh, cfg.setup, cfg.crew, { tc: this.settings.tc, abs: this.settings.abs, stab: this.settings.stab }); const h2h = cfg.mode === 'h2h';
+    this.P = effParams(cfg.veh, cfg.setup, cfg.crew, { tc: this.settings.tc, abs: this.settings.abs, stab: this.settings.stab, practice: cfg.practice }); const h2h = cfg.mode === 'h2h';
     const rows = h2h ? Math.ceil((cfg.rivals.length + 1) / 2) : 0;
     this.st = mkState(tr, this.P, tr.startI, h2h ? ((cfg.rivals.length % 2) ? 1 : -1) * tr.hw * 0.42 : 0);
     const lights = S.night || S.tod.el < 12 || !!(S.W.dim && S.W.dim < 0.7) || tr.dynamic;
@@ -127,6 +131,13 @@ export class Game {
     this.fxEl.style.display = cfg.demo ? 'none' : 'block'; $('fxTitle').innerHTML = '<small>' + world.country + ' · ' + world.name + '</small>' + stage.name; $('hNote').style.visibility = 'hidden'; this.hud.classList.remove('in'); void this.hud.offsetWidth; this.hud.classList.add('in');
     if (this.usePost) { const wt = { sco: [0.97, 1, 1.02], fin: [0.98, 1.01, 1], ken: [1.05, 1, 0.94], fra: [1, 1, 1.02], swe: [0.96, 1, 1.05], aus: [1.06, 0.99, 0.92], jpn: [1.02, 0.99, 1.01], mex: [1.05, 1, 0.93], nzl: [0.98, 1.02, 0.99] }[world.id] || [1, 1, 1]; this.grade.uniforms.wt.value.set(wt[0], wt[1], wt[2]); this.grade.uniforms.grain.value = S.night ? 0.09 : 0.05; }
     this.prof = speedProfile(tr, this.P, 0.97);
+    // weapons: what the vehicle came with, or a small mount on the roof or bonnet
+    this.guns = null; this.input.armed = false; { const car = this.car, m = car.mount, own = cfg.veh.weapon && cfg.veh.weapon !== 'none' ? cfg.veh.weapon : null, pick = cfg.weapon === 'none' || cfg.demo || cfg.fly ? null : !cfg.weapon || cfg.weapon === 'fitted' ? own : cfg.weapon;
+      if (pick) { let g = own && car.turret && car.muzzles.length ? car : null; if (!g) { const k = Kit.gunMount(THREE, pick, null), low = car.spec ? !m.roofed : !m.roofed; k.group.position.set(0, low ? (car.hoodY || m.frontY + 0.3) : m.roofY - 0.04, low ? m.frontZ - 0.5 : m.roofZ * 0.4); (car.lean || car.root).add(k.group); g = { turret: k.turret, gun: k.gun, muzzles: k.muzzles }; }
+        const keep = { house: 1, landmark: 1, arch: 1 }; this.input.armed = true; this.guns = new Kit.Weapons(THREE, S.scene, { type: pick, turret: g.turret, gun: g.gun, muzzles: g.muzzles, len: tr.len, hw: tr.hw, ground: tr.gridH, near: (x, z, cb) => tr.nearProps(x, z, (p) => { if (p.t !== 'fan' && p.r > 0) { p.keep = keep[p.t]; cb(p); } }), road: (mm, lat) => { const i = clamp(Math.round((mm + tr.startI * DS) / DS), 2, tr.n - 3), x = tr.px[i] - tr.tz[i] * lat, z = tr.pz[i] + tr.tx[i] * lat; return [x, tr.gridH(x, z), z]; },
+          boom: (x, y, z, a) => { const k = Math.round(6 + a * 7); for (let i = 0; i < k; i++) { S.emit(x, y + 0.2, z, (Math.random() - 0.5) * 5 * a, 1 + Math.random() * 3 * a, (Math.random() - 0.5) * 5 * a, i % 3 ? 0x6a5a48 : 0x3a3a3a, 0.3 + a * 0.3, 1.1, 0.5, 2); if (a > 0.8) S.emitGlow(x, y + 0.3, z, i % 2 ? 0xffb040 : 0xff6a20, 0.2 + a * 0.2, 0.35, (Math.random() - 0.5) * 7 * a, Math.random() * 5 * a, (Math.random() - 0.5) * 7 * a); } if (a > 2) this.shake = Math.max(this.shake, 0.18 * clamp(30 / Math.hypot(x - this.st.x, z - this.st.z), 0, 1)); },
+          smash: (p) => { S.knock(p); p.r = -99; p.hit = true; for (let i = 0; i < 8; i++) S.emit(p.x, p.y + 0.6, p.z, (Math.random() - 0.5) * 7, 1 + Math.random() * 5, (Math.random() - 0.5) * 7, 0x7a6248, 0.25, 1, 0.9, 0.3); }, flash: (x, y, z, a) => { for (let i = 0; i < 4; i++) S.emitGlow(x, y, z, 0xffc060, 0.2 + a * 0.5, 0.09, (Math.random() - 0.5) * 4, Math.random() * 2, (Math.random() - 0.5) * 4); }, trail: (x, y, z) => S.emit(x, y, z, 0, 0.3, 0, 0xcfcfcf, 0.25, 0.8, 0.35, 1.2),
+          sound: (f, d, v) => { if (this.audio) { this.audio.burst(d, f * 6, v * 0.8); this.audio.tone(f, d * 0.8, 'triangle', v * 0.3, Math.max(30, f * 0.4)); } }, rumble: (a2, b2, ms) => this.input.rumble(a2, b2, ms), scored: (n, all) => this.msg(n === all ? '<b class="g">EVERY TARGET DOWN</b>' : 'TARGET ' + n + ' OF ' + all, 1100) }); } }
     // rivals
     this.rivals = []; const R = rng(stage.seed * 7 + (cfg.runSeed || 1));
     (cfg.rivals || []).forEach((rv, i) => {
@@ -148,14 +159,14 @@ export class Game {
       const c = document.createElement('canvas'); c.width = 520; c.height = 30; const g = c.getContext('2d'); let lo = 1e9, hi = -1e9; for (let i = 0; i <= fI; i++) { lo = Math.min(lo, tr.h[i]); hi = Math.max(hi, tr.h[i]); } g.fillStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.moveTo(0, 30); for (let x = 0; x <= 520; x += 2) g.lineTo(x, 27 - (tr.h[Math.floor(x / 520 * fI)] - lo) / Math.max(4, hi - lo) * 24); g.lineTo(520, 30); g.fill(); this.profBase = c; this.profLo = lo; this.profHi = hi; } this.hud.style.display = cfg.demo ? 'none' : 'block'; this.place(this.car, this.st, this.P, 0);
     this.chunks = S.scene.children.filter(o => o.isInstancedMesh && o.visible); for (const o of this.chunks) { if (!o.boundingSphere) o.computeBoundingSphere(); o.boundingSphere.center.applyMatrix4(o.matrixWorld); } this.lastReal = 0; this.slowN = 0;
     try { this.renderer.compile(S.scene, this.camera); } catch (e) { }
-    this.state = 'countdown'; this.input.captureKeys = true; this.lastCd = 4;
+    this.state = 'countdown'; this.input.captureKeys = true; this.lastCd = 4; if (cfg.fly) { this.state = 'fly'; this.flyT = 0; this.hud.style.display = this.fxEl.style.display = 'none'; this.car.root.visible = false; this.input.edge = {}; this.input.pollPad(); } else if (!cfg.demo) { this.coach.begin({ notes: tr.notes, rows: this.guns ? [['Fire', 'F', 'B']] : [], tutorial: cfg.tutorial, noRestart: cfg.noRestart }); this.solid = (x, z, cb) => tr.nearProps(x, z, (p) => { if (!p.soft && this.st.y < p.y + (p.tall || 1.6)) cb(p); }); }
     if (cfg.demo) { this.state = 'racing'; this.cd = 0; }
-    if (this.audio && !cfg.demo) this.audio.startRace(cfg.veh, stage);
+    if (this.audio && !cfg.demo && !cfg.fly) this.audio.startRace(cfg.veh, stage);
     this.par = speedProfile(tr, effParams(VEHICLES[0]), 1).time * 1.06;
     if (this.audio && !cfg.demo) this.audio.ambient(S.night, S.W);
     this.last = performance.now(); if (!this.manual) { cancelAnimationFrame(this.raf); this.raf = requestAnimationFrame(this.loop); }
   }
-  unload() { cancelAnimationFrame(this.raf); if (this.S && this.autoTierStep() && this.onTier) this.onTier(); if (this.S) { this.S.dispose(); this.S = null; } this.state = 'idle'; if (this.hud) this.hud.style.display = 'none'; if (this.fxEl) this.fxEl.style.display = 'none'; this.input.captureKeys = false; if (this.audio) this.audio.stopRace(); try { speechSynthesis.cancel(); } catch (e) { /* none */ } }
+  unload() { cancelAnimationFrame(this.raf); this.coach.stop(); Kit.fly(null); if (this.guns) { this.guns.stop(); this.guns = null; } if (this.S && this.autoTierStep() && this.onTier) this.onTier(); if (this.S) { this.S.dispose(); this.S = null; } this.state = 'idle'; if (this.hud) this.hud.style.display = 'none'; if (this.fxEl) this.fxEl.style.display = 'none'; this.input.captureKeys = false; if (this.audio) this.audio.stopRace(); try { speechSynthesis.cancel(); } catch (e) { /* none */ } }
   drawMapBase() {
     const tr = this.tr, c = document.createElement('canvas'); c.width = 150; c.height = 230; const g = c.getContext('2d');
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i <= tr.finishI; i++) { x0 = Math.min(x0, tr.px[i]); x1 = Math.max(x1, tr.px[i]); z0 = Math.min(z0, tr.pz[i]); z1 = Math.max(z1, tr.pz[i]); }
@@ -166,7 +177,7 @@ export class Game {
     for (const f of tr.feats) if (f.kind === 'bridge' || f.kind === 'rail' || f.kind === 'grid' || f.kind === 'narrow') tick(Math.floor(f.s / DS), f.kind === 'bridge' ? '#a87a4a' : f.kind === 'narrow' ? '#ff7a1a' : '#c8ccd0', 3);
     for (const q of tr.hazards) tick(Math.floor(q.s / DS), q.surf === 'ice' ? '#7fd0ff' : q.surf === 'puddle' ? '#4a90ff' : '#c98a3a', 3); for (const q of tr.fords) tick(Math.floor(q / DS), '#4a90ff', 4); for (const q of tr.jumps) tick(Math.floor(q / DS), '#ffd400', 2.5); for (const i of tr.splits) tick(i, '#fff', 3.5); this.mapBase = c;
   }
-  photo() { if (this.state !== 'paused') return; this.state = 'photo'; this.hud.style.display = 'none'; this.fxEl.style.display = 'none'; this.phEl.style.display = 'block'; this.ph = { a: this.st.yaw + 2.5, r: 7, h: 2.2 }; this.input.edge = {}; this.last = performance.now(); }
+  photo() { if (this.state !== 'paused') return; this.coach.show(false); this.state = 'photo'; this.hud.style.display = 'none'; this.fxEl.style.display = 'none'; this.phEl.style.display = 'block'; this.ph = { a: this.st.yaw + 2.5, r: 7, h: 2.2 }; this.input.edge = {}; this.last = performance.now(); }
   // screen-space effects and ambient world particles
   screenFx(dt) {
     const st = this.st, S = this.S, W = S.W, sp = Math.abs(st.vf), tr = this.tr, rnd = Math.random, intro = this.state === 'countdown' && this.cd > 3.7;
@@ -185,24 +196,6 @@ export class Game {
     if ((tr.world.off === 'scrub' || tr.world.off === 'dune') && !W.p && !S.night) { this.wfx += dt; const i = clamp(st.hint + 30 + Math.floor((Math.sin(this.wfx * 0.05) + 1) * 20), 0, tr.n - 1), cx = tr.px[i] - tr.tz[i] * 22, cz = tr.pz[i] + tr.tx[i] * 22, cyy = tr.gridH(cx, cz); for (let q = 0; q < 2; q++) { const h = rnd() * 9, a = this.wfx * 5 + h * 0.8 + q * 3.1, r = 0.6 + h * 0.28; S.emit(cx + Math.cos(a) * r, cyy + h, cz + Math.sin(a) * r, -Math.sin(a) * 4, 1.2, Math.cos(a) * 4, this.dustC.getHex(), 0.7, 0.9, 0.22, 1.5); } }
     if (tr.world.ground.snowAll && rnd() < dt * 22) { const x = st.x + (rnd() - 0.5) * 40 + sy * 14, z = st.z + (rnd() - 0.5) * 40 + cy * 14; S.emit(x, tr.gridH(x, z) + 0.2, z, 7, 0.15, 2.5, 0xffffff, 0.5, 1.5, 0.2, 1.2); }
     if (rnd() < dt * 9) { const L = S.smokes.concat(S.fires), f = L[Math.floor(rnd() * L.length)]; if (f && Math.abs(f[0] - st.x) + Math.abs(f[2] - st.z) < 190) S.emit(f[0], f[1] + 0.4, f[2], 0.5 + rnd() * 0.4, 1.1 + rnd() * 0.5, 0.2, 0x9a9a9a, 0.6, 4.5, 0.3, 1.1); }
-  }
-  animCrew(car, st, dt, k, isPlayer) {
-    const t = performance.now() * 0.001, L = (o, key, v, q = k * 1.6) => { o.rotation[key] += (v - o.rotation[key]) * Math.min(1, q); };
-    for (const f of car.figs) { const U = f.userData, b = U.baseArm; if (!b) continue; const co = U.role === 'co', back = U.ry ? -1 : 1;
-      L(U.head, 'y', !co && st.reversing ? 2.1 : clamp((st.steer * 0.45 + st.yawRate * 0.25) * back, -0.75, 0.75) + (isPlayer && this.hurt > 0.05 && this.hurt < 0.3 ? Math.sin(t * 16) * 0.35 : 0), k);
-      let hp = st.heave * 1.2 + (co && !(car.noteT > 0) && !U.standing ? 0.42 : 0); if (isPlayer && this.hurt > 0.3) hp = 0.6; L(U.head, 'x', hp, k); U.head.position.y = 0.6 + st.heave * 0.25;
-      let lx = b[0], rx = b[1], le = b[2], re = b[3];
-      if (!co && !U.standing) { lx -= st.steer * 0.3; rx += st.steer * 0.3; if (st.shiftT > 0.02) { rx = -0.45; re = -0.95; } if (st.hand) { rx = -0.15; re = -0.5; } }
-      if (co && car.noteT > 0 && car.noteDir) { if (car.noteDir > 0) { lx = -1.9; le = -0.2; } else { rx = -1.9; re = -0.2; } }
-      if (co && st.accelG < -6 && !U.standing) { lx = rx = -1.35; le = re = -0.1; }
-      if (co && isPlayer && this.crowdK > 0.6 && Math.abs(st.vf) < 9 && this.state === 'racing') { rx = -2.5 + Math.sin(t * 8) * 0.3; re = -0.3; }
-      if (co && st.air && st.airT > 0.3) { lx = rx = -2.9; le = re = -0.2; }
-      if (isPlayer && this.state === 'finished') { if (!co) { rx = -2.7 + Math.sin(t * 11) * 0.3; re = -0.5; } else { lx = -2.6; rx = -2.6; le = re = -0.3; } }
-      if (isPlayer && co && this.state === 'countdown' && this.cd < 3.4 && this.cd > 2.2) { lx = -2.4; le = -0.3; }
-      L(U.armL.sh, 'x', lx); L(U.armR.sh, 'x', rx); L(U.armL.el, 'x', le); L(U.armR.el, 'x', re);
-      if (U.standing) { if (U.baseY === undefined) U.baseY = f.position.y; f.position.y = U.baseY - Math.abs(st.heave) * 0.5; U.legL.kn.rotation.x = U.legR.kn.rotation.x = 0.1 + Math.abs(st.heave) * 3; }
-      U.chest.scale.y = 1 + Math.sin(t * (1.5 + Math.abs(st.vf) * 0.05) + (co ? 2 : 0)) * 0.015; }
-    if (car.noteT > 0) car.noteT -= dt;
   }
   toggleLights() { this.lightMode = (this.lightMode + 1) % 3; this.msg(['HEADLIGHTS OFF', 'LOW BEAM', 'HIGH BEAM'][this.lightMode], 900); }
   // all vehicle and adaptive lighting, once per frame
@@ -241,12 +234,14 @@ export class Game {
     const b = car.body; const k = Math.min(1, dt * 8 || 1);
     b.rotation.z += (clamp(st.latG * 0.012, -0.14, 0.14) + st.tip * 0.17 - b.rotation.z) * k; b.rotation.x += (clamp(-st.accelG * 0.008, -0.07, 0.09) - b.rotation.x) * k; b.position.y = (car.lift || 0) - st.squash;
     const maxSteer = P.steer / (1 + Math.pow(Math.abs(st.vf) / P.steerV, 2)) + 0.12;
-    car.wheels.forEach((w, i) => { w.spin.rotation.x = st.spin; w.pivot.position.y = w.y + st.wh[(i < 2 ? 0 : 2) + (i % 2 === 0 ? 1 : 0)] + (st.air ? -0.05 : 0); if (w.front) w.pivot.rotation.y = st.steer * Math.min(0.6, maxSteer); });
+    if (car.spec) { const s = car.spec, ang = st.steer * Math.min(0.6, maxSteer), tl = -clamp(Math.atan(st.latG / 9.81) * car.leanK, -0.85, 0.85); car.lean.rotation.z += (tl - car.lean.rotation.z) * k; if (car.leanK) b.rotation.z = 0; if (car.balance) car.lean.rotation.x += (clamp(st.accelG * 0.035, -0.28, 0.28) - car.lean.rotation.x) * k; if (car.hover) { b.position.y = 0.03 + Math.sin(performance.now() * 0.004 + st.x) * 0.018 - st.squash * 0.6; }
+      car.wheels.forEach((w) => { w.spin.rotation.x = st.spin * P.wr / w.r; const sl = (w.front ? 0 : 2); if (!w.single && !car.heavy) w.pivot.position.y = w.y + (s.WB ? st.wh[sl + (w.sx > 0 ? 1 : 0)] : 0) + (st.air ? -0.05 : 0); if (w.front && !w.forked && !w.single) w.pivot.rotation.y = ang; }); if (car.fork) car.fork.rotation.y = ang * 1.1; if (car.crank && st.thr > 0.1) car.crank.rotation.x += Math.min(Math.abs(st.vf) / 3.2, 11) * (dt || 0); }
+    if (car.trackTex) car.trackTex.offset.y = (car.trackTex.offset.y + st.vf * (dt || 0) * 5) % 1; if (car.radar) car.radar.rotation.y += (dt || 0) * 1.6;
+    if (!car.spec) car.wheels.forEach((w, i) => { w.spin.rotation.x = st.spin; w.pivot.position.y = w.y + st.wh[(i < 2 ? 0 : 2) + (i % 2 === 0 ? 1 : 0)] + (st.air ? -0.05 : 0); if (w.front) w.pivot.rotation.y = st.steer * Math.min(0.6, maxSteer); });
     for (const m of car.sw) m.rotation.z = -st.steer * 1.7;
     for (const f of car.figs) { f.rotation.z += (clamp(st.latG * 0.014, -0.22, 0.22) - f.rotation.z) * k; f.rotation.x = clamp(st.accelG * 0.006, -0.08, 0.1); }
     if (car.paint.userData.base && Math.abs((car.dirtShown || 0) - st.dirt) > 0.02) { car.dirtShown = st.dirt; const d = st.dirt * 0.6; car.paint.color.copy(car.paint.userData.base).lerp(this.dustC, d); car.accent.color.copy(car.accent.userData.base).lerp(this.dustC, d * 0.8); car.paint.roughness = Math.min(1, car.paint.roughness + 0.004); }
     const sp = Math.abs(st.vf), tm = performance.now() * 0.001;
-    this.animCrew(car, st, dt, k, car === this.car);
     { const d = car.dyn, me = car === this.car; if (d && d.cl) {
       // wheels: motion-blur disc, dirt on tyres and frame, axle follow, spring compression, flat-tyre wobble
       if (car.blurM) car.blurM.opacity = clamp((sp - 9) / 14, 0, 0.55);
@@ -277,7 +272,7 @@ export class Game {
       } } }
     if (car.ant) { car.ant.rotation.x += (clamp(st.accelG * 0.035, -0.45, 0.45) + Math.sin(tm * 21) * 0.004 * sp - car.ant.rotation.x) * k; car.ant.rotation.z += (clamp(-st.latG * 0.03, -0.4, 0.4) - car.ant.rotation.z) * k; }
     for (const q of car.splats) { q[0].opacity = clamp((st.dirt - q[1]) * 5, 0, 0.85); q[0].color.copy(this.dustC).multiplyScalar(0.55); }
-    if (st.dp[1] > 0.4) car.wheels[0].pivot.rotation.z = Math.sin(st.spin) * 0.13 * st.dp[1]; if (st.dp[3] >= 0.35 && car.wheels[2]) car.wheels[2].pivot.position.y -= car.wheels[2].r * 0.2;
+    if (!car.spec) if (st.dp[1] > 0.4) car.wheels[0].pivot.rotation.z = Math.sin(st.spin) * 0.13 * st.dp[1]; if (!car.spec && st.dp[3] >= 0.35 && car.wheels[2]) car.wheels[2].pivot.position.y -= car.wheels[2].r * 0.2;
     if (car.flame) { car.flame.visible = st.boosting; if (st.boosting) car.flame.scale.set(1 + Math.sin(tm * 60) * 0.25, 0.8 + Math.sin(tm * 47) * 0.3, 1 + Math.cos(tm * 53) * 0.25); }
     car.bh = clamp((car.bh || 0) + (st.brakeOn ? dt * 0.6 * Math.min(1, sp / 12) : -dt * 0.3), 0, 1); car.disc.emissiveIntensity = Math.max(0, car.bh - 0.3) * 4;
     { const W = this.S.W, wk = this.wxK || 0; if (W.wet === 2 && car.accent.userData.base) { car.snow = Math.min(0.75, (car.snow || 0) + dt * 0.012 * wk); car.accent.color.lerp(_white, car.snow * 0.2); } else if (W.wet === 1 && car === this.car) { car.paint.roughness += (0.14 - car.paint.roughness) * Math.min(1, dt * 0.3 * wk); car.paint.clearcoat = 1; } }
@@ -338,9 +333,9 @@ export class Game {
     this.result = { time: t, raw: this.time, pen: this.pen, resets: this.resets, damage: this.st.damage, splits: this.splitT.slice(), rows, pos, topSpeed: this.topSpeed, air: this.airBest, ghost: this.ghostRec, stage: this.cfg.stage, par: this.par, dp: this.st.dp.slice() };
     setTimeout(() => { if (this.state === 'finished' && this.cfg.onFinish) this.cfg.onFinish(this.result); }, 2600);
   }
-  doReset(manual) { resetToRoad(this.st, this.tr); const p = this.cfg.crew && this.cfg.crew.perk === 'reset' ? 3 : 5; this.pen += p; this.resets++; $('hPen').textContent = '+' + this.pen + 's penalty'; this.msg(manual ? 'RECOVERY  +' + p + 's' : 'OFF COURSE  +' + p + 's'); this.camInit = false; this.hazT = 2.6; }
-  pause() { if (this.state !== 'racing' && this.state !== 'countdown') return; this.prevState = this.state; this.state = 'paused'; if (this.audio) this.audio.mute(true); if (this.cfg.onPause) this.cfg.onPause(); }
-  resume() { if (this.state !== 'paused') return; this.state = this.prevState; this.last = performance.now(); if (this.audio) this.audio.mute(false); }
+  doReset(manual) { resetToRoad(this.st, this.tr); const p = this.cfg.practice ? 0 : 5; this.pen += p; this.resets++; $('hPen').textContent = this.pen ? '+' + this.pen + 's penalty' : ''; this.msg(manual ? 'RECOVERY  +' + p + 's' : 'OFF COURSE  +' + p + 's'); this.camInit = false; this.hazT = 2.6; }
+  pause() { if (this.state !== 'racing' && this.state !== 'countdown') return; this.prevState = this.state; this.state = 'paused'; this.coach.show(false); if (this.guns) this.guns.show(false); if (this.audio) this.audio.mute(true); if (this.cfg.onPause) this.cfg.onPause(); }
+  resume() { if (this.state !== 'paused') return; this.state = this.prevState; this.coach.show(true); if (this.guns) this.guns.show(true); this.last = performance.now(); if (this.audio) this.audio.mute(false); }
 
   tick(dt) {
     const tr = this.tr, st = this.st, P = this.P, cfg = this.cfg; let inp = this.inp;
@@ -357,9 +352,10 @@ export class Game {
       inp.steer = 0; inp.throttle = 0; inp.brake = 0; inp.hand = true; inp.nitro = false;
       const L3 = $('hLights'); L3.className = this.cd <= 0.6 ? 'go' : this.cd < 3.7 ? 'on' : ''; [...L3.children].forEach((e, i) => e.className = this.cd <= 0.6 || i < 4 - Math.ceil(this.cd - 0.6) ? 'lit' : '');
     } else if ($('hLights').className && this.time > 1.2) $('hLights').className = '';
+    if (racing && this.settings.startHelp !== false && this.time < 4.5 && !cfg.demo) { autopilot(st, tr, P, this.prof, this.aiInp, 0, 1); inp.steer = Kit.firstAssist(this.time, inp.steer, this.aiInp.steer); }
     if ((cfg.demo || this.autoDrive) && racing) autopilot(st, tr, P, this.prof, inp, 0, 1);
     if (this.state === 'finished') { autopilot(st, tr, P, this.prof, inp, 0, 0.3); inp.throttle = 0; inp.brake = st.vf > 6 ? 0.5 : 0.15; inp.nitro = false; }
-    if (racing && inp.reset && !st.air) this.doReset(true);
+    if (racing && inp.reset) this.doReset(true);
     if (racing && this.goT >= 0) { this.goT += dt; if (!this.preThr && rawThr > 0.5 && this.goT < 0.38 && !this.launched) { this.launched = true; st.vx += Math.sin(st.yaw) * 2.6; st.vz += Math.cos(st.yaw) * 2.6; this.msg('<b class="g">PERFECT START</b>', 1600); } if (this.goT > 1.2) { st.launch = 1; this.goT = -1; } }
     // weather: changeable intensity, wind gusts, lightning
     { const S = this.S, W = S.W;
@@ -448,16 +444,16 @@ export class Game {
         if (best < 1e8) { const d = t - best; $('hGap').innerHTML = `Split ${this.splitI}: <b class="${d <= 0 ? 'g' : 'r'}">${d <= 0 ? '−' : '+'}${Math.abs(d).toFixed(2)}</b> to leader`; if (!cfg.pb) this.msg(`SPLIT ${this.splitI}  <b class="${d <= 0 ? 'g' : 'r'}">${d <= 0 ? '−' : '+'}${Math.abs(d).toFixed(2)}</b>`, 2600); }
         if (this.audio) this.audio.beep(660, 0.12); }
       // pace notes
-      while (this.noteI < tr.notes.length && st.s + 32 + st.vf * 2.7 >= tr.notes[this.noteI].s) { this.callNote(tr.notes[this.noteI], tr.notes[this.noteI + 1]); this.noteI++; }
+      while (this.noteI < tr.notes.length && st.s + 40 + st.vf * 4.4 >= tr.notes[this.noteI].s) { this.callNote(tr.notes[this.noteI], tr.notes[this.noteI + 1]); this.noteI++; }
       // ghost record
       if (this.time * 5 >= this.ghostRec.length / 4) this.ghostRec.push(+st.x.toFixed(2), +st.y.toFixed(2), +st.z.toFixed(2), +st.yaw.toFixed(3));
       if (st.s >= tr.len) this.finish();
       if (!st.onRoad && !st.air && st.vf > 6) this.input.rumble(0.15, 0.3, 60);
     }
     if (this.ghost) { const g = this.ghost, f = this.time * 5, i = Math.floor(f), d = g.d; if (racing && (i + 1) * 4 + 3 < d.length) { const u = f - i, a = i * 4, b = a + 4; g.car.root.visible = true; g.car.root.position.set(d[a] + (d[b] - d[a]) * u, d[a + 1] + (d[b + 1] - d[a + 1]) * u, d[a + 2] + (d[b + 2] - d[a + 2]) * u); g.car.root.rotation.y = d[a + 3] + wrapA(d[b + 3] - d[a + 3]) * u; } else g.car.root.visible = false; }
-    this.fx(st, P, dt, true, this.car); this.place(this.car, st, P, dt);
+    this.fx(st, P, dt, true, this.car); this.place(this.car, st, P, dt); if (this.guns) this.guns.tick(dt, { x: st.x, y: st.y, z: st.z, yaw: st.yaw, vx: st.vx, vz: st.vz, live: racing });
     if (this.audio && !cfg.demo) this.audio.update(st, P, inp, dt, this.state);
-    this.updateCam(dt); this.lighting(dt); if (!cfg.demo) this.screenFx(dt); this.S.update(dt, this.camera, this.car.root.position); if (!cfg.demo) this.updateHud();
+    this.updateCam(dt); this.lighting(dt); if (!cfg.demo && this.coach.tick(dt, { phase: this.state === 'countdown' ? 'count' : this.state === 'racing' ? 'race' : 'end', s: st.s, v: Math.abs(st.vf), onRoad: st.onRoad || st.air, x: st.x, z: st.z, vx: st.vx, vz: st.vz, r: P.radius, near: st.air ? null : this.solid, throttle: rawThr, steer: inp.steer, brake: inp.brake, hand: inp.hand, view: this.camMode, resets: this.resets }) === 'restart') return; if (!cfg.demo) this.screenFx(dt); this.S.update(dt, this.camera, this.car.root.position); if (!cfg.demo) this.updateHud();
   }
   callNote(n, next) {
     const I = $('hNoteI'), T = $('hNoteT'); let icon = '', txt = '';
@@ -471,8 +467,7 @@ export class Game {
       else if (n.kind === 'water') { g.lineWidth = 6; for (let q = 0; q < 3; q++) { g.beginPath(); for (let x = 8; x <= 56; x += 4) g.lineTo(x, 18 + q * 15 + Math.sin(x * 0.4) * 4); g.stroke(); } }
       else if (n.kind === 'slip' || n.kind === 'feat') { g.beginPath(); g.moveTo(32, 6); g.lineTo(60, 56); g.lineTo(4, 56); g.closePath(); g.stroke(); g.fillRect(29, 24, 6, 16); g.fillRect(29, 44, 6, 6); }
       else { for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) if ((a + b) % 2) g.fillRect(12 + a * 10, 12 + b * 10, 10, 10); g.fillRect(8, 8, 4, 52); } } const e = $('hNote'); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop');
-    $('hNext').textContent = next ? 'then ' + next.text + (next.s - n.e > 25 ? '  ' + Math.round((next.s - n.e) / 10) * 10 : '') : '';
-    if (this.settings.voice && !this.cfg.demo) { try { const u = new SpeechSynthesisUtterance((n.caution ? 'caution, ' : '') + n.text + (n.into ? ', into' : '')); u.rate = 1.45; u.pitch = this.cfg.crew ? this.cfg.crew.pitch : 1; u.volume = 0.9 * this.settings.voiceVol * this.settings.volume; speechSynthesis.speak(u); } catch (e2) { /* no speech */ } }
+    if (this.settings.voice && !this.cfg.demo) { try { const u = new SpeechSynthesisUtterance((n.caution ? 'caution, ' : '') + n.text + (n.into ? ', into' : '')); u.rate = 1.35; u.pitch = this.cfg.crew ? this.cfg.crew.pitch : 1; u.volume = 0.9 * this.settings.voiceVol * this.settings.volume; speechSynthesis.speak(u); } catch (e2) { /* no speech */ } }
   }
   updateCam(dt) {
     const st = this.st, cam = this.camera, tr = this.tr, sp = Math.abs(st.vf), m = this.car.mount, veh = this.cfg.veh; const sy = Math.sin(st.yaw), cy = Math.cos(st.yaw);
@@ -480,7 +475,7 @@ export class Game {
     let fov = 62 + Math.min(16, sp * 0.5) + (st.boosting ? 6 : 0); cam.up.set(0, 1, 0); cam.rotation.order = 'XYZ';
     const at = (lx, ly, lz) => cam.position.set(st.x + sy * lz + cy * lx + jx, st.y + ly + jy, st.z + cy * lz - sy * lx);
     const fwd = (dir, drop = 0) => cam.lookAt(cam.position.x + sy * 10 * dir, cam.position.y - Math.sin(st.pitch) * 10 * dir - drop, cam.position.z + cy * 10 * dir);
-    { const hide = ['Hood', 'Driver', 'Co-driver'].includes(CAMS[this.camMode]) && !(this.state === 'countdown' && this.cd > 3.7); for (const f of this.car.figs) f.visible = !hide; }
+    if (Kit.CAMS.includes(CAMS[this.camMode]) && this.state !== 'finished' && !(this.state === 'countdown' && this.cd > 3.7) && !this.cfg.demo) { const C = { x: st.x, y: st.y, z: st.z, yaw: st.yaw, v: sp, L: Math.max(1.4, m.frontZ - m.rearZ), W: m.w }; const f = Kit.camera(CAMS[this.camMode], cam, C, dt, (x, z) => tr.gridH(x, z), (m2, lat) => { const i = clamp(Math.round((st.s + m2) / DS), 2, tr.n - 3), x = tr.px[i] - tr.tz[i] * lat, z = tr.pz[i] + tr.tx[i] * lat; return [x, Math.max(tr.gridH(x, z), Math.abs(lat) < tr.hw ? tr.h[i] : -1e9), z]; }); cam.position.x += jx; cam.position.y += jy; cam.fov += (f - cam.fov) * Math.min(1, dt * 5); cam.updateProjectionMatrix(); return; }
     const eye = Math.min(1.5, m.roofed ? m.roofY - 0.55 : m.roofY + 0.35), md = this.camMode, name = CAMS[md];
     if (this.cfg.demo) { const t = performance.now() * 0.00012; cam.position.set(st.x + Math.sin(t) * 9, st.y + 3.2, st.z + Math.cos(t) * 9); cam.lookAt(st.x, st.y + 0.8, st.z); return; }
     if (this.state === 'finished' && this.slowT > 0) { const a = st.yaw + 2.6 - this.slowT * 0.8; cam.position.set(st.x + Math.sin(a) * 7, st.y + 2 + (2.3 - this.slowT) * 0.5, st.z + Math.cos(a) * 7); const gy = tr.gridH(cam.position.x, cam.position.z) + 0.7; if (cam.position.y < gy) cam.position.y = gy; cam.lookAt(st.x, st.y + 0.9, st.z); cam.fov = 48; cam.updateProjectionMatrix(); this.camInit = false; return; }
@@ -497,15 +492,15 @@ export class Game {
       if (C[0] < 0) cam.lookAt(st.x, st.y + 0.9, st.z); else cam.lookAt(st.x + sy * 3.5, st.y + C[2], st.z + cy * 3.5);
     }
     else if (name === 'Hood') { at(0, eye, 0.15); fwd(1); }
-    else if (name === 'Driver') { at(veh.W * 0.22, eye, -0.2); fwd(1); fov += 6; }
-    else if (name === 'Co-driver') { at(-veh.W * 0.22, eye, -0.2); fwd(1); fov += 6; }
+    else if (name === 'Driving seat') { at(veh.W * 0.22, eye, -0.2); fwd(1); fov += 6; }
+    else if (name === 'Passenger seat') { at(-veh.W * 0.22, eye, -0.2); fwd(1); fov += 6; }
     else if (name === 'Bumper') { at(0, 0.42, m.frontZ + 0.15); fwd(1); fov += 8; }
     else if (name === 'Roof') { at(0, m.roofY + 0.55, -0.3); fwd(1, 1.2); }
     else if (name === 'Front wheel') { at(veh.W * 0.5 + 0.5, 0.38, veh.L * 0.5 - 1.1); fwd(1, 0.3); fov += 6; }
     else if (name === 'Rear wheel') { at(-veh.W * 0.5 - 0.55, 0.42, -veh.L * 0.5 - 1.2); fwd(1, 0.2); fov += 6; }
     else if (name === 'Rear view') { at(0, Math.max(0.8, m.rearY + 0.35), m.rearZ - 0.35); fwd(-1); }
     else if (name === 'Left side' || name === 'Right side') { at(name === 'Left side' ? 7 : -7, 1.5, 1.2); cam.lookAt(st.x + sy, st.y + 0.8, st.z + cy); fov = 50; }
-    else if (name === 'Crew cam') { at(0, eye + 0.15, m.frontZ + 1.6); cam.lookAt(st.x, st.y + eye - 0.1, st.z); fov = 55; }
+    else if (name === 'Facing back') { at(0, eye + 0.15, m.frontZ + 1.6); cam.lookAt(st.x, st.y + eye - 0.1, st.z); fov = 55; }
     else if (name === 'Top-down') { cam.up.set(sy, 0, cy); cam.position.set(st.x + sy * 5, st.y + 30, st.z + cy * 5); cam.lookAt(st.x + sy * 5, st.y, st.z + cy * 5); fov = 55; }
     else if (name === 'Trackside TV') { const seg = Math.floor(st.s / 90), i = clamp(Math.floor((seg * 90 + 72) / DS), 2, tr.n - 3), sd = seg % 2 ? -1 : 1, lat = sd * (tr.hw + 5.5), x = tr.px[i] - tr.tz[i] * lat, z = tr.pz[i] + tr.tx[i] * lat;
       cam.position.set(x, tr.gridH(x, z) + 2.6 + (seg % 3), z); cam.lookAt(st.x, st.y + 0.8, st.z); const d = cam.position.distanceTo(this.car.root.position); fov = clamp(2 * Math.atan(5 / Math.max(3, d)) * 57.3, 9, 55); }
@@ -538,10 +533,11 @@ export class Game {
     if (this.settings.showFps && this.fpsEl) { this.fc = (this.fc || 0) + 1; if (now - (this.fcT || 0) > 500) { this.fpsEl.textContent = Math.round(this.fc * 1000 / (now - (this.fcT || now - 500))) + ' FPS'; this.fcT = now; this.fc = 0; } }
     this.raf = requestAnimationFrame(this.loop);
     const dt = Math.max(0, Math.min(0.05, (now - this.last) / 1000)); this.last = now; if (window.__dtLog) window.__dtLog.push(dt);
-    if (this.state === 'showroom') { const sr = this.sr, w = innerWidth, h = innerHeight, tt = now * 0.001; sr.car.root.rotation.y += dt * 0.45; [...sr.car.figs, ...(sr.people || [])].forEach((f, i) => { const U = f.userData; U.chest.scale.y = 1 + Math.sin(tt * 1.6 + i) * 0.02; U.head.rotation.y = Math.sin(tt * 0.5 + i * 2) * 0.4; if (i >= sr.car.figs.length && i % 2) U.armL.sh.rotation.x = -2.5 + Math.sin(tt * 6) * 0.25; }); const c = this.camera; c.fov = 40; c.setViewOffset(w, h, w * 0.2 * sr.side, 0, w, h); sr.zoom += (1 - sr.zoom) * Math.min(1, dt * 3); c.up.set(0, 1, 0); c.position.set(0, 1.7 * sr.zoom, 6.4 * sr.zoom); c.rotation.order = 'XYZ'; c.lookAt(0, 0.85, 0); this.renderer.render(sr.scene, c); return; }
+    if (this.state === 'showroom') { const sr = this.sr, w = innerWidth, h = innerHeight, tt = now * 0.001; sr.car.root.rotation.y += dt * 0.45; (sr.people || []).forEach((f, i) => { const U = f.userData; U.chest.scale.y = 1 + Math.sin(tt * 1.6 + i) * 0.02; U.head.rotation.y = Math.sin(tt * 0.5 + i * 2) * 0.4; if (i >= sr.car.figs.length && i % 2) U.armL.sh.rotation.x = -2.5 + Math.sin(tt * 6) * 0.25; }); const c = this.camera; c.fov = 40; c.setViewOffset(w, h, w * 0.2 * sr.side, 0, w, h); sr.zoom += (1 - sr.zoom) * Math.min(1, dt * 3); c.up.set(0, 1, 0); c.position.set(0, 1.7 * sr.zoom, 6.4 * sr.zoom); c.rotation.order = 'XYZ'; c.lookAt(0, 0.85, 0); this.renderer.render(sr.scene, c); return; }
+    if (this.state === 'fly' && this.S) { const tr = this.tr, pe = this.input.pollPad(), any = Object.keys(this.input.edge).length || Object.keys(pe).some((k) => k !== 'g') || this.input.touch.gas || this.flyStop; this.flyT += dt; const path = (u) => { const i = clamp(Math.round(u * tr.finishI), 0, tr.n - 1); return [tr.px[i], tr.h[i], tr.pz[i]]; }; this.camera.fov = 60; this.camera.updateProjectionMatrix(); const done = Kit.fly(this.camera, this.flyT, path, tr.len, this.cfg.stage.name); this.S.update(dt, this.camera, { x: this.camera.position.x, y: this.camera.position.y - 14, z: this.camera.position.z }); if (this.frame++ % 6 === 0) this.cull(); this.draw(); this.input.edge = {}; if ((any && this.flyT > 0.4) || done) { this.flyStop = false; Kit.fly(null); const f = this.cfg.onFinish; this.unload(); f(); } return; }
     if (this.state === 'photo' && this.S) { const k = this.input.k, E = this.input.edge, pe = this.input.pollPad(), g = pe.g, p = this.ph, st = this.st, cam = this.camera, ax = g && Math.abs(g.axes[0]) > 0.2 ? g.axes[0] : 0, ay = g && Math.abs(g.axes[1]) > 0.2 ? g.axes[1] : 0, bt = (i) => g && g.buttons[i] ? g.buttons[i].value : 0;
       p.a += ((k.ArrowLeft || k.KeyA ? 1 : 0) - (k.ArrowRight || k.KeyD ? 1 : 0) - ax) * dt * 1.4; p.h = clamp(p.h + ((k.ArrowUp || k.KeyW ? 1 : 0) - (k.ArrowDown || k.KeyS ? 1 : 0) - ay) * dt * 4, 0.4, 40); p.r = clamp(p.r + ((k.KeyE ? 1 : 0) - (k.KeyQ ? 1 : 0) + bt(6) - bt(7)) * dt * 7, 2.5, 70);
-      cam.up.set(0, 1, 0); cam.position.set(st.x + Math.sin(p.a) * p.r, st.y + p.h, st.z + Math.cos(p.a) * p.r); const gy = this.tr.gridH(cam.position.x, cam.position.z) + 0.4; if (cam.position.y < gy) cam.position.y = gy; cam.lookAt(st.x, st.y + 0.8, st.z); cam.fov = 48; cam.updateProjectionMatrix(); for (const f of this.car.figs) f.visible = true;
+      cam.up.set(0, 1, 0); cam.position.set(st.x + Math.sin(p.a) * p.r, st.y + p.h, st.z + Math.cos(p.a) * p.r); const gy = this.tr.gridH(cam.position.x, cam.position.z) + 0.4; if (cam.position.y < gy) cam.position.y = gy; cam.lookAt(st.x, st.y + 0.8, st.z); cam.fov = 48; cam.updateProjectionMatrix(); 
       this.S.update(0, cam, this.car.root.position); this.draw();
       if (E.Enter || E.Space || pe[0]) this.canvas.toBlob((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'StreetIllegalRally-photo.png'; a.click(); });
       if (E.Escape || E.KeyP || pe[1] || pe[9]) { this.phEl.style.display = 'none'; this.state = 'paused'; this.hud.style.display = 'block'; this.fxEl.style.display = 'block'; this.camInit = false; this.cfg.onPause(); }
@@ -565,8 +561,6 @@ export class Game {
     const sr = this.sr; let rot = 0.6; if (sr.car) { rot = sr.car.root.rotation.y; sr.scene.remove(sr.car.root); sr.car.root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
     if (!sr.car || sr.vid !== veh.id) sr.zoom = 1.35; sr.vid = veh.id; sr.car = buildVehicle(veh, setup, crew, {}); sr.car.root.rotation.y = rot; sr.car.root.position.y = 0.07; sr.scene.add(sr.car.root); sr.side = side;
     for (const f of sr.people || []) sr.scene.remove(f); sr.people = [];
-    if (crew) [0, 1].forEach((i) => { const ci = (crew.team.length + i * 3) % 5, f = buildCrewFigure(i ? crew.c2 : crew.c1, i ? crew.c1 : crew.c2, true, { noHelmet: true, free: true, accent: i ? crew.c1 : crew.c2, skin: [0xf0c8a8, 0xd8a078, 0xb07a50, 0x8a5a3a, 0xe8b890][ci], hair: [0x2a1c12, 0x6a4a2a, 0xc8a060, 0x15151a, 0x8a3a1a][(ci + i) % 5], name: (i ? crew.co : crew.driver).split(' ').pop(), ponytail: (crew.team.charCodeAt(2) + i) % 3 === 0, build: 0.92 + ((crew.team.charCodeAt(1) + i * 7) % 5) * 0.045 }); f.position.set(i ? -3.3 : 3.3, 0.92, 1.4); f.rotation.y = i ? 0.5 : -0.5;
-      const hm = new THREE.Mesh(new THREE.SphereGeometry(0.135, 14, 10), new THREE.MeshPhysicalMaterial({ color: i ? crew.c1 : crew.c2, roughness: 0.25, clearcoat: 1 })); hm.position.set(0, -0.32, 0.1); f.userData.armR.el.add(hm); f.userData.armR.sh.rotation.z = -0.3; sr.scene.add(f); sr.people.push(f); });
     this.renderer.shadowMap.enabled = true; this.renderer.toneMappingExposure = 0.55 * this.settings.brightness; this.state = 'showroom'; this.last = performance.now(); if (!this.manual) this.raf = requestAnimationFrame(this.loop);
   }
   draw() { const sm = this.renderer.shadowMap, ev = this.Q && this.Q.shEvery; if (ev && sm.enabled) { sm.autoUpdate = false; if (this.frame % ev === 0 || this.manual) sm.needsUpdate = true; } else sm.autoUpdate = true;

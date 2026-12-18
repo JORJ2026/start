@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { PAINTS } from './data.js';
+import { buildClassicVehicle } from './classic.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const M = (o) => new THREE.MeshStandardMaterial(o);
@@ -66,6 +67,7 @@ export function buildCrewFigure(suit, helmet, standing, o = {}) {
 }
 
 export function buildVehicle(veh, setup, crew, opt = {}) {
+  if (veh.classic) return buildClassicVehicle(veh, setup, crew, opt, blobTex);
   const vsc = veh.sc || 1, vwk = veh.wk || 1; if (veh.base) veh = Object.assign({}, veh, { id: veh.base, L: veh.L / vsc, W: veh.W / vsc, wr: veh.wr / vsc / vwk });
   setup = setup || {}; const cos = setup.cos || [];
   const cBody = PAINTS[setup.paint ?? 0] ?? (crew ? crew.c1 : 0xd62828), cAcc = PAINTS[setup.accent ?? 7] ?? 0xffffff, cWheel = PAINTS[setup.wheel ?? 8] ?? 0x222222;
@@ -213,9 +215,7 @@ export function buildVehicle(veh, setup, crew, opt = {}) {
   // number plates
   if (!opt.ghost) { const nt = numTex(setup.num ?? 7); const pm = new THREE.MeshStandardMaterial({ map: nt, roughness: 0.6 });
     for (const [z, ry] of [[mount.frontZ + 0.01, 0], [mount.rearZ - 0.01, Math.PI]]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.26), pm); p.position.set(0, mount.frontY + (ry ? 0.1 : 0.12), z); p.rotation.y = ry; body.add(p); } }
-  // crew
-  if (crew && !opt.ghost) seats.forEach((s, i) => { const ci = (crew.team.length + i * 3) % 5, openF = ['mower', 'zeroturn', 'tractor', 'scooter', 'tug'].includes(k), nm = (i ? crew.co : crew.driver).split(' ').pop();
-    const f = buildCrewFigure(i ? crew.c2 : crew.c1, i ? crew.c1 : crew.c2, s[3] === 1, { accent: i ? crew.c1 : crew.c2, skin: [0xf0c8a8, 0xd8a078, 0xb07a50, 0x8a5a3a, 0xe8b890][ci], hair: [0x2a1c12, 0x6a4a2a, 0xc8a060, 0x15151a, 0x8a3a1a][(ci + i) % 5], open: openF, design: (crew.team.length + i) % 3, build: 0.92 + ((crew.team.charCodeAt(1) + i * 7) % 5) * 0.045, height: 0.94 + ((crew.team.charCodeAt(0) + i * 5) % 5) * 0.03, name: nm, ponytail: (crew.team.charCodeAt(2) + i) % 3 === 0, role: i ? 'co' : 'driver' }); f.userData.role = i ? 'co' : 'driver'; f.position.set(s[0], s[1], s[2]); if (s[3] === 2) f.rotation.y = Math.PI; f.userData.ry = f.rotation.y; body.add(f); figs.push(f); if (i === 1 && !s[3]) { const bk = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.02, 0.26), M({ color: 0xf4f1e6, roughness: 0.9 })); bk.position.set(0, 0.26, 0.3); bk.rotation.x = -0.4; f.add(bk); const sp = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.022, 0.26), M({ color: 0x2a2a2a })); sp.position.set(-0.1, 0.262, 0.3); sp.rotation.x = -0.4; f.add(sp); const pen = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.12, 5), M({ color: 0x2255cc })); pen.position.set(0.07, 0.29, 0.3); pen.rotation.set(1.1, 0, 0.5); f.add(pen); f.userData.book = bk; } });
+  // nobody on board: every vehicle in this game drives itself
   // ---- detail kit: cockpit, front end, frame. Static parts are merged per material to keep draw calls low.
   const dyn = { needles: [], warn: [], leds: [], springs: [], axles: [], treads: [] }, full = !opt.ghost && !opt.lite;
   if (full) {

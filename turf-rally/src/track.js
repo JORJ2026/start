@@ -86,7 +86,7 @@ export function buildTrack(stage, world) {
   for (let i = 0; i < n; i++) bank[i] = clamp(kk[i] * 2.4, -0.085, 0.085);
   // ---- surfaces per sample
   const surfNames = []; const ss = new Uint8Array(n); const sid = (nm) => { let id = surfNames.indexOf(nm); if (id < 0) { id = surfNames.length; surfNames.push(nm); } return id; };
-  for (let i = 0; i < n; i++) { const f = i * DS / stage.len; let nm = stage.surf[0][1]; for (const sg of stage.surf) if (f >= sg[0]) nm = sg[1]; ss[i] = sid(nm); }
+  for (let i = 0; i < n; i++) { const f = i * DS / stage.len; let nm = stage.surf[0][1]; const f2 = stage.rev ? 1 - Math.min(1, f) : f; for (const sg of stage.surf) if (f2 >= sg[0]) nm = sg[1]; ss[i] = sid(nm); }
   const wxT = stage.wx === 'dynamic' ? (world.ground.snowAll ? 'snow' : 'rain') : stage.wx, WXD = WX[wxT] || WX.clear, wid = world.id;
   // ---- road character: width, crown, off-camber, feature list
   const wv = new Float32Array(n).fill(1), crown = new Float32Array(n), capF = new Float32Array(n).fill(1), dz = new Int8Array(n), isBridge = new Uint8Array(n), feats = [], kerbs = [];
@@ -108,11 +108,11 @@ export function buildTrack(stage, world) {
     const tmp = Float32Array.from(hh), W = 10; let sum = 0, c = 0;
     for (let i = 0; i < n; i++) { sum = 0; c = 0; for (let j = Math.max(0, i - W); j <= Math.min(n - 1, i + W); j++) { sum += tmp[j]; c++; } hh[i] = sum / c; }
   }
-  const SL = 0.2 * DS;
+  const SL = (stage.off ? 0.27 : 0.2) * DS;
   for (let i = 1; i < n; i++) hh[i] = clamp(hh[i], hh[i - 1] - SL, hh[i - 1] + SL);
   // jumps
   const jumps = [];
-  { const want = Math.round(stage.len / 600 * (world.jumps || 0.7)); let tries = 0;
+  { const want = Math.round(stage.len / 600 * (stage.jumps || world.jumps || 0.7)); let tries = 0;
     while (jumps.length < want && tries++ < 400) {
       const i0 = Math.floor((120 + R() * (stage.len - 260)) / DS); let ok = true;
       for (let j = i0 - 14; j <= i0 + 22; j++) if (Math.abs(kk[j]) > 0.007) { ok = false; break; }
@@ -125,9 +125,9 @@ export function buildTrack(stage, world) {
     jumps.sort((a, b) => a - b);
   }
   const ROUGH = { tarmac: 0.02, fairway: 0.04, gravel: 0.07, dirt: 0.09, sand: 0.08, snow: 0.06, mud: 0.1 };
-  for (let i = 0; i < n; i++) hh[i] += fbm(i * DS / 11, 3.3, seed + 40, 2) * (ROUGH[surfNames[ss[i]]] || 0.05);
+  for (let i = 0; i < n; i++) hh[i] += fbm(i * DS / 11, 3.3, seed + 40, 2) * (ROUGH[surfNames[ss[i]]] || 0.05) * (stage.rough || 1);
   { const R2 = rng(seed + 502), fI = Math.floor(stage.len / DS), spot = (len, pred) => { for (let t = 0; t < 40; t++) { const i = Math.floor(50 + R2() * (fI - 110)); if (str8(i - 3, len + 6) && (!pred || pred(i)) && !feats.some(f => f.kind !== 'ditch' && Math.abs(f.s - i * DS) < 90)) return i; } return -1; };
-    for (let q = 0; q < stage.len / 700; q++) { const i = spot(20, j => SURF[sfN(j)].dust[1] > 0.8); if (i < 0) continue; const L2 = 12 + Math.floor(R2() * 10); for (let j = i; j < i + L2; j++) { hh[j] += j % 2 ? 0.045 : -0.045; capF[j] = 0.92; } feats.push({ s: i * DS, e: (i + L2) * DS, kind: 'bumps' }); }
+    for (let q = 0; q < stage.len / (stage.off ? 260 : 700); q++) { const i = spot(20, j => SURF[sfN(j)].dust[1] > 0.8); if (i < 0) continue; const L2 = 12 + Math.floor(R2() * 10); for (let j = i; j < i + L2; j++) { hh[j] += j % 2 ? 0.045 : -0.045; capF[j] = 0.92; } feats.push({ s: i * DS, e: (i + L2) * DS, kind: 'bumps' }); }
     for (let q = 0; q < stage.len / 280; q++) { const i = Math.floor(40 + R2() * (fI - 80)); if (sfN(i) === 'tarmac') { hh[i] -= 0.07; feats.push({ s: i * DS, e: i * DS, kind: 'hole', lat: (R2() - 0.5) * hw }); } }
     if (['usa', 'mex', 'jpn', 'fra', 'ita', 'irl', 'tha', 'bra', 'mar'].includes(wid)) for (let q = 0; q < 2; q++) { const i = spot(6, j => sfN(j) === 'tarmac'); if (i < 0) continue; hh[i] += 0.13; for (let j = i - 4; j <= i + 2; j++) capF[j] = 0.55; feats.push({ s: i * DS, e: i * DS, kind: 'bump' }); }
     if (['nzl', 'sco', 'aus', 'ken', 'irl', 'arg', 'isl', 'bra'].includes(wid)) for (let q = 0; q < 2; q++) { const i = spot(6); if (i < 0) continue; hh[i] += 0.03; capF[i] = capF[i - 1] = 0.85; feats.push({ s: i * DS, e: i * DS + 2, kind: 'grid' }); }
@@ -276,7 +276,7 @@ export function buildTrack(stage, world) {
   for (const c of corners) {
     const out = c.dir, a = c.apex, i0 = Math.floor(c.s / DS), i1 = Math.floor(c.e / DS);
     if (a * DS > stage.len + 20) continue;
-    const railed = surfNames[ss[a]] === 'tarmac' && c.sev <= 3;
+    const railed = surfNames[ss[a]] === 'tarmac' && c.sev <= 3 && !stage.off;
     if (railed) for (let i = i0; i <= i1; i++) { const [x, z] = side(i, out * (hw + 2.15)); add('rail', x, z, 1, 0.45, false, 0, th[i], i).tall = 1; }
     if (c.sev <= 3) {
       if (!railed) for (let q = -2; q <= 2; q++) { const i = clamp(a + q * 1, 2, n - 3); const [x, z] = side(i, out * (hw + 2.4)); add('bale', x, z, 1, 0.62, false, 0, th[i], i); }
@@ -312,7 +312,7 @@ export function buildTrack(stage, world) {
   }
   // ---- extra scenery
   { const straight = (i0, len) => { for (let j = i0; j < i0 + len; j++) if (j >= n - 2 || Math.abs(kk[j]) > 0.006) return false; return true; }, sdr = () => R() < 0.5 ? -1 : 1, ri = () => Math.floor(30 + R() * (finishI - 60));
-    for (let i = 40; i < finishI - 30; i += 24) { if (R() < 0.45 || !straight(i, 12)) continue; const sd = sdr(), wall = WALLS[wid] && R() < 0.6, cnt = 7 + Math.floor(R() * 6);
+    for (let i = 40; i < finishI - 30; i += 24) { if (R() < 0.45 || stage.off || !straight(i, 12)) continue; const sd = sdr(), wall = WALLS[wid] && R() < 0.6, cnt = 7 + Math.floor(R() * 6);
       for (let q = 0; q < cnt; q++) { const j = i + q, [x, z] = side(j, sd * (hw + 2.3)); add(wall ? 'wall' : 'fence', x, z, 1, 0.55, !wall, 0, th[j], j).tall = 1; } }
     for (const c of corners) { const i0 = Math.floor(c.s / DS), a = c.apex; if (a * DS > stage.len) continue;
       if (c.sev <= 2) { const [x, z] = side(a, -c.dir * (hw + 0.95)); add('tyres', x, z, 1, 0.5, true, 0, 0, a); }
@@ -356,10 +356,11 @@ export function buildTrack(stage, world) {
   // collider hash
   const PC = 12, phash = new Map();
   for (const p of props) if (p.r > 0) { const k = hkey(Math.floor(p.x / PC), Math.floor(p.z / PC)); let a = phash.get(k); if (!a) phash.set(k, a = []); a.push(p); }
+  const addCollider = (x, z, r, soft, t = 'tree') => { const k = hkey(Math.floor(x / PC), Math.floor(z / PC)); let a = phash.get(k); if (!a) phash.set(k, a = []); a.push({ t, x, z, y: ground(x, z, nearest(x, z, -1, tmp2)), s: 1, rot: 0, r, soft: !!soft, hit: false, si: 0 }); };
   const nearProps = (x, z, cb) => { const cx = Math.floor(x / PC), cz = Math.floor(z / PC); for (let ix = cx - 1; ix <= cx + 1; ix++) for (let iz = cz - 1; iz <= cz + 1; iz++) { const a = phash.get(hkey(ix, iz)); if (a) for (let q = 0; q < a.length; q++) cb(a[q]); } };
 
   const wet = WXD.wet || 0, dynamic = stage.wx === 'dynamic';
-  return { stage, world, n, px, pz, tx, tz, th, k: kk, h: hh, ss, surfNames, hw, DS, len: stage.len, startI, finishI, splits, jumps, notes, corners, props, nearProps,
+  return { stage, world, n, px, pz, tx, tz, th, k: kk, h: hh, ss, surfNames, hw, DS, len: stage.len, startI, finishI, splits, jumps, notes, corners, props, nearProps, addCollider,
     nearest, ground, gridH, coarse, gh, gd, nx, nz, x0, z0, G, waterLevel, wet, wv, crown, capF, dz, isBridge, feats, kerbs, frost: surfNames.includes('tarmac') && (stage.tod === 'dawn' || stage.tod === 'night') && ['fra', 'swe', 'sco', 'fin', 'jpn', 'nor', 'can', 'isl', 'irl'].includes(wid) && !WXD.wet || (!!WXD.frost && surfNames.includes('tarmac')), wetK: dynamic ? 0.5 : (WXD.wk || 1) * (WXD.burst ? 0.7 : WXD.build ? 0.75 : 1), wxT, dynamic, bank, hazards, fords, dips, offSurf: world.off,
     surfOf: (nr) => (nr && nr.d < nr.hw + 0.7) ? surfNames[nr.surf] : world.off };
 }

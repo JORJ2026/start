@@ -1,6 +1,23 @@
 STREETILLEGALRALLY (formerly Turf Rally Championship) - UPDATES 2 TO 5
 Produced by Jack Orville Rose Jr
 
+UPDATE 10 - VEHICLES, WEAPONS, OFF-ROAD MAPS AND NEW MENUS
+ - Title screen: Quick race first, pictures and figures for the chosen vehicle and map, Surprise me, and a two-minute tutorial
+ - Select vehicle and Select map screens show every choice: turning 3D model, photo, route map, height and facts
+ - Start any map from end A or end B, fly over it first, or practise with no damage. Start race is always on screen
+ - Weather sorted into Dry, Wet, Storm, Snow and ice, Wind, Heat and Fog
+ - 233 more vehicles: 100 cars in the style of 1900 to 1970, 12 motorbikes, 10 pedal bikes, 5 balancers, 6 hoverboards and 100 heavy
+   machines. All are original designs. Nobody rides in any vehicle now
+ - Weapons: machine gun, autocannon, cannon, howitzer, rockets and missiles, with target boards beside the road (F or B)
+ - 20 off-road maps
+ - Scenery detail: new trees, rocks, buildings, parked cars, dense ground plants, worn road edges, tyre tracks, ground texture
+ - A strip shows the next three corners with distance and seconds; the voice calls them sooner
+ - Red edge and rumble before a crash, a Recover to road button, restart on T, controls shown at the start, help with the first throttle
+ - Hitting one tree costs about half your speed and half the damage it used to
+ - Engine sounds rebuilt from firing strokes, with a profile for each kind of engine
+ - 7 more views, including Corner scout, Fly-by and Film director. Select changes the view
+ - Every menu works from a controller, including scrolling, tabs on LB and RB, and keeping your place
+
 20 CAMERA VIEWS  (C next, V previous; controller LB next, View previous; Q/E or right stick to look around)
  1 Chase            6 Driver         11 Rear wheel     16 Top-down
  2 Chase far        7 Co-driver      12 Rear view      17 Helicopter

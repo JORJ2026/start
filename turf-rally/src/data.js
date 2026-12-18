@@ -244,7 +244,29 @@ export const WORLDS = [
 
 
 WORLDS.forEach((w, wi) => w.stages.forEach((s, si) => { s.world = wi; s.idx = si; s.id = w.id + (si + 1); }));
-export const ALL_STAGES = WORLDS.flatMap(w => w.stages);
+// off-road maps: trails, riverbeds, quarries and dunes. name | place | length | twist | hills | width | water | time | weather | surfaces (from:kind) | bumps | jumps | description
+const OFFROAD = `Boneyard Quarry|uaz|1700|0.95|1.1|3.0||afternoon|clear|0:dirt,0.3:gravel,0.5:dirt,0.8:sand|2.4|2.2|Round the benches of an old stone pit, with drops between the levels.
+Peat Bog Crawl|sco|1500|0.8|0.9|2.7|0.2|overcast|drizzle|0:mud,0.35:dirt,0.5:mud,0.85:gravel|1.8|0.8|Black water, soft ground and nowhere dry to stop.
+Moose Creek Trail|can|1900|0.85|1.2|2.7|0.26|morning|clear|0:dirt,0.25:mud,0.45:dirt,0.7:gravel,0.85:mud|2|1.4|A forest trail that keeps meeting the same creek.
+Dune Sea Crossing|mar|2000|0.7|1.9|3.6||golden|clear|0:sand|2.2|2.6|Crest after crest of soft sand. Keep the speed up.
+Glacier Foot|isl|1800|0.75|1.3|3.0|0.18|day|cloudy|0:gravel,0.3:dirt,0.5:gravel,0.8:snow|2.6|1.2|Boulders, meltwater and black gravel under the ice.
+Red Ridge Scramble|aus|1900|0.9|2.2|3.0||dusk|clear|0:dirt,0.4:sand,0.6:dirt|2.6|2|Up one side of the ridge and straight back down the other.
+Jungle Mud Run|tha|1600|0.95|1.1|2.6|0.24|day|downpour|0:mud,0.5:dirt,0.65:mud|2|1|The track is whatever the rain left behind.
+Sheep Track Seven|nzl|1700|0.9|1.4|2.5|0.12|morning|clear|0:fairway,0.35:dirt,0.6:fairway,0.85:mud|1.6|1.4|A farm track over the tops that the sheep still use.
+Frozen Lake Loop|swe|1800|0.8|0.5|3.2|0.2|twilight|lightsnow|0:snow,0.4:ice,0.6:snow|1.2|0.8|Snow trail, then bare ice, then snow again.
+Lava Field Trail|uhi|1600|0.95|1.1|2.7||day|clear|0:gravel,0.4:dirt,0.7:gravel|3|1.8|Sharp, lumpy and black as a stove.
+Canyon Wash|uaz|2100|0.75|0.8|3.2|0.16|day|clear|0:sand,0.35:gravel,0.6:sand,0.85:dirt|2|1.4|The dry river is the road. Mostly dry.
+Timber Haul|fin|1900|0.8|1.4|2.8|0.22|overcast|cloudy|0:dirt,0.3:mud,0.5:gravel,0.8:mud|2.2|2.4|Deep ruts where the log trucks have been.
+Goat Pass|gre|1700|1|1.8|2.5||afternoon|clear|0:gravel,0.5:dirt|2.6|1|Loose stones, tight turns and a long way to fall.
+Cactus Flats|mex|2000|0.65|0.9|3.4||day|haze|0:dirt,0.3:sand,0.6:dirt|2|2|Fast, dusty and full of things with spines.
+Swamp Buggy Alley|ufl|1600|0.75|0.6|3.0|0.4|golden|clear|0:mud,0.4:dirt,0.6:mud|1.6|1|Half of it is under water on a good day.
+Permafrost Trail|uak|1900|0.75|1.2|3.0|0.1|morning|snow|0:snow,0.3:dirt,0.45:snow|2|1.4|Frozen ruts with fresh snow on top.
+Watering Hole|ken|1900|0.7|1|3.2|0.2|dawn|clear|0:dirt,0.4:mud,0.55:dirt,0.8:sand|2|1.6|Follow the animal paths from one muddy pool to the next.
+Coffee Hill Descent|bra|1800|0.95|2|2.7|0.1|afternoon|showers|0:dirt,0.45:mud,0.6:dirt|2|1.4|Steep red clay that turns to soap when it rains.
+Fjord Sheep Path|nor|1700|0.95|1.5|2.5|0.12|day|flurries|0:snow,0.5:gravel,0.7:snow|2.2|1.2|A ledge, a lot of snow and the sea far below.
+Continental Divide|uco|2300|0.9|1.5|2.8|0.1|morning|intervals|0:dirt,0.3:gravel,0.55:mud,0.65:dirt,0.9:snow|2.4|1.8|The longest trail here, over the pass and into the snow.`;
+export const OFFROAD_STAGES = OFFROAD.split('\n').map((l, i) => { const a = l.split('|'), world = WORLDS.findIndex((w) => w.id === a[1]); return { id: 'off' + (i + 1), idx: i, off: true, world, name: a[0], seed: 90210 + i * 37, len: +a[2], twist: +a[3], amp: +a[4], hw: +a[5], ...(a[6] ? { water: +a[6] } : {}), tod: a[7], wx: a[8], surf: a[9].split(',').map((q) => { const [f, s] = q.split(':'); return [+f, s]; }), rough: +a[10], jumps: +a[11], blurb: a[12] }; });
+export const ALL_STAGES = WORLDS.flatMap(w => w.stages).concat(OFFROAD_STAGES);
 
 // Weather types. p: precipitation kind, pi: amount, dim: light factor, fog: visibility factor or fogAbs [near, far],
 // wet: 1 rain / 2 snow, wk: how slippery, wind: gust strength, light: lightning
@@ -296,7 +318,7 @@ export const LANDMARK = { uaz: 'watertower', uco: 'cabin', ufl: 'watertower', ua
 export const WALLS = { irl: 1, ita: 1, gre: 1, isl: 1, sco: 1, nzl: 1, fra: 1, jpn: 1 };
 export const LIVERIES = ['Solid', 'Racing stripe', 'Two-tone', 'Side flash', 'Chequer band'];
 export const FINISHES = ['Gloss', 'Matte', 'Metallic', 'Pearl'];
-export const CAMS = ['Chase', 'Chase far', 'Chase low', 'Chase high', 'Hood', 'Driver', 'Co-driver', 'Bumper', 'Roof', 'Front wheel', 'Rear wheel', 'Rear view', 'Left side', 'Right side', 'Crew cam', 'Top-down', 'Helicopter', 'Trackside TV', 'Orbit', 'Drone lead'];
+export const CAMS = ['Chase', 'Chase far', 'Chase low', 'Chase high', 'Hood', 'Driving seat', 'Passenger seat', 'Bumper', 'Roof', 'Front wheel', 'Rear wheel', 'Rear view', 'Left side', 'Right side', 'Facing back', 'Top-down', 'Helicopter', 'Trackside TV', 'Orbit', 'Drone lead', 'Corner scout', 'Drone chase', 'Fly-by', 'Crane', 'Tracking dolly', 'Wheel arch', 'Film director'];
 
 export const VEHICLES = [
   { id: 'golfcart', name: 'Fairway GT', kind: 'Golf cart', price: 0, vtop: 22, accel: 6.3, brake: 11, grip: 1.04, steer: 0.55, off: 0.3, tough: 1.0, L: 1.65, W: 1.0, wr: 0.22, radius: 0.95, sound: 'electric', drive: 'rwd', mass: 420, cog: 1.0, electric: 1,
@@ -374,7 +396,7 @@ for (const line of VEH50.split('\n')) {
   v.off = Math.min(0.95, v.off); v.L = +(b.L * s).toFixed(3); v.W = +(b.W * s).toFixed(3); v.wr = +(b.wr * s * v.wk).toFixed(3); v.radius = +(b.radius * s).toFixed(3); v.mass = Math.round(v.mass * s * s); v.cog = +(v.cog * (1 + (v.wk - 1) * 0.5)).toFixed(3);
   VEHICLES.push(v);
 }
-export const FAMILIES = [['golfcart', 'Golf carts'], ['mower', 'Mowers'], ['scooter', 'Scooters'], ['zeroturn', 'Zero-turns'], ['tractor', 'Tractors'], ['tug', 'Airport & works'], ['kart', 'Karts'], ['utv', 'UTVs']];
+export const FAMILIES0 = [['golfcart', 'Golf carts'], ['mower', 'Mowers'], ['scooter', 'Scooters'], ['zeroturn', 'Zero-turns'], ['tractor', 'Tractors'], ['tug', 'Airport & works'], ['kart', 'Karts'], ['utv', 'UTVs']];
 
 
 export const TIRES = [
@@ -441,3 +463,10 @@ export const DIFFS = [
 ];
 
 export const WX_TIP = (W) => !W ? '' : (W.burst ? 'Comes and goes. ' : '') + (W.build ? 'Gets worse through the stage. ' : '') + (W.burn ? 'Burns off as you go. ' : '') + (W.patch ? 'Sits in banks. ' : '') + (W.dry ? 'Roads dry out as you go. ' : '') + (W.light ? 'Lightning. ' : '') + (W.wind ? (W.wind > 1.2 ? 'Very strong wind. ' : 'Windy. ') : '') + (W.frost ? 'Ice on tarmac. ' : '') + (W.hail ? 'Hail. ' : '') + (W.fogAbs && W.fogAbs[1] < 200 ? 'Very poor visibility. ' : '') + 'Tyres: ' + (W.wet === 2 ? 'Ice Studs' : W.frost ? 'Ice Studs or All-Terrain' : W.wet === 1 ? ((W.wk || 1) > 1.1 ? 'Mud Chevrons or All-Terrain' : 'All-Terrain') : W.p === 'dust' ? 'Sand Paddles or All-Terrain' : 'your dry choice') + '.';
+
+// the 133 period machines share one garage with the other two rally games
+export const addVehicles = (l) => { for (const v of l) if (!VEHICLES.some((x) => x.id === v.id)) VEHICLES.push(v); };
+export const FAMILIES = [...FAMILIES0];
+export const addFamilies = (l) => { for (const g of l) if (!FAMILIES.some((x) => x[0] === g)) FAMILIES.push([g, g]); };
+// weather sorted by what it does to the drive
+export const WX_GROUPS = [['Dry', ['clear', 'intervals', 'cloudy', 'overcast', 'dynamic']], ['Wet', ['drizzle', 'mizzle', 'showers', 'rain', 'downpour', 'cloudburst', 'monsoon', 'aftermath']], ['Storm', ['storm', 'thundery', 'squall', 'hail', 'drystorm', 'thundersnow']], ['Snow and ice', ['flurries', 'lightsnow', 'snow', 'heavysnow', 'blizzard', 'whiteout', 'sleet', 'icestorm', 'blackice', 'thaw']], ['Wind', ['gale', 'blowdust', 'dust', 'sandstorm']], ['Heat', ['haze', 'smoke']], ['Fog', ['mist', 'fog', 'groundfog', 'fogbanks', 'icefog', 'seafret']]];

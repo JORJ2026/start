@@ -17,7 +17,7 @@ export function effParams(veh, setup, crew, assist) {
     tough: veh.tough * (cos.includes('bullbar') ? 1.25 : 1) * (perk === 'tough' ? 1.43 : 1) * (1 + 0.18 * arm), landK: 1 - 0.28 * sus,
     L: veh.L, W: veh.W, wr: veh.wr, radius: veh.radius, nitroCap: [0, 3, 5, 7][setup.nitro || 0], nitroRate: perk === 'boost' ? 1.4 : 1, tire,
     drive: veh.drive || 'rwd', mass: (veh.mass || 400) * (1 - 0.05 * w), cog: (veh.cog || 1) * (1 + 0.12 * ride - 0.05 * sus), pivot: !!veh.pivot, electric: !!veh.electric, mows: !!veh.mows,
-    diff: setup.diff || 0, cool: setup.cooling || 0, bias: setup.bias || 0, ride, spare: cos.includes('spare'), snorkel: cos.includes('snorkel'), gears: veh.electric ? 1 : 4, engine: e,
+    diff: setup.diff || 0, cool: setup.cooling || 0, bias: setup.bias || 0, ride, spare: cos.includes('spare'), snorkel: cos.includes('snorkel'), gears: veh.gears || (veh.electric ? 1 : 4), engine: e, hover: !!veh.hover,
     sus, wide: setup.wide ? 1 : 0, big: setup.wsize ? 1 : 0, cd: 0.0012 * (0.85 + 0.15 * (veh.cog || 1)) * (setup.wide ? 1.03 : 1), side: veh.cog || 1, yawK: 9 * clamp(Math.sqrt(1.9 / veh.L), 0.8, 1.25), tipW: clamp(veh.W / 1.2, 0.95, 1.15), turbo: e >= 3, brakeLv: setup.brakes || 0, massK: (veh.mass || 400) / 420,
     tc: assist.tc !== false, abs: assist.abs !== false, stab: assist.stab !== false,
     tireMul(surf, wet, k = 1) {
@@ -29,6 +29,7 @@ export function effParams(veh, setup, crew, assist) {
       return m;
     },
   };
+  const tp = setup.press || 0, spr = setup.spring || 0, aero = setup.aero || 0, thr = setup.throttle || 0; P.vtop *= 1 + 0.008 * tp - 0.012 * aero; P.grip *= 1 + 0.018 * aero - 0.006 * Math.abs(tp); P.off = clamp(P.off - 0.06 * tp - 0.03 * spr, 0, 0.95); P.looseK = 1 - 0.02 * tp; P.cog *= 1 - 0.05 * spr; P.landK *= 1 + 0.07 * spr; P.thrK = 1 + 0.35 * thr; P.soft = -spr; P.noDamage = !!assist.practice;
   if (P.big) { P.vtop *= 1.02; P.accel *= 0.98; } P.mudT = tire.id === 'mud' || tire.id === 'at'; P.aquaV = 17 - (P.wide ? 1.5 : 0) - (tire.id === 'slick' ? 2 : 0) + (P.mudT ? 1 : 0);
   P.rating = Math.round(clamp((P.vtop - 17) * 3.2 + (P.accel - 5) * 6 + (P.grip - 0.9) * 60 + P.off * 12 + P.nitroCap * 1.5 + P.diff * 1.5, 1, 99));
   return P;
@@ -48,6 +49,7 @@ export function resetToRoad(st, tr) {
   st.inited = false; st.x = tr.px[i]; st.z = tr.pz[i]; st.y = tr.h[i] + 0.1; st.yaw = tr.th[i]; st.vx = st.vz = st.vy = 0; st.yawRate = 0; st.steer = 0; st.hint = i; st.air = false; st.needReset = false; st.stuckT = 0; st.pitch = st.roll = 0; st.gear = 0;
 }
 function hurt(st, P, amt, kind, dirF) {
+  if (P.noDamage) return; if (kind !== 'land') { if (st.graceT > 0) return; st.graceT = 1.3; amt *= 0.5; }
   amt = amt * 2.2 / P.tough; const d = st.dp, sp = P.spare ? 0.6 : 1, before = d[3];
   if (kind === 'land') d[2] += amt * 1.6;
   else if (kind === 'rock') { d[3] += amt * 1.5 * sp; d[2] += amt * 0.5; }
@@ -79,7 +81,7 @@ export function step(st, tr, P, inp, dt) {
     if (st.wetT > 0) { st.wetT -= dt; if (!tr.wet && sname !== 'puddle') mu *= 0.96; }
     mu *= st.nload * (1.01 - 0.025 * Math.min(1.2, Math.abs(st.latG) / G)); if (P.wide && sname === 'tarmac') mu *= 1.02; if (sname === 'ice' && Math.abs(vf) < 4) mu *= 1.1;
     if (st.lastSurf !== sname) { if (st.lastSurf && !st.air) { st.heaveV -= 0.25 * Math.min(1, Math.abs(vf) / 10); st.events.push({ t: 'surf', to: sname }); } st.lastSurf = sname; } }
-  st.mu = mu;
+  if (S.dust[1] > 0.8 && P.looseK) mu *= P.looseK; if (P.hover) mu = Math.max(mu, 0.86 * P.grip); st.mu = mu;
   // steering
   const av0 = Math.abs(vf); let sIn = inp.steer; if (dp[1] > 0.2 && Math.abs(sIn) < 0.06 * dp[1]) sIn = 0; if (st.air) sIn *= 0.6;
   const rate = Math.abs(sIn) < Math.abs(st.steer) ? 6 + Math.min(4, av0 * 0.2) : P.steerRate / (1 + av0 / 60);
@@ -145,7 +147,7 @@ export function step(st, tr, P, inp, dt) {
       if (st.bogT > 0) { pw *= 0.6; st.bogT -= dt; } if (dp[0] > 0.5 && Math.sin(st.s * 0.9) > 0.86) pw *= 0.5;
       pw *= 1 - 0.06 * Math.min(1, Math.abs(st.latG) / G) * (1 - P.diff / 3); if (P.stab && Math.abs(vl) > 3.5) pw *= 0.75;
       st.fuel = Math.max(0, st.fuel - inp.throttle * dt * 0.0012); st.limiter = vf > topB * 0.97 && inp.throttle > 0.9;
-      const f = inp.throttle * P.accel * boost * pw * Math.max(0, 1 - (vf / topB) * (vf / topB)) * (st.hot ? 0.7 : st.temp > 0.85 ? 1 - (st.temp - 0.85) * 1.2 : 1) * (st.shiftT > 0 ? 0.15 : 1) * st.launch;
+      const f = Math.pow(inp.throttle, 1 / (P.thrK || 1)) * P.accel * boost * pw * Math.max(0, 1 - (vf / topB) * (vf / topB)) * (st.hot ? 0.7 : st.temp > 0.85 ? 1 - (st.temp - 0.85) * 1.2 : 1) * (st.shiftT > 0 ? 0.15 : 1) * st.launch;
       if (f > trac) { st.spinning = true; a += P.tc ? trac * 0.97 : trac * 0.8; if (sname === 'mud' || sname === 'sand' || sname === 'dune') dig = true; } else a += f;
     } else if (inp.throttle > 0) a += P.brake * 0.8;
     if (inp.throttle === 0 && vf > 1) { a -= P.electric ? 0.8 + 0.9 * Math.min(1, av / 12) : 0.6 + 0.25 * (P.gears - 1 - st.gear); if (P.electric) { st.fuel = Math.min(1, st.fuel + dt * 0.0006); if (st.nitro < P.nitroCap) st.nitro = Math.min(P.nitroCap, st.nitro + dt * 0.04 * P.nitroCap * Math.min(1.3, av / 10)); } }
@@ -157,7 +159,7 @@ export function step(st, tr, P, inp, dt) {
     st.bt = Math.max(0, st.bt - dt * (0.05 + av * 0.006) * (inWater ? 4 : tr.wet === 1 ? 1.3 : 1)); if (st.bt < 0.6) st.fadeOn = false; if (st.wetB > 0) st.wetB -= dt; if (inWater) { st.wetB = 2; st.wetT = 1.5; if (depth > 0.45 && !P.snorkel && !P.electric) { if (st.bogT <= 0) st.events.push({ t: 'bog' }); st.bogT = 1.5; } } else if (sname === 'puddle') st.wetT = 1.5;
     if (inp.hand) a -= Math.sign(vf) * Math.min(3.5, mu * G * 0.35);
     const offK = onRoad ? 1 : (1 - P.off);
-    const roll = onRoad ? S.roll : S.roll * offK + 0.02, soft = sname === 'sand' || sname === 'mud' || sname === 'deepsnow' || sname === 'dune' || sname === 'snow', sandy = sname === 'sand' || sname === 'dune',
+    const roll = P.hover ? 0.012 : onRoad ? S.roll : S.roll * offK + 0.02, soft = sname === 'sand' || sname === 'mud' || sname === 'deepsnow' || sname === 'dune' || sname === 'snow', sandy = sname === 'sand' || sname === 'dune',
       drag = edgeDrag + S.drag * (onRoad ? 1 : offK) * (1 + dp[2] * 0.5) * (soft ? Math.pow(P.massK, 0.3) * (1 + av / 60) * (sandy && av < 5 && P.tire.id !== 'paddle' ? 1.5 : 1) : 1) + (inWater ? Math.min(2.4, depth * 2.5 * (1 + av * 0.03)) * (P.snorkel ? 0.6 : 1) : 0)
         + (sname === 'puddle' ? 0.1 * Math.min(1, wk) : 0) + (dig ? 0.15 : 0) + (sname === 'snow' && onRoad && Math.abs(nr.lat) / nr.hw > 0.6 ? 0.03 : 0) + (P.wide ? 0.004 : 0) + (tr.wet === 2 && onRoad ? 0.012 * Math.max(0, wk - 1) * 5 : 0) + (Math.abs(delta) > 0.3 && av < 6 && av > 1 ? 0.05 : 0) + (scrape ? 0.3 : 0);
     if (av > 0.05) a -= Math.sign(vf) * roll * G; { const va = vf + (tr.windAx ? -(tr.windAx * sy + tr.windAz * cy) * 2 : 0); a -= vf * drag + P.cd * (1 - 0.55 * st.draft) * va * Math.abs(va); }
@@ -201,7 +203,7 @@ export function step(st, tr, P, inp, dt) {
   if (!st.boosting && st.nitro < P.nitroCap) st.nitro = Math.min(P.nitroCap, st.nitro + dt * 0.07 * P.nitroCap * P.nitroRate * (Math.abs(vl) > 2 ? 2.5 : 1));
   st.x += st.vx * dt; st.z += st.vz * dt;
   // prop collisions
-  const vf0c = st.vx * sy + st.vz * cy;
+  const vf0c = st.vx * sy + st.vz * cy; if (st.graceT > 0) st.graceT -= dt;
   tr.nearProps(st.x, st.z, p => {
     const dx = st.x - p.x, dz = st.z - p.z, d = Math.hypot(dx, dz), min = p.r + P.radius * 0.8;
     if (d >= min || d < 1e-4) return;
@@ -209,7 +211,8 @@ export function step(st, tr, P, inp, dt) {
     if (p.soft) { if (!p.hit) { p.hit = true; const kk = p.t === 'bush' ? 0.8 : p.t === 'fence' || p.t === 'tyres' ? 0.88 : 0.96; const km = 1 - (1 - kk) * clamp(Math.sqrt(420 / P.mass), 0.5, 1.6); st.vx *= km; st.vz *= km; st.events.push({ t: 'soft', p }); } return; }
     const nx = dx / d, nz = dz / d, vn = st.vx * nx + st.vz * nz;
     if (vn < 0) {
-      st.vx -= 1.25 * vn * nx; st.vz -= 1.25 * vn * nz; st.vx *= 0.82; st.vz *= 0.82; st.yawRate += (nx * cy - nz * sy) * vn * 0.15;
+      // a knock turns the vehicle round the obstacle and keeps part of its speed, so one tree no longer stops it dead
+      { const v0 = Math.hypot(st.vx, st.vz), side = (st.vx * -nz + st.vz * nx) >= 0 ? 1 : -1, tg = Math.abs(st.vx * -nz + st.vz * nx), keep = Math.max(tg * 0.92, v0 * (p.r > 1.1 ? 0.3 : 0.52)); st.vx = -nz * side * keep + nx * Math.min(2.2, -vn * 0.2); st.vz = nx * side * keep + nz * Math.min(2.2, -vn * 0.2); } st.yawRate += (nx * cy - nz * sy) * vn * 0.15;
       const imp = -vn; if (imp > 2.5) hurt(st, P, (imp - 2.5) * (imp - 2.5) * 0.0035, p.t === 'rock' ? 'rock' : 'hit', -(nx * sy + nz * cy));
       if (imp > 1) st.events.push({ t: 'hit', v: imp, p });
       if (Math.abs(vf0c) < 1.5 && inp.throttle > 0.3) st.yaw += (Math.abs(st.steer) > 0.15 ? st.steer : (nx * cy - nz * sy) > 0 ? 0.6 : -0.6) * 1.2 * dt; // pinned against something: scrub the nose round
