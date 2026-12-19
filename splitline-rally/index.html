@@ -21,7 +21,7 @@
 </head>
 <body>
 <div id="wrap"><canvas id="world"></canvas><canvas id="game"></canvas></div>
-<div id="stamp">Last updated 2026-12-19 10:39 ET</div>
+<div id="stamp">Last updated 2026-12-19 10:46 ET</div>
 <script src="../hub/back.js"></script>
 <script src="vendor/three.js"></script>
 <script src="config.js"></script>
@@ -40,8 +40,8 @@ const W = 1280, H = 720;        // logical size of the HUD layer
 const FONT = '"Arial Narrow", "Roboto Condensed", "Helvetica Neue", Arial, sans-serif';
 const TITLE = 'Splitline Rally';
 const CONTROLS = ['W or Up: throttle      S or Down: brake, reverse', 'A D or Left Right: steer      Space: handbrake',
-  'R: back on the road (+5 s)      C or Z: 202 camera views', 'P or Esc: pause      M: mute      V: reduced motion',
-  'Controller: RT gas      LT brake      stick: steer', 'A handbrake      Y reset      X camera      Start pause'];
+  'R: back on the road (+5 s)      C, V or Q E: 202 camera views', 'P or Esc: pause      M: mute      O: reduced motion',
+  'Controller: RT gas      LT brake      stick: steer', 'A handbrake   Y reset   X or LB RB: view   Start: pause'];
 const clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 }; // a check may inject one
 const CHEAP = params.get('render') === 'cheap'; // a headless shot or check: 3D draws cheap; players never see it
 let seed;
@@ -117,7 +117,7 @@ addEventListener('pointerdown', () => startAudio());
 addEventListener('blur', () => down.clear());
 // ---- Controller: the standard gamepad layout, read every step ------------------------------
 const pad = { thr: 0, brk: 0, steer: 0, prev: [], ax: 0, ay: 0, connected: false, gp: null };
-const PADMAP = { 0: ['Space', 'Enter'], 1: ['KeyT'], 2: ['KeyC'], 3: ['KeyR'], 4: ['KeyQ'], 5: ['KeyE'], 8: ['KeyM'], 9: ['KeyP', 'Enter'],
+const PADMAP = { 0: ['Space', 'Enter'], 1: ['KeyT'], 2: ['KeyC'], 3: ['KeyR'], 4: ['KeyQ'], 5: ['KeyE'], 8: ['KeyC'], 9: ['KeyP', 'Enter'],
   12: ['ArrowUp'], 13: ['ArrowDown'], 14: ['ArrowLeft'], 15: ['ArrowRight'] }; // A, B, X, Y, LB, RB, Back, Start, D-pad
 function pollPad() {
   let gp = null;
@@ -263,13 +263,26 @@ CLASSIC.forEach(st => { st.key = st.id; });
 // ---- Events: the classic three, and rallies on real West Virginia roads (courses.js) -------
 const WV_TREES = { gravel: { oak: 0.5, spruce: 0.25, birch: 0.25 }, tarmac: { oak: 0.7, pine: 0.3 }, snow: { snowspruce: 0.6, snowpine: 0.4 } };
 const THEME = { gravel: CLASSIC[0], tarmac: CLASSIC[1], snow: CLASSIC[2] };
+const LOOKS = { // each county stage gets a season, a time of day or a sky of its own
+  autumn: { trees: { oakfall: 0.45, birchfall: 0.25, spruce: 0.3 }, grass: [0xb08a3a, 0x9a7a34, 0xc49a48], ground: 0x5a5226, verge: 0x7a6a34, fog: 0xdcc29a, sun: 0xffcf96, sunEl: 0.35 },
+  evening: { sunEl: 0.1, sun: 0xffa860, skyTop: 0x4a5a94, fog: 0xe2b088, sunI: 2.6, hemiI: 0.7, cloud: 0.35, cloudCol: 0xffd0a0 },
+  overcast: { cloud: 0.88, cloudCol: 0xc4c8ce, skyTop: 0x8792a2, fog: 0xc2c6ca, sunI: 1.3, hemiI: 1.35, sun: 0xf0f0f0 },
+};
+function decodeCourse(c) { // 10 m points stored as decimetre steps
+  if (c.pts) return c.pts; const p = []; let x = 0, z = 0;
+  for (let i = 0; i < c.d.length; i += 2) { x += c.d[i]; z += c.d[i + 1]; p.push(x / 10, z / 10); }
+  return (c.pts = p);
+}
 function realStage(ci, surface, k, evKey) { // a stage on a real road: the look of its surface, the shape from the map
   const c = (window.WV_COURSES || [])[ci]; if (!c) return null;
   const th = THEME[surface], st = {};
   for (const f of ['fog', 'skyTop', 'ground', 'verge', 'ditch', 'sun', 'hemiSky', 'hemiI', 'sunI', 'sunEl', 'cloud', 'cloudCol', 'grass', 'grassD', 'bush', 'fern', 'stumps',
     'armco', 'walls', 'power', 'snowpoles', 'ranges', 'mud', 'colH']) st[f] = th[f];
-  return Object.assign(st, { id: `SS${k + 1}`, name: c.name, near: c.near, county: c.county, surface, seed: 101 + ci * 7, key: `${evKey}-${ci}`, real: c,
-    trees: WV_TREES[surface], hills: [26, 0.0034, 8, 0.0105], crest: 0.35, climb: ((ci * 37) % 9 - 4) * 20, hillside: 0.34, sunAz: (0.5 + ci * 1.7) % 6.28 });
+  Object.assign(st, { id: `SS${k + 1}`, name: c.name, near: c.near, county: c.county, surface, seed: 101 + ci * 7, key: `${evKey}-${ci}`, real: c,
+    trees: WV_TREES[surface], hills: [26, 0.0034, 8, 0.0105], crest: 0.35, climb: ((ci * 37) % 9 - 4) * 20, hillside: 0.34, sunAz: (0.5 + ci * 1.7) % 6.28,
+    look: c.look || 'summer', dens: c.dens || 1 });
+  const lk = LOOKS[st.look]; if (lk && !(surface === 'snow' && st.look === 'autumn')) Object.assign(st, lk); else st.look = surface === 'snow' ? 'winter' : 'summer';
+  return st;
 }
 const EVENTS = [{ key: 'classic', short: 'CLASSIC', name: 'Splitline Classic', blurb: 'The original three: forest gravel, mountain tarmac, snow', stages: CLASSIC }];
 for (const [key, name, surface, picks, short] of [['wv-gravel-1', 'West Virginia Gravel I', 'gravel', [6, 7, 8], 'WV GRAVEL I'], ['wv-gravel-2', 'West Virginia Gravel II', 'gravel', [9, 11, 13], 'WV GRAVEL II'],
@@ -277,12 +290,14 @@ for (const [key, name, surface, picks, short] of [['wv-gravel-1', 'West Virginia
   const stages = picks.map((ci, k) => realStage(ci, surface, k, key)).filter(Boolean);
   if (stages.length === 3) EVENTS.push({ key, name, short, real: true, stages });
 }
-{ // a stage in every one of the 55 counties, three counties to a rally, A to Z
-  const C = (window.WV_COURSES || []).map((c, i) => [c, i]).filter(([c]) => c.county);
-  for (let g = 0; g + 2 < C.length; g += 3) {
-    const grp = C.slice(g, g + 3), n = g / 3 + 1, key = 'wv-county-' + n, names = grp.map(([c]) => c.county);
-    EVENTS.push({ key, real: true, county: true, name: `WV Counties ${n}: ${names.join(', ')}`, short: `${names[0].toUpperCase()} +2`,
-      stages: grp.map(([c, ci], k) => realStage(ci, c.surface, k, key)) });
+{ // six or nine real-road stages in every one of the 55 counties, three to a rally, A to Z
+  const byCounty = new Map();
+  (window.WV_COURSES || []).forEach((c, ci) => { if (c.county) { if (!byCounty.has(c.county)) byCounty.set(c.county, []); byCounty.get(c.county).push([c, ci]); } });
+  const ROMAN = ['I', 'II', 'III', 'IV'];
+  for (const [county, list] of byCounty) for (let g = 0; g + 2 < list.length; g += 3) {
+    const n = g / 3, key = `wv-${county.toLowerCase()}-${n + 1}`;
+    EVENTS.push({ key, real: true, county: true, name: `${county} County Rally ${ROMAN[n]}`, short: `${county.toUpperCase()} ${ROMAN[n]}`,
+      stages: list.slice(g, g + 3).map(([c, ci], k) => realStage(ci, c.surface, k, key)) });
   }
 }
 const COLS = [0, 1.5, 4, 9, 18, 34, 62, 140]; // m beyond the road edge: verge, ditch or bank, then forest floor
@@ -396,7 +411,7 @@ function resample2(xs, zs, ds) {
   return [x, z];
 }
 function trackFromPoly(st) { // a real road from the map: resampled to 2 m, smoothed, its bends read into pace notes
-  const R = mkRng(st.seed * 7919), ds = 2, src = st.real.pts, xs = [], zs = [];
+  const R = mkRng(st.seed * 7919), ds = 2, src = decodeCourse(st.real), xs = [], zs = [];
   for (let i = 0; i < src.length; i += 2) { xs.push(src[i]); zs.push(src[i + 1]); }
   let [x, z] = resample2(xs, zs, ds);
   for (let pass = 0; pass < 2; pass++) { // the map's corners become arcs a car can drive
@@ -503,9 +518,9 @@ function computeIdeal(T) { // the field's pace: the stage at a fixed cornering g
   for (let i = i0 + 1; i <= i1; i++) cum[i] = cum[i - 1] + ds / Math.max(1, (v[i] + v[i - 1]) / 2);
   T.ideal = cum[i1]; T.idealSplits = T.splits.map(s => cum[Math.round(s / ds)]);
 }
-for (const ev of EVENTS) { ev.tracks = ev.stages.map(buildCenter); ev.tracks.forEach(computeIdeal); }
-let evIdx = 0, STAGES = EVENTS[0].stages, TRACKS = EVENTS[0].tracks;
-function setEvent(i) { evIdx = (i + EVENTS.length) % EVENTS.length; STAGES = EVENTS[evIdx].stages; TRACKS = EVENTS[evIdx].tracks; sel.stage = 0; }
+function ensureTracks(ev) { if (!ev.tracks) { ev.tracks = ev.stages.map(buildCenter); ev.tracks.forEach(computeIdeal); } return ev.tracks; } // built when first chosen
+let evIdx = 0, STAGES = EVENTS[0].stages, TRACKS = ensureTracks(EVENTS[0]);
+function setEvent(i) { evIdx = (i + EVENTS.length) % EVENTS.length; STAGES = EVENTS[evIdx].stages; TRACKS = ensureTracks(EVENTS[evIdx]); sel.stage = 0; }
 
 // ---- Drawn textures ---------------------------------------------------------------------
 function canvasTex(w, h, paint, srgb = true) {
@@ -676,6 +691,10 @@ const PROP = {
   spruce: merge(spruceParts(false)), snowspruce: merge(spruceParts(true)),
   birch: merge([[CY(0.11, 0.15, 4.2, 6), (x, y) => (Math.sin(y * 7.3) > 0.72 ? 0x2a2a2a : 0xe9e6dc), M4(0, 2.1, 0)],
     [new THREE.IcosahedronGeometry(1.35, 0), 0x9bae3c, M4(0, 4.6, 0, 0, 0, 0, 1, 1.35, 1)], [new THREE.IcosahedronGeometry(0.9, 0), 0xb1be48, M4(0.5, 5.6, 0.2, 0.5, 0, 0)]]),
+  oakfall: merge([trunk(0.22, 0.34, 2.2, 0x5a4330), [new THREE.IcosahedronGeometry(2.0, 0), 0xc4561e, M4(0, 3.6, 0, 0, 0, 0, 1.2, 0.95, 1.1)],
+    [new THREE.IcosahedronGeometry(1.3, 0), 0xd88a2a, M4(1.1, 4.4, 0.4, 0.3, 0.5)], [new THREE.IcosahedronGeometry(1.2, 0), 0xa8321e, M4(-1.0, 4.1, -0.5, 0.2, 1.2)]]),
+  birchfall: merge([[CY(0.11, 0.15, 4.2, 6), (x, y) => (Math.sin(y * 7.3) > 0.72 ? 0x2a2a2a : 0xe9e6dc), M4(0, 2.1, 0)],
+    [new THREE.IcosahedronGeometry(1.35, 0), 0xe0b02a, M4(0, 4.6, 0, 0, 0, 0, 1, 1.35, 1)], [new THREE.IcosahedronGeometry(0.9, 0), 0xf0c840, M4(0.5, 5.6, 0.2, 0.5, 0, 0)]]),
   oak: merge([trunk(0.22, 0.34, 2.2, 0x5a4330), [new THREE.IcosahedronGeometry(2.0, 0), 0x3d5a24, M4(0, 3.6, 0, 0, 0, 0, 1.2, 0.95, 1.1)],
     [new THREE.IcosahedronGeometry(1.3, 0), 0x4b6b2c, M4(1.1, 4.4, 0.4, 0.3, 0.5)], [new THREE.IcosahedronGeometry(1.2, 0), 0x46632a, M4(-1.0, 4.1, -0.5, 0.2, 1.2)]]),
   bush: merge([[new THREE.IcosahedronGeometry(0.8, 0), 0x3f5e2a, M4(0, 0.45, 0, 0, 0, 0, 1.2, 0.8, 1)], [new THREE.IcosahedronGeometry(0.6, 0), 0x4d6e30, M4(0.55, 0.4, 0.2, 0.5)],
@@ -1289,7 +1308,7 @@ function buildStage(T) {
   const groundY = (px, pz) => { const o = nearestRoad(T, px, pz, 70); if (o < 0) return minH; const pr = project(T, px, pz, o); return profile(T, o, pr.d); };
   const types = Object.entries(st.trees);
   for (let i = 0; i < n; i++) for (const side of [-1, 1]) {
-    let tries = tune.treeDensity; while (tries > 0) {
+    let tries = tune.treeDensity * (st.dens || 1); while (tries > 0) {
       if (tries < 1 && R() > tries) break; tries -= 1;
       const d = side * (hw + 3.2 + Math.pow(R(), 1.5) * 55), along = (R() - 0.5) * 2;
       const rx = -Math.cos(T.hd[i]), rz = Math.sin(T.hd[i]), fx = Math.sin(T.hd[i]), fz = Math.cos(T.hd[i]);
@@ -1528,6 +1547,7 @@ function pinSubmit() {
 }
 const selVeh = () => (sel.livery >= LIVERIES.length ? 'rv' : 'car');
 const bestKey = (st, v) => st.key + (v === 'rv' ? '-rv' : '');
+const VIEW_BTN = { x: 1102, y: 610, w: 160, h: 36 };
 const tabRect = i => ({ x: 40 + i * 202, y: 392, w: 194, h: 40 });
 const tabFirst = () => clamp(evIdx - 2, 0, Math.max(0, EVENTS.length - 6)); // six tabs show at a time, around the chosen one
 const cardRect = i => ({ x: 40 + i * 410, y: 448, w: 390, h: 220 });
@@ -1535,9 +1555,10 @@ canvas.addEventListener('pointerdown', e => { // the PIN pad and the title also 
   const r = canvas.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
   const inside = q => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h;
   if (scene === 'pin') { PIN_KEYS.forEach((k, i) => { if (inside(pinRect(i))) { pin.sel = i; pinPress(k); } }); return; }
+  if (scene === 'play' && inside(VIEW_BTN)) { changeView(x < VIEW_BTN.x + VIEW_BTN.w / 2 ? -1 : 1); return; }
   if (scene !== 'title') return;
   for (let slot = 0; slot < 6; slot++) if (inside(tabRect(slot)) && tabFirst() + slot < EVENTS.length) { setEvent(tabFirst() + slot); return; }
-  if (inside({ x: 0, y: 392, w: 40, h: 40 })) setEvent(evIdx - 1); if (inside({ x: 1244, y: 392, w: 36, h: 40 })) setEvent(evIdx + 1);
+  if (inside({ x: 0, y: 392, w: 40, h: 40 })) setEvent(evIdx - 6); if (inside({ x: 1244, y: 392, w: 36, h: 40 })) setEvent(evIdx + 6);
   for (let i = 0; i <= LIVERIES.length; i++) if (inside({ x: 926, y: 74 + i * 66, w: 314, h: 62 })) { // vehicle rows, the motorhome last
     sel.livery = i; if (i < LIVERIES.length) paintCar(showCar, LIVERIES[i]); showCar.car.visible = i < LIVERIES.length; showRV.car.visible = !showCar.car.visible; }
   for (let i = 0; i < 3; i++) if (inside(cardRect(i))) { if (sel.stage === i) startRally(i === 0 ? 'rally' : 'single', i); else sel.stage = i; }
@@ -1794,6 +1815,7 @@ function buildViews() {
 }
 const VIEWS = buildViews();
 let viewIdx = 0;
+function changeView(dir) { viewIdx = (viewIdx + dir + VIEWS.length) % VIEWS.length; if (state) state.viewToast = 2.5; updateCam(STEP, true); }
 
 // ---- Camera -----------------------------------------------------------------------------
 const cam = { pos: new THREE.Vector3(), tgt: new THREE.Vector3(), ppos: new THREE.Vector3(), ptgt: new THREE.Vector3(), fov: 62, pfov: 62, shake: 0, bx: 0, bz: 1, gy: 0, ty: 0, roll: 0, proll: 0, station: -1 };
@@ -1927,6 +1949,10 @@ function drawHUD() {
   if (state.stageIdx === 0 && state.t < 11 && state.mode === 'rally') text(pad.connected ? 'RT: throttle    LT: brake    Stick: steer    A: handbrake' : 'Up: throttle    Down: brake    Left Right: steer    Space: handbrake', W / 2, H - 150, 19, '#ffffff');
   if (!state.finished && (Math.abs(c.d) > tune.roadHalf + 7 || c.stuck > 1.5)) { box(W / 2 - 170, H - 108, 340, 36, PANEL); text(pad.connected ? 'Y: back on the road (+5 s)' : 'R: back on the road (+5 s)', W / 2, H - 90, 19, YEL); }
   if (c.air && c.airT > 0.25) text('AIR', W / 2, 200, 28, '#ffffff');
+  { const r = VIEW_BTN; box(r.x, r.y, r.w, r.h, PANEL); outline(r.x, r.y, r.w, r.h, '#3a3d44', 2); // click the arrows to change the view
+    ctx.fillStyle = YEL; ctx.beginPath(); ctx.moveTo(r.x + 26, r.y + 8); ctx.lineTo(r.x + 26, r.y + 28); ctx.lineTo(r.x + 12, r.y + 18); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(r.x + r.w - 26, r.y + 8); ctx.lineTo(r.x + r.w - 26, r.y + 28); ctx.lineTo(r.x + r.w - 12, r.y + 18); ctx.fill();
+    text(`VIEW ${viewIdx + 1}`, r.x + r.w / 2, r.y + 18, 15, '#ffffff'); }
   if (state.viewToast > 0) { box(W / 2 - 290, 142, 580, 34, PANEL); text(`VIEW ${viewIdx + 1} OF ${VIEWS.length}: ${VIEWS[viewIdx].name.toUpperCase()}`, W / 2, 159, 16, YEL); }
   if (state.finished) {
     const rows = fieldTable(state.stageIdx), pos = rows.findIndex(r => r.you) + 1;
@@ -2020,9 +2046,9 @@ const scenes = {
       if (pressed('ArrowDown') || pressed('KeyS')) sel.livery = (sel.livery + 1) % NV;
       if (sel.livery < LIVERIES.length) paintCar(showCar, LIVERIES[sel.livery]);
       showCar.car.visible = sel.livery < LIVERIES.length; showRV.car.visible = !showCar.car.visible;
-      if (pressed('KeyV')) reduced = !reduced;
-      if (pressed('KeyQ') || pressed('PageUp')) setEvent(evIdx - 1);
-      if (pressed('KeyE') || pressed('PageDown')) setEvent(evIdx + 1);
+      if (pressed('KeyO')) reduced = !reduced;
+      if (pressed('KeyQ')) setEvent(evIdx - 1); if (pressed('KeyE')) setEvent(evIdx + 1);
+      if (pressed('PageUp')) setEvent(evIdx - 6); if (pressed('PageDown')) setEvent(evIdx + 6); // a page of six at a time
       if (pressed('Enter') || pressed('Space')) startRally(sel.stage === 0 ? 'rally' : 'single', sel.stage);
     },
     draw() {
@@ -2062,7 +2088,8 @@ const scenes = {
         { const where = st.county ? `${st.county.toUpperCase()} COUNTY, WV` : st.near ? `NEAR ${st.near.toUpperCase()}, WV` : '';
           if (where) { box(x + 14, y + 188, 230, 18, 'rgba(0,0,0,0.7)'); text(where, x + 22, y + 197, 13, '#d6d6d6', 'left', '600'); } }
         ctx.drawImage(ROADTEX[st.surface].image, 0, 0, 256, 256, x + 258, y + 50, 64, 64); outline(x + 258, y + 50, 64, 64, '#000', 2);
-        text(surf(st).name.toUpperCase(), x + 330, y + 82, 17, '#f2f2f2', 'left');
+        text(surf(st).name.toUpperCase(), x + 330, y + 76, 17, '#f2f2f2', 'left');
+        if (st.look) text(st.look.toUpperCase(), x + 330, y + 100, 14, '#a8a8a8', 'left', '600');
         text(`${(T.finishS / 1000).toFixed(1)} KM`, x + 258, y + 136, 17, '#d6d6d6', 'left');
         text(`${T.corners} CALLS`, x + 258, y + 160, 17, '#d6d6d6', 'left');
         text(`BEST ${bests[bestKey(st, selVeh())] ? fmt(bests[bestKey(st, selVeh())]) : '--:--'}`, x + 258, y + 184, 17, bests[bestKey(st, selVeh())] ? YEL : '#8c8c8c', 'left');
@@ -2077,8 +2104,8 @@ const scenes = {
   play: {
     update(dt) {
       if (pressed('KeyP') || pressed('Escape')) { scene = 'pause'; hush(); return; }
-      if (pressed('KeyC') || pressed('KeyZ')) { // next view, or the one before with Z or Shift+C
-        const back = pressed('KeyZ') || held('ShiftLeft', 'ShiftRight'); viewIdx = (viewIdx + (back ? VIEWS.length - 1 : 1)) % VIEWS.length; state.viewToast = 2.5; updateCam(dt, true); }
+      if (pressed('KeyC') || pressed('KeyV') || pressed('KeyE')) changeView(held('ShiftLeft', 'ShiftRight') ? -1 : 1); // next view; Shift goes back
+      if (pressed('KeyZ') || pressed('KeyQ')) changeView(-1);
       state.viewToast = Math.max(0, (state.viewToast || 0) - dt);
       state.t += dt;
       if (state.count > 0) {
@@ -2195,7 +2222,7 @@ function renderWorld() {
 function step() {
   pollPad();
   if (pressed('KeyM')) { setMuted(!muted); hit.delete('KeyM'); }
-  if (pressed('KeyV') && scene !== 'title') reduced = !reduced;
+  if (pressed('KeyO') && scene !== 'title') reduced = !reduced;
   scenes[scene].update(STEP); hit.clear();
 }
 let last, acc = 0, ALPHA = 1; // ALPHA: how far the frame is between the last two steps
