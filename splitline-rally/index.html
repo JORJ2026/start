@@ -20,7 +20,7 @@
 </head>
 <body>
 <div id="wrap"><canvas id="world"></canvas><canvas id="game"></canvas></div>
-<div id="stamp">Last updated 2026-12-19 10:18 ET</div>
+<div id="stamp">Last updated 2026-12-19 10:20 ET</div>
 <script src="../hub/back.js"></script>
 <script src="vendor/three.js"></script>
 <script src="config.js"></script>
@@ -1504,6 +1504,8 @@ canvas.addEventListener('pointerdown', e => { // the title also works with a mou
   const r = canvas.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
   const inside = q => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h;
   EVENTS.forEach((_, i) => { if (inside(tabRect(i))) setEvent(i); });
+  for (let i = 0; i <= LIVERIES.length; i++) if (inside({ x: 926, y: 74 + i * 66, w: 314, h: 62 })) { // vehicle rows, the motorhome last
+    sel.livery = i; if (i < LIVERIES.length) paintCar(showCar, LIVERIES[i]); showCar.car.visible = i < LIVERIES.length; showRV.car.visible = !showCar.car.visible; }
   for (let i = 0; i < 3; i++) if (inside(cardRect(i))) { if (sel.stage === i) startRally(i === 0 ? 'rally' : 'single', i); else sel.stage = i; }
 });
 let bests = {}; try { bests = JSON.parse(localStorage.getItem('splitline-bests') || '{}'); } catch (e) { bests = {}; }
@@ -1914,7 +1916,7 @@ const scenes = {
       text('Three stages against the clock. Your co-driver calls every bend before you see it.', 56, 142, 19, '#d0d0d0', 'left', '600');
       CONTROLS.forEach((cc, i) => text(cc, 56, 180 + i * 23, 16, '#bcbcbc', 'left', '600'));
       // livery: each choice shows the car painted in it
-      box(918, 36, 330, 306, PANEL); text('VEHICLE', 934, 58, 17, YEL, 'left'); text('Up Down', 1232, 58, 15, '#9a9a9a', 'right');
+      box(918, 36, 330, 306, PANEL); text('VEHICLE', 934, 58, 17, YEL, 'left'); text('Up Down or click', 1232, 58, 15, '#9a9a9a', 'right');
       [...LIVERIES, null].forEach((lv, i) => { // each choice shows what it looks like
         const y = 74 + i * 66; if (i === sel.livery) { box(926, y, 314, 62, '#000'); outline(926, y, 314, 62, YEL, 3); }
         if (lv) drawCarSide(1000, y + 54, 25, lv); else drawRVSide(1004, y + 56, 13.5);
