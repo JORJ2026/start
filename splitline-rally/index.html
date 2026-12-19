@@ -20,7 +20,7 @@
 </head>
 <body>
 <div id="wrap"><canvas id="world"></canvas><canvas id="game"></canvas></div>
-<div id="stamp">Last updated 2026-12-19 09:52 ET</div>
+<div id="stamp">Last updated 2026-12-19 10:03 ET</div>
 <script src="../hub/back.js"></script>
 <script src="vendor/three.js"></script>
 <script src="config.js"></script>
@@ -40,7 +40,7 @@ const FONT = '"Arial Narrow", "Roboto Condensed", "Helvetica Neue", Arial, sans-
 const TITLE = 'Splitline Rally';
 const CONTROLS = ['W or Up: throttle      S or Down: brake, reverse', 'A D or Left Right: steer      Space: handbrake',
   'R: back on the road (+5 s)      C: chase or bonnet camera', 'P or Esc: pause      M: mute      V: reduced motion',
-  'Controller: RT gas   LT brake   stick steer   A handbrake   Y reset   X camera   Start pause'];
+  'Controller: RT gas      LT brake      stick: steer', 'A handbrake      Y reset      X camera      Start pause'];
 const clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 }; // a check may inject one
 const CHEAP = params.get('render') === 'cheap'; // a headless shot or check: 3D draws cheap; players never see it
 let seed;
@@ -270,11 +270,11 @@ function realStage(ci, surface, k, evKey) { // a stage on a real road: the look 
   return Object.assign(st, { id: `SS${k + 1}`, name: c.name, near: c.near, surface, seed: 101 + ci * 7, key: `${evKey}-${ci}`, real: c,
     trees: WV_TREES[surface], hills: [12, 0.0045, 4, 0.013], crest: 0.25, sunAz: (0.5 + ci * 1.7) % 6.28 });
 }
-const EVENTS = [{ key: 'classic', name: 'Splitline Classic', blurb: 'The original three: forest gravel, mountain tarmac, snow', stages: CLASSIC }];
-for (const [key, name, surface, picks] of [['wv-gravel-1', 'West Virginia Gravel I', 'gravel', [6, 7, 8]], ['wv-gravel-2', 'West Virginia Gravel II', 'gravel', [9, 11, 13]],
-  ['wv-winter', 'West Virginia Winter', 'snow', [10, 12, 14]], ['wv-tarmac-1', 'West Virginia Tarmac I', 'tarmac', [0, 1, 2]], ['wv-tarmac-2', 'West Virginia Tarmac II', 'tarmac', [3, 4, 5]]]) {
+const EVENTS = [{ key: 'classic', short: 'CLASSIC', name: 'Splitline Classic', blurb: 'The original three: forest gravel, mountain tarmac, snow', stages: CLASSIC }];
+for (const [key, name, surface, picks, short] of [['wv-gravel-1', 'West Virginia Gravel I', 'gravel', [6, 7, 8], 'WV GRAVEL I'], ['wv-gravel-2', 'West Virginia Gravel II', 'gravel', [9, 11, 13], 'WV GRAVEL II'],
+  ['wv-winter', 'West Virginia Winter', 'snow', [10, 12, 14], 'WV WINTER'], ['wv-tarmac-1', 'West Virginia Tarmac I', 'tarmac', [0, 1, 2], 'WV TARMAC I'], ['wv-tarmac-2', 'West Virginia Tarmac II', 'tarmac', [3, 4, 5], 'WV TARMAC II']]) {
   const stages = picks.map((ci, k) => realStage(ci, surface, k, key)).filter(Boolean);
-  if (stages.length === 3) EVENTS.push({ key, name, real: true, stages });
+  if (stages.length === 3) EVENTS.push({ key, name, short, real: true, stages });
 }
 const COLS = [0, 1.5, 4, 9, 18, 34, 62, 140]; // m beyond the road edge: verge, ditch or bank, then forest floor
 function surf(st) {
@@ -1328,6 +1328,15 @@ function buildFigures() {
 let scene, state, reduced = false, camMode = 0;
 try { reduced = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { /* none */ }
 const sel = { stage: 0, livery: 0 };
+const tabRect = i => ({ x: 40 + i * 202, y: 392, w: 194, h: 40 });
+const cardRect = i => ({ x: 40 + i * 410, y: 448, w: 390, h: 220 });
+canvas.addEventListener('pointerdown', e => { // the title also works with a mouse or a tap
+  if (scene !== 'title') return;
+  const r = canvas.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
+  const inside = q => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h;
+  EVENTS.forEach((_, i) => { if (inside(tabRect(i))) setEvent(i); });
+  for (let i = 0; i < 3; i++) if (inside(cardRect(i))) { if (sel.stage === i) startRally(i === 0 ? 'rally' : 'single', i); else sel.stage = i; }
+});
 let bests = {}; try { bests = JSON.parse(localStorage.getItem('splitline-bests') || '{}'); } catch (e) { bests = {}; }
 function saveBests() { try { localStorage.setItem('splitline-bests', JSON.stringify(bests)); } catch (e) { /* private mode */ } }
 function newCar() {
@@ -1724,13 +1733,14 @@ const scenes = {
         const y = 78 + i * 68; if (i === sel.livery) { box(926, y, 314, 62, '#000'); outline(926, y, 314, 62, YEL, 3); }
         drawCarSide(1000, y + 54, 25, lv); text(lv.name.toUpperCase(), 1232, y + 31, 18, i === sel.livery ? YEL : '#e2e2e2', 'right');
       });
-      // the event: which rally, with its three roads drawn
+      // every event as a tab with its surfaces shown; Q E or a click picks one
       { const ev = EVENTS[evIdx];
-        box(40, 290, 410, 150, PANEL); outline(40, 290, 410, 150, ev.real ? YEL : '#444', 2);
-        text(`EVENT ${evIdx + 1} OF ${EVENTS.length}`, 56, 308, 14, '#9a9a9a', 'left'); text('Q E', 434, 308, 14, '#9a9a9a', 'right');
-        text(ev.name.toUpperCase(), 56, 332, 20, '#ffffff', 'left');
-        TRACKS.forEach((T, i) => { const x = 56 + i * 128; box(x, 348, 120, 64, '#1d2024'); drawMiniMap(T, x, 348, 120, 64, ev.real ? YEL : '#e6e6e6', true); });
-        text(ev.real ? 'Real roads. Map data: OpenStreetMap contributors' : ev.blurb, 56, 426, 13, '#bdbdbd', 'left', '600'); }
+        text(`EVENT: ${ev.name.toUpperCase()}`, 56, 336, 22, '#ffffff', 'left');
+        text(ev.real ? 'Real West Virginia roads. Map data: OpenStreetMap contributors' : ev.blurb, 56, 364, 14, ev.real ? YEL : '#bdbdbd', 'left', '600');
+        EVENTS.forEach((e, i) => { const r = tabRect(i), on = i === evIdx;
+          box(r.x, r.y, r.w, r.h, on ? YEL : PANEL); if (!on) outline(r.x, r.y, r.w, r.h, '#3a3d44', 2);
+          e.stages.forEach((st, k) => ctx.drawImage(ROADTEX[st.surface].image, 0, 0, 256, 256, r.x + 6 + k * 10, r.y + 8, 10, 24));
+          text(e.short, r.x + 44, r.y + 20, 15, on ? '#111' : '#f2f2f2', 'left'); }); }
       // stage cards: each shows its road's map and its surface
       TRACKS.forEach((T, i) => {
         const x = 40 + i * 410, y = 448, wd = 390, ht = 220, on = i === sel.stage, st = T.st;
@@ -1746,7 +1756,7 @@ const scenes = {
         text(`BEST ${bests[st.key] ? fmt(bests[st.key]) : '--:--'}`, x + 258, y + 184, 17, bests[st.key] ? YEL : '#8c8c8c', 'left');
       });
       { const k = pad.connected ? ['LB RB', 'D-pad', 'A'] : ['Q E', 'Left Right', 'Enter'];
-        text(`${k[0]}: event      ${k[1]}: stage      ${k[2]}: ` + (sel.stage === 0 ? 'start the rally from SS1' : `shakedown ${STAGES[sel.stage].id} alone`), W / 2, 696, 18, '#ffffff'); }
+        text(`${k[0]} or click: event      ${k[1]}: stage      ${k[2]}: ` + (sel.stage === 0 ? 'start the rally from SS1' : `shakedown ${STAGES[sel.stage].id} alone`), W / 2, 696, 18, '#ffffff'); }
       text(`${showCar.parts} MODELLED DETAILS ON THE CAR`, 934, 304, 15, '#bdbdbd', 'left');
       text(reduced ? 'REDUCED MOTION ON' : '', 1248, 326, 14, YEL, 'right');
       if (pad.connected) text('CONTROLLER CONNECTED', 934, 326, 14, YEL, 'left');
