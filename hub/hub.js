@@ -10,6 +10,32 @@
   const view = $('#view'), side = $('#side'), q = $('#q'), cmp = $('#compare'), main = $('#main');
   const opened = new Set(store.get(OK) || []); // categories start collapsed; only ones you open are remembered
 
+  // Key: the whole library starts hidden. The Key button (top right) shows it; it stays shown until this tab is closed.
+  const KK = 'hub-key', PAD_LIB = '#view .play, #view .tile';
+  const keyOn = () => { try { return sessionStorage.getItem(KK) === '1'; } catch (e) { return false; } };
+  const key = el('button', { type: 'button', class: 'key', title: 'Show or hide the library' }, 'Key');
+  const lock = on => {
+    document.documentElement.classList.toggle('locked', !on); key.setAttribute('aria-pressed', on);
+    try { on ? sessionStorage.setItem(KK, '1') : sessionStorage.removeItem(KK); } catch (e) { }
+    window.PAD_START = on ? PAD_LIB : '.key';
+  };
+  // Showing the library asks for the PIN (checked by window.HUB_PIN in pad.js); hiding it again doesn't.
+  const pin = el('input', { type: 'password', inputMode: 'numeric', autocomplete: 'off', maxLength: 14, 'aria-label': 'PIN' }), bad = el('p', { class: 'bad', role: 'alert' });
+  const ok = el('button', { type: 'submit', class: 'play' }, 'Unlock'), no = el('button', { type: 'button', value: 'cancel' }, 'Cancel');
+  const form = el('form', { method: 'dialog' }, el('h2', {}, 'Enter PIN'), pin, bad, el('div', {}, ok, no)), dlg = el('dialog', { class: 'pin' }, form);
+  no.addEventListener('click', () => dlg.close());
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (window.HUB_PIN && await window.HUB_PIN(pin.value)) { dlg.close(); lock(true); show(); key.focus(); }
+    else { bad.textContent = 'That PIN isn’t right.'; pin.value = ''; pin.focus(); }
+  });
+  dlg.addEventListener('close', () => { pin.value = ''; bad.textContent = ''; });
+  key.addEventListener('click', () => {
+    if (keyOn()) { if (q.value) { q.value = ''; filter(); } lock(false); key.focus(); return; }
+    dlg.showModal(); pin.focus();
+  });
+  $('header').append(key); document.body.append(dlg); lock(keyOn());
+
   for (const [id, name] of CATS) {
     const list = APPS.filter(a => a.cat === id), ul = el('ul', {}, ...list.map(a => el('li', {}, el('a', { href: '#' + a.id, 'data-id': a.id }, img(a.shots[0]), a.title))));
     const b = el('button', { type: 'button' }, name, el('span', {}, String(list.length))), s = el('section', { 'data-cat': id }, b, ul);
@@ -55,8 +81,9 @@
 
   // controller: shoulder buttons jump between shelves, B goes back, Y searches, Menu is full screen
   const jump = d => { if (byId[location.hash.slice(1)]) { const a = byId[location.hash.slice(1)], i = (APPS.indexOf(a) + d + APPS.length) % APPS.length; location.hash = APPS[i].id; return; } const S = [...view.querySelectorAll('.shelf')], f = document.activeElement.closest && document.activeElement.closest('.shelf'), n = S[Math.max(0, Math.min(S.length - 1, (f ? S.indexOf(f) : -1) + d))]; if (n) { n.scrollIntoView(); $('.tile', n).focus({ preventScroll: true }); } };
-  window.PAD_START = '#view .play, #view .tile';
-  window.PAD_HOOKS = { 1: () => { if (location.hash && location.hash !== '#home') location.hash = 'home'; else if (q.value) { q.value = ''; show(); } }, 3: () => { q.focus(); q.select(); }, 4: () => jump(-1), 5: () => jump(1), 9: () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => { }); } };
+  window.PAD_START = keyOn() ? PAD_LIB : '.key';
+  const L = f => () => { if (keyOn()) f(); };
+  window.PAD_HOOKS = { 1: () => { if (location.hash && location.hash !== '#home') location.hash = 'home'; else if (q.value) { q.value = ''; show(); } }, 3: L(() => { q.focus(); q.select(); }), 4: L(() => jump(-1)), 5: L(() => jump(1)), 9: () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => { }); } };
   const legend = () => { document.documentElement.classList.toggle('pad', [...navigator.getGamepads()].some(Boolean)); }; addEventListener('gamepadconnected', legend); addEventListener('gamepaddisconnected', legend); legend();
 })();
 

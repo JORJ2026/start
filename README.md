@@ -8,6 +8,7 @@ A library of browser apps on one site: guitar and music apps, games, 3D simulato
 
 - `index.html` and `hub/`: the library page. Everything in it comes from `hub/apps.js`; to add an app, copy an entry there and put its 800 x 450 pictures in `hub/shots/`.
 - `hub/pad.js`: controller support, loaded first on every page. Games that read a controller themselves are left alone. Other pages get Menus, Pointer and Keys modes: hold View to change, View + Menu to return to the library.
+- PIN: the library starts hidden behind its Key button, and every app asks for the PIN first. The gate is at the top of `hub/pad.js`; pages without controller support load `pad.js` with `data-gate-only` for the gate alone. A new page needs one of the two.
 - `hub/back.js`: the "All apps" link inside apps.
 - `hub/remote.js`: loads an app's large files from the `app-data` branch, or from [jackrose2029/bkbk](https://github.com/jackrose2029/bkbk) when the page says `data-repo="bkbk"`.
 
@@ -37,7 +38,7 @@ The `bkbk` repository is extra storage (emulator cores, some game engines and mu
 
 ### Games
 
-- [AllTurfRally](all-turf-rally/): Three rally games in one: 333 vehicles, from golf carts and 1900s cars to tanks and hoverboards, on 525 maps, with three kinds of handling and one shared garage.
+- [AllTurfRally](all-turf-rally/): Two games in one: All Turf Rally has 525 maps from three rally games, and Wild & Wonderful! races 196 real West Virginia roads, in all 55 counties and on the interstates. 334 vehicles, from a canoe-topped camper and golf carts and 1900s cars to tanks and hoverboards.
 - [OffCourseRally](turfburner/): Rally 253 vehicles, from golf carts and 1900s cars to tanks and hoverboards, on 170 maps in 15 countries and off-road.
 - [TurfWarRally](world-rough-championship/): Rally 255 vehicles, from golf carts and 1900s cars to tanks and hoverboards, through 170 maps in 20 countries and off-road.
 - [StreetIllegalRally](turf-rally/): Race 291 vehicles, from golf carts and 1900s cars to tanks and hoverboards, on 125 maps.
