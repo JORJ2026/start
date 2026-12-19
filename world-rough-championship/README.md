@@ -6,7 +6,7 @@ A 3D rally game for the browser, raced in golf carts, riding mowers, go-karts, f
 
 ## Release 2.1
 
-* **Every map checked, both ways.** A scanner drove a box the width of the road along all 170 maps from each end and looked for anything in the way. A simulated driver then drove each one both ways. Three faults in the road builder turned up and are fixed: some roads doubled back over themselves, stream crossings on a slope stood up like a wall of water, and ice on a steep climb could stop a cart getting away.
+* **Every map checked, both ways.** A scanner drove a box the width of the road along all 190 maps from each end and looked for anything in the way. A simulated driver then drove each one both ways. Three faults in the road builder turned up and are fixed: some roads doubled back over themselves, stream crossings on a slope stood up like a wall of water, and ice on a steep climb could stop a cart getting away.
 * Times set on the roads that had to be re-laid are kept. Records shows them as "Old road", and the new road starts a clean time.
 * **New look: a golf scorecard.** Times are marked the way golfers mark a card: a ring is a birdie, two rings an eagle, a filled ring an albatross, a square is over par. You choose options by circling them. Maps are listed as a card, one line a stage, with par and your time from each end.
 * Corner calls are drawn from above, traced from the real road.
@@ -16,9 +16,10 @@ The look lives in `ui.css` (colors, type sizes and spacing are variables at the 
 
 ## Release 2.0
 
-* **Select vehicle and Select map** on the title screen, with a picture of each of the 255 vehicles and 170 maps. Pick which end of the map you start from.
+* **Select vehicle and Select map** on the title screen, with a picture of each of the 255 vehicles and 190 maps. Pick which end of the map you start from.
 * 100 cars in the style of 1900 to 1970, 12 motorbikes, 10 pedal bikes, 5 balancers, 6 hoverboards and 100 military machines, all original designs. Nobody rides on them. They drive themselves.
 * An **Off-road** category with 20 maps.
+* A **Fantasy** category with 20 maps in five made-up realms: Toadstool forests in Mushroom Hollow, crystal spires in the Crystal Wastes, red-leaved trees under the Ember Peaks, ice-blue trees in Frostfae Wood and golden ruins in Goldleaf Vale. Three new times of day go with them: Faerie light, Ember sky and Moonlit.
 * Denser trees, rocks, ground plants, road edges and buildings on every map.
 * Weapons: use the one fitted to the vehicle or add one in race set-up, then hit the target boards and clear obstacles.
 * A tutorial, practice runs, a flyover of each map, Surprise me, corner calls with distance and seconds, a crash warning, a Recover to road button and quick restart.
