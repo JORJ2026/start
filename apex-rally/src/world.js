@@ -13,8 +13,9 @@ export class World {
   constructor(scene, renderer) {
     this.scene = scene; this.renderer = renderer; this.group = null;
     this.timeN = uniform(0);
+    this.nightU = uniform(0);
     this.grassLight = uniform(new THREE.Vector3(0, 1, 0)); // direction of the sun or moon
-    this.grassAmb = uniform(0.25);
+    this.grassSun = uniform(new THREE.Color(1, 1, 1)); this.grassAmbC = uniform(new THREE.Color(0.3, 0.3, 0.3));
     this.aniso = 8;
   }
 
@@ -33,7 +34,7 @@ export class World {
   }
 
   async build({ loc, seed, quality, route = null }, progress = () => {}) {
-    this.dispose();
+    this.dispose(); this.traffic = null;
     this.group = new THREE.Group(); this.scene.add(this.group);
     this.loc = loc; this.seed = seed; this.Q = quality;
     const rng = mulberry32(seed);
@@ -55,7 +56,9 @@ export class World {
     progress(0.12, 'Shaping terrain');
     await this.genTerrain(progress);
     progress(0.62, 'Laying the road');
-    this.buildRoad(); await pause();
+    this.buildRoad();
+    if (loc.dual) this.buildRoad(-(2 * this.hw + loc.dual), true); // the opposite carriageway across the median
+    await pause();
     this.buildFar();
     progress(0.72, 'Growing the forest');
     this.buildTrees(rng); await pause();
@@ -288,12 +291,13 @@ export class World {
     const H = new Float32Array(nx * nz), D = new Float32Array(nx * nz);
     this.T = { x0: minX, z0: minZ, x1: maxX, z1: maxZ, cs, nx, nz, H, D };
     const snowB = loc.snowBank || 0;
-    const wFlat = hw + (snowB ? 4.2 : 3.2), blendW = 24, EB = 160;
+    const dual = loc.dual || 0;
+    const wFlat = dual ? 3 * hw + dual + 3 : hw + (snowB ? 4.2 : 3.2), blendW = dual ? 40 : 24, EB = 160;
     const t0 = performance.now();
     let res = null;
     if (this.gpu && this.gpu.ok) {
       progress(0.2, 'Shaping terrain on the GPU');
-      res = await gpuHeightfield(this.gpu, this, this.T, { amp: loc.amp, sc: loc.scale, ra: loc.ridgeAmp || 0, detail: loc.detail, hw, wFlat, blendW, snowB, EB });
+      res = await gpuHeightfield(this.gpu, this, this.T, { amp: loc.amp, sc: loc.scale, ra: loc.ridgeAmp || 0, detail: loc.detail, hw, wFlat, blendW, snowB, EB, dual });
     }
     this.usedGPU = !!res;
     if (res) { H.set(res.H); D.set(res.D); }
@@ -311,7 +315,7 @@ export class World {
           if (d < wFlat) {
             let hh = q.y;
             if (snowB) hh += snowB * Math.sin(Math.PI * clamp((d - (hw + 0.6)) / 3.6, 0, 1));
-            else if (d > hw + 0.4) hh -= 0.18 * smooth(hw + 0.4, wFlat, d);
+            else if (d > hw + 0.4 && !dual) hh -= 0.18 * smooth(hw + 0.4, wFlat, d);
             h = hh;
           } else if (d < wFlat + blendW) {
             h = lerp(q.y - (snowB ? 0 : 0.18), h, smooth(0, 1, (d - wFlat) / blendW));
@@ -415,7 +419,7 @@ export class World {
     }
     this.terrainN = N;
     const mat = this.terrainMat = this.terrainMaterial();
-    const CH = 64;
+    const CH = 128; // big chunks: far fewer draw calls
     for (let cj = 0; cj < nz - 1; cj += CH) for (let ci = 0; ci < nx - 1; ci += CH) {
       const i1 = Math.min(ci + CH, nx - 1), j1 = Math.min(cj + CH, nz - 1);
       const w = i1 - ci + 1, hgt = j1 - cj + 1;
@@ -498,12 +502,18 @@ export class World {
   }
 
   // ---------- road ribbon ----------
-  buildRoad() {
-    const hw = this.hw, n = this.n, cols = [-hw - 1.2, -hw, -hw * 0.35, hw * 0.35, hw, hw + 1.2], al = [0, 1, 1, 1, 1, 0];
+  buildRoad(offset = 0, flip = false) {
+    const hw = this.hw, n = this.n, cols = [-hw - 1.2, -hw, -hw * 0.35, hw * 0.35, hw, hw + 1.2].map(c => c + offset), al = [0, 1, 1, 1, 1, 0];
+    if (this.roadMat && offset) return this.roadRibbon(cols, al, offset, flip);
     const tex = makeRoadTextures(this.loc, this.seed);
     tex.map.anisotropy = tex.normal.anisotropy = tex.rough.anisotropy = this.aniso;
     const mat = new THREE.MeshStandardMaterial({ map: tex.map, normalMap: tex.normal, roughnessMap: tex.rough, roughness: 1, metalness: 0, vertexColors: true, transparent: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -3, envMapIntensity: this.loc.wet ? 1.1 : 0.7, normalScale: new THREE.Vector2(1, 1) });
     this.roadMat = mat;
+    return this.roadRibbon(cols, al, offset, flip);
+  }
+
+  roadRibbon(cols, al, offset, flip) {
+    const hw = this.hw, n = this.n, mat = this.roadMat;
     const CH = 90, vlen = 2 * hw * 4;
     for (let s0 = 0; s0 < n - 1; s0 += CH) {
       const s1 = Math.min(n - 1, s0 + CH), rows = s1 - s0 + 1, nc = cols.length;
@@ -514,7 +524,7 @@ export class World {
         for (let c = 0; c < nc; c++) {
           const lat = cols[c], x = this.X[i] + rx * lat, z = this.Z[i] + rz * lat;
           pos[p * 3] = x; pos[p * 3 + 1] = this.Y[i] + lat * this.B[i] + 0.025; pos[p * 3 + 2] = z;
-          uv[p * 2] = (lat + hw) / (2 * hw); uv[p * 2 + 1] = this.S[i] / vlen;
+          const u = (lat - offset + hw) / (2 * hw); uv[p * 2] = flip ? 1 - u : u; uv[p * 2 + 1] = this.S[i] / vlen;
           cl[p * 4] = cl[p * 4 + 1] = cl[p * 4 + 2] = 1; cl[p * 4 + 3] = al[c]; p++;
         }
       }
@@ -534,7 +544,7 @@ export class World {
     const loc = this.loc, T = this.T, hw = this.hw;
     this.treeHash = new Map(); this.TC = 10;
     const types = loc.trees.types;
-    const tileSize = 220, tiles = new Map();
+    const tileSize = 480, tiles = new Map();
     const addInst = (kind, x, y, z, s, rot, tint, colR) => {
       const key = Math.floor(x / tileSize) + ':' + Math.floor(z / tileSize) + ':' + kind;
       let t = tiles.get(key); if (!t) tiles.set(key, t = { kind, items: [] });
@@ -553,7 +563,7 @@ export class World {
       let placed = 0;
       for (let a = 0; a < target * 5 && placed < target; a++) {
         const x = lerp(T.x0 + 30, T.x1 - 30, rng()), z = lerp(T.z0 + 30, T.z1 - 30, rng());
-        const d = okSpot(x, z, hw + 4.5 + rng() * 5); if (d < 0) continue;
+        const d = okSpot(x, z, (loc.dual ? 3 * hw + loc.dual + 8 : hw + 4.5) + rng() * 5); if (d < 0) continue;
         const dens = clamp(fbm(nT, x / 260, z / 260, 3) * 0.9 + 0.55, 0, 1);
         const pr = dens * dens * (d < 90 ? 1 : loc.trees.far);
         if (rng() > pr) continue;
@@ -572,9 +582,9 @@ export class World {
     for (let a = 0, placed = 0; a < rc * 4 && placed < rc; a++) {
       const nearRoad = rng() < 0.55;
       let x, z;
-      if (nearRoad) { const i = (rng() * this.n) | 0, side = rng() < 0.5 ? -1 : 1, lat = side * (hw + 2 + rng() * 14), h = this.HD[i]; x = this.X[i] - Math.cos(h) * lat; z = this.Z[i] + Math.sin(h) * lat; }
+      if (nearRoad) { const i = (rng() * this.n) | 0, side = rng() < 0.5 ? -1 : 1, lat = side * ((loc.dual ? 3 * hw + loc.dual + 6 : hw + 2) + rng() * 14), h = this.HD[i]; x = this.X[i] - Math.cos(h) * lat; z = this.Z[i] + Math.sin(h) * lat; }
       else { x = lerp(T.x0 + 30, T.x1 - 30, rng()); z = lerp(T.z0 + 30, T.z1 - 30, rng()); }
-      const d = okSpot(x, z, hw + 2); if (d < 0) continue;
+      const d = okSpot(x, z, loc.dual ? 3 * hw + loc.dual + 5 : hw + 2); if (d < 0) continue;
       const s = Math.pow(rng(), 2.2) * 2.4 + 0.25;
       addInst('rock', x, this.height(x, z) - s * 0.25, z, s, rng() * 6.283, 0.75 + rng() * 0.45, s > 1.1 ? s * 0.8 : 0);
       placed++;
@@ -605,9 +615,9 @@ export class World {
   collide(car) {
     if (!this.treeHash) return 0;
     let impact = 0;
-    const fw = car.fwdFlat;
-    for (const off of [1.25, -1.25]) {
-      const cx = car.pos.x + fw.x * off, cz = car.pos.z + fw.z * off, rad = 0.95;
+    const fw = car.fwdFlat, CL = car.dims.L, offs = CL > 5 ? [CL * 0.34, 0, -CL * 0.34] : [1.25, -1.25], crad = CL > 5 ? car.dims.W * 0.48 : 0.95;
+    for (const off of offs) {
+      const cx = car.pos.x + fw.x * off, cz = car.pos.z + fw.z * off, rad = crad;
       const gx = Math.floor(cx / this.TC), gz = Math.floor(cz / this.TC);
       for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
         const arr = this.treeHash.get(this.rkey(gx + a, gz + b)); if (!arr) continue;
@@ -657,6 +667,7 @@ export class World {
     gantry(Math.round(this.splits[1] / DS), 'SPLIT 2', '#1f4fd6');
     gantry(this.finishIdx, 'FLYING FINISH', '#141414');
 
+    if (loc.dual) { this.buildTraffic(rng); return; } // interstates: no marker poles or crowds, but oncoming traffic
     // marker poles
     const poles = [];
     if (loc.surface === 'snow') {
@@ -719,6 +730,81 @@ export class World {
     }
   }
 
+  // ---------- oncoming interstate traffic ----------
+  buildTraffic(rng) {
+    const hw = this.hw, base = -(2 * hw + this.loc.dual), L = this.S[this.n - 1];
+    const part = ([w, h, d, x, y, z, c, glow]) => {
+      const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z);
+      const n = g.attributes.position.count, cc = new Float32Array(n * 3), gl = new Float32Array(n * 3), cv = col(c);
+      for (let k = 0; k < n; k++) { cc.set([cv.r, cv.g, cv.b], k * 3); gl.set(glow || [0, 0, 0], k * 3); }
+      g.setAttribute('color', new THREE.BufferAttribute(cc, 3)); g.setAttribute('aGlow', new THREE.BufferAttribute(gl, 3));
+      return g;
+    };
+    const HL = [3, 2.8, 2.4], TL = [2.6, 0.12, 0.06];
+    const wheels = (xs, zs, r) => xs.flatMap(x => zs.map(z => [0.28, r * 2, r * 2, x, r, z, '#151515']));
+    const carGeo = mergeGeometries([[1.82, 0.72, 4.5, 0, 0.62, 0, '#ffffff'], [1.6, 0.56, 2.3, 0, 1.24, -0.25, '#2a323c'],
+      ...wheels([-0.8, 0.8], [-1.4, 1.4], 0.33), [0.42, 0.16, 0.05, -0.6, 0.72, 2.26, '#ffffff', HL], [0.42, 0.16, 0.05, 0.6, 0.72, 2.26, '#ffffff', HL],
+      [0.42, 0.14, 0.05, -0.62, 0.8, -2.26, '#8a0b0b', TL], [0.42, 0.14, 0.05, 0.62, 0.8, -2.26, '#8a0b0b', TL]].map(part));
+    const truckGeo = mergeGeometries([[2.5, 2.7, 2.6, 0, 1.95, 6.9, '#ffffff'], [2.3, 0.8, 1.2, 0, 3.6, 6.4, '#ffffff'], [2.6, 3.4, 13, 0, 2.45, -1.2, '#e9e9e6'],
+      ...wheels([-1.05, 1.05], [7.4, 4.2, -5.6, -6.9], 0.5), [0.35, 0.22, 0.05, -0.9, 1.1, 8.22, '#ffffff', HL], [0.35, 0.22, 0.05, 0.9, 1.1, 8.22, '#ffffff', HL],
+      [0.3, 0.3, 0.05, -1.1, 0.9, -7.72, '#8a0b0b', TL], [0.3, 0.3, 0.05, 1.1, 0.9, -7.72, '#8a0b0b', TL]].map(part));
+    const mat = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.2 });
+    mat.emissiveNode = attribute('aGlow', 'vec3').mul(this.nightU);
+    const PAL = ['#b11a1a', '#1d3f8a', '#f2f2f2', '#1b1b1b', '#8b8f95', '#c9c9c9', '#2c6b3a', '#d8b23a', '#6b1d3a', '#3a5f8a'];
+    const fleet = [];
+    const mk = (geo, count, truck) => {
+      const im = new THREE.InstancedMesh(geo, mat, count); im.frustumCulled = false; im.castShadow = true;
+      const c = new THREE.Color();
+      for (let k = 0; k < count; k++) {
+        im.setColorAt(k, c.set(truck ? (k % 3 ? '#ffffff' : PAL[(k * 3) % PAL.length]) : PAL[(rng() * PAL.length) | 0]));
+        fleet.push({ im, k, s: rng() * L, lane: truck ? 0 : rng() < 0.6 ? 0 : 1, v: truck ? 24 + rng() * 4 : 27 + rng() * 8, r: truck ? [6, 0, -6] : [1.2, -1.2], truck });
+      }
+      this.group.add(im); return im;
+    };
+    mk(carGeo, Math.round(L / 260), false); mk(truckGeo, Math.round(L / 900), true);
+    this.traffic = { fleet, base, L, m4: new THREE.Matrix4(), q: new THREE.Quaternion(), p: new THREE.Vector3(), one: new THREE.Vector3(1, 1, 1), Y: new THREE.Vector3(0, 1, 0) };
+    this.updateTraffic(0);
+  }
+
+  updateTraffic(dt) {
+    const T = this.traffic; if (!T) return;
+    const touched = new Set();
+    for (const v of T.fleet) {
+      v.s -= v.v * dt; if (v.s < 2) v.s += T.L - 4;
+      const f = v.s / DS, i = Math.min(this.n - 2, f | 0), t = f - i;
+      const h = this.HD[i] + (this.HD[i + 1] - this.HD[i]) * t;
+      const lat = T.base + (v.lane ? 1.85 : -1.85);
+      const x = lerp(this.X[i], this.X[i + 1], t) - Math.cos(h) * lat, z = lerp(this.Z[i], this.Z[i + 1], t) + Math.sin(h) * lat;
+      v.x = x; v.z = z; v.h = h + Math.PI;
+      T.q.setFromAxisAngle(T.Y, v.h);
+      T.m4.compose(T.p.set(x, lerp(this.Y[i], this.Y[i + 1], t) + 0.03, z), T.q, T.one);
+      v.im.setMatrixAt(v.k, T.m4); touched.add(v.im);
+    }
+    for (const im of touched) im.instanceMatrix.needsUpdate = true;
+  }
+
+  // a player who crosses the median bounces off oncoming vehicles; returns impact speed
+  trafficHit(car) {
+    const T = this.traffic; if (!T) return 0;
+    let impact = 0;
+    for (const v of T.fleet) {
+      const dx0 = car.pos.x - v.x, dz0 = car.pos.z - v.z;
+      if (dx0 * dx0 + dz0 * dz0 > 400) continue;
+      for (const off of v.r) {
+        const cx = v.x + Math.sin(v.h) * off, cz = v.z + Math.cos(v.h) * off, rr = (v.truck ? 1.5 : 1.15) + 1.2;
+        const dx = car.pos.x - cx, dz = car.pos.z - cz, d2 = dx * dx + dz * dz;
+        if (d2 < rr * rr && d2 > 1e-6) {
+          const d = Math.sqrt(d2), nx = dx / d, nz = dz / d;
+          car.pos.x += nx * (rr - d); car.pos.z += nz * (rr - d);
+          const ovx = Math.sin(v.h) * v.v, ovz = Math.cos(v.h) * v.v; // the other vehicle's velocity
+          const rel = (car.vel.x - ovx) * nx + (car.vel.z - ovz) * nz;
+          if (rel < 0) { car.vel.x -= nx * rel * 1.4; car.vel.z -= nz * rel * 1.4; car.ang.y += (Math.random() - 0.5) * rel * 0.15; impact = Math.max(impact, -rel); }
+        }
+      }
+    }
+    return impact;
+  }
+
   // ---------- GPU grass field that wraps around the camera ----------
   buildGrass() {
     this.grass = null;
@@ -730,7 +816,8 @@ export class World {
       const k = j * nx + i, x = T.x0 + i * T.cs, z = T.z0 + j * T.cs;
       const ny = this.terrainN[k * 3 + 1];
       let dens = gd * clamp(fbm(nG, x / 70, z / 70, 3) * 0.8 + 0.7, 0, 1) * smooth(0.78, 0.92, ny);
-      if (D[k] < hw + 1.6) dens = 0; else dens *= smooth(hw + 1.6, hw + 3.5, D[k]);
+      const g0 = this.loc.dual ? 3 * hw + this.loc.dual + 2 : hw + 1.6;
+      if (D[k] < g0) dens = 0; else dens *= smooth(g0, g0 + 1.9, D[k]);
       if (H[k] < this.wl + 0.4) dens = 0;
       if (this.loc.snowLine != null && H[k] > this.loc.snowLine) dens = 0;
       data[k * 4] = H[k]; data[k * 4 + 1] = D[k]; data[k * 4 + 2] = dens;
@@ -778,15 +865,13 @@ export class World {
       c.mul(p.x).sub(sn.mul(p.z)).mul(wid).add(wv.mul(0.22).mul(bend)),
       p.y.mul(hgt),
       sn.mul(p.x).add(c.mul(p.z)).mul(wid).add(wv.mul(0.1).mul(bend)));
-    const mat = new THREE.MeshLambertNodeMaterial({ side: THREE.DoubleSide });
+    // unlit material with its own cheap lighting: no per-blade shadow lookups
+    const mat = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide });
     mat.positionNode = vec3(w.x, m.x.sub(0.04), w.y).add(lp);
-    // upright blades catch low sun from the side: lean the shading normal toward the light, same on both faces
-    mat.normalNode = cameraViewMatrix.mul(vec4(normalize(vec3(0, 0.6, 0).add(this.grassLight)), 0)).xyz.normalize();
     const gcol = mix(vec3(col(this.loc.grass.base)), vec3(col(this.loc.grass.tip)), p.y).mul(fract(rnd.mul(11.7)).mul(0.44).add(0.78));
-    mat.colorNode = gcol;
-    mat.emissiveNode = gcol.mul(this.grassAmb); // light scattered through the blades, so shaded grass stays green
+    mat.colorNode = gcol.mul(this.grassAmbC.add(this.grassSun.mul(p.y.mul(0.55).add(0.45))));
     mat.userData.extra = [tex];
-    const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.receiveShadow = true;
+    const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false;
     this.grass = mesh; this.group.add(mesh);
   }
 
@@ -857,7 +942,11 @@ function makeRoadTextures(loc, seed) {
       c = mix3(base, dark, clamp(0.35 + big * 0.5 + rut * 0.25, 0, 1));
       c = mix3(c, light, clamp(fine * 0.6 - 0.05, 0, 0.5));
       h = fine * 0.5 + big * 0.2; ro = 0.82 - rut * 0.12;
-      if (loc.road.lines) {
+      if (loc.road.lines === 'interstate') {
+        const yel = u > 0.03 && u < 0.045, wht = u > 0.955 && u < 0.97, dash = u > 0.492 && u < 0.508 && ((y / H * 4) % 1) < 0.27;
+        if (yel) { c = mix3(c, [226, 178, 40], 0.92); ro = 0.6; h += 0.2; }
+        else if (wht || dash) { c = mix3(c, [236, 236, 230], 0.92); ro = 0.6; h += 0.2; }
+      } else if (loc.road.lines) {
         const line = (u > 0.035 && u < 0.06) || (u > 0.94 && u < 0.965);
         const center = loc.road.lines === 'center' && u > 0.49 && u < 0.51 && ((y / H * 6) % 1) < 0.5;
         if ((line && n(x * 0.3, y * 0.05) > -0.7) || center) { c = mix3(c, [232, 232, 226], 0.92); ro = 0.6; h += 0.2; }

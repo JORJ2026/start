@@ -10,7 +10,7 @@ const add = (group, name, spec) => CAMS.push({ group, name, ...spec });
 // the original four
 add('Classic', 'Chase', { t: 'chase', d: 6.0, h: 1.85, k: 12, follow: 0.38 });
 add('Classic', 'Far chase', { t: 'chase', d: 9.2, h: 2.9, k: 12, follow: 0.38 });
-add('Classic', 'Bonnet', { t: 'mount', p: d => v(0, d.H - d.cogH + LIFT - 0.32, 0.45), look: v(0, -0.04, 1), fov: 66 });
+add('Classic', 'Bonnet', { t: 'mount', p: d => v(0, d.H - d.cogH + LIFT - (d.H > 2 ? 0.9 : 0.16), d.H > 2 ? d.frontZ - 1.4 : 0.65), look: v(0, -0.07, 1), fov: 66 });
 add('Classic', 'Bumper', { t: 'mount', p: d => v(0, 0.05, d.frontZ + 0.15), look: v(0, -0.02, 1), fov: 66 });
 
 // chase: 7 distances x 5 heights x tight/loose = 70

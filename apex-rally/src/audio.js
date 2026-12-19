@@ -37,6 +37,25 @@ export class AudioFX {
     this.rpmSm = 900;
   }
 
+  // recorded engine loops (from the user's sound pack), one per vehicle class, pitched by RPM
+  async setEngine(name) {
+    if (!this.ctx || this.engineName === name) return;
+    this.engineName = name;
+    this.samples = this.samples || new Map();
+    let buf = this.samples.get(name);
+    if (!buf) {
+      try { buf = await this.ctx.decodeAudioData(await (await fetch('sounds/' + name + '.wav')).arrayBuffer()); this.samples.set(name, buf); }
+      catch (e) { console.warn('engine sound failed to load', e); return; }
+    }
+    if (this.engineName !== name) return;
+    if (this.sample) { try { this.sample.src.stop(); } catch (e) {} }
+    const src = this.ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+    const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.7;
+    const g = this.ctx.createGain(); g.gain.value = 0;
+    src.connect(lp); lp.connect(g); g.connect(this.master); src.start(0, Math.random() * buf.duration);
+    this.sample = { src, lp, g };
+  }
+
   setMuted(m) { this.muted = m; if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 0.7, this.ctx.currentTime, 0.05); }
 
   update(car, dt, active) {
@@ -46,7 +65,14 @@ export class AudioFX {
     this.e1.o.frequency.setTargetAtTime(f, t, 0.015); this.e2.o.frequency.setTargetAtTime(f * 0.5, t, 0.015);
     this.e3.o.frequency.setTargetAtTime(f * 2.01, t, 0.015); this.e4.o.frequency.setTargetAtTime(f * 0.25, t, 0.015);
     this.lp.frequency.setTargetAtTime(380 + thr * 2600 + rpm * 0.22, t, k);
-    this.eng.gain.setTargetAtTime(active ? 0.13 + thr * 0.16 : 0.05, t, k);
+    const smp = this.sample;
+    this.eng.gain.setTargetAtTime((active ? 0.13 + thr * 0.16 : 0.05) * (smp ? 0.35 : 1), t, k);
+    if (smp) {
+      const frac = Math.min(1.05, Math.max(0, (rpm - 900) / ((car.redline || 7800) - 900)));
+      smp.src.playbackRate.setTargetAtTime((car.pitchMul || 1) * (0.55 + 0.95 * frac), t, 0.02);
+      smp.lp.frequency.setTargetAtTime(900 + thr * 5200 + frac * 2500, t, k);
+      smp.g.gain.setTargetAtTime(active ? 0.2 + thr * 0.42 : 0.08, t, k);
+    }
     this.turbo.o.frequency.setTargetAtTime(1700 + rpm * 0.42, t, k);
     this.turboG.gain.setTargetAtTime(active ? thr * (rpm / 7800) ** 2 * 0.03 : 0, t, 0.08);
     const sp = Math.abs(car.speed);

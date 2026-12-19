@@ -112,6 +112,15 @@ LOCATIONS.push({ id: 'wva', name: 'West Virginia', title: 'Real roads · 55 coun
   road: { base: '#8f7b62', dark: '#5f5040', light: '#b3a088' }, dust: '#a8957a',
   mu: 0.76, B: 6, offMu: 0.52, rough: 0.06, bankK: 0, snowBank: 0, mountains: 650, fog: 0.9,
   sky: { t: 4, r: 1.4 }, time: 'morning', stages: [] });
+LOCATIONS.push({ id: 'wvi', name: 'WV Interstates', title: '20 real runs · no speed limit', real: 'interstate', surface: 'tarmac', roadW: 11, dual: 12, topMul: 1.75, len: [0, 0],
+  amp: 70, scale: 700, ridgeAmp: 35, detail: 2.4, smoothM: 140, maxGrade: 0.05, crests: 0, crestH: 0,
+  curves: { rmin: 300, rmax: 900, straight: 0.5, slen: 1, hairpin: 0 }, water: 0,
+  trees: { types: ['oak', 'oak', 'spruce', 'pine', 'birch'], density: 0.75, far: 0.8 }, rocks: 0.08,
+  grass: { density: 0.7, base: '#2f4a1d', tip: '#86a04a' },
+  col: { g1: '#4f7430', g2: '#668338', rock: '#6c665c', verge: '#5f7a3a', bed: '#5a5246' },
+  road: { base: '#4a4b4e', dark: '#2f3033', light: '#636467', lines: 'interstate' }, dust: '#a0a0a0',
+  mu: 1.1, B: 11, offMu: 0.5, rough: 0.008, bankK: 0, snowBank: 0, mountains: 650, fog: 0.6,
+  sky: { t: 3, r: 1.3 }, time: 'noon', stages: [] });
 // paved West Virginia stages swap in tarmac grip and colours
 export const WV_TARMAC = { surface: 'tarmac', road: { base: '#3f4043', dark: '#26272a', light: '#58595c', lines: 'center' }, dust: '#a0a0a0', mu: 1.08, B: 11, rough: 0.014, bankK: 3 };
 
@@ -123,12 +132,13 @@ export const TIMES = {
 };
 
 export const CLASSES = {
-  r1: { name: 'Rally1', era: 'Hybrid era', drive: 'AWD', mass: 1260, kw: 390, grip: 1.06, top: 57, aero: 0.42, steer: 1.0, antilag: true, gears: 6 },
-  r2: { name: 'Rally2', era: 'Modern', drive: 'AWD', mass: 1230, kw: 215, grip: 1.0, top: 52, aero: 0.18, steer: 1.0, antilag: true, gears: 5 },
-  gb: { name: 'Group B', era: '1980s monsters', drive: 'AWD', mass: 1100, kw: 370, grip: 0.94, top: 58, aero: 0.06, steer: 0.95, antilag: true, gears: 5 },
-  ga: { name: 'Group A', era: '1990s icons', drive: 'AWD', mass: 1230, kw: 225, grip: 0.98, top: 53, aero: 0.12, steer: 1.0, antilag: true, gears: 6 },
-  cl: { name: 'Classic', era: '1970s RWD', drive: 'RWD', mass: 980, kw: 175, grip: 0.92, top: 50, aero: 0, steer: 1.05, antilag: false, gears: 5 },
-  r4: { name: 'Rally4', era: 'Front-drive', drive: 'FWD', mass: 1080, kw: 155, grip: 0.98, top: 48, aero: 0.05, steer: 1.05, antilag: false, gears: 5 },
+  r1: { name: 'Rally1', era: 'Hybrid era', drive: 'AWD', mass: 1260, kw: 390, grip: 1.06, top: 57, aero: 0.42, steer: 1.0, antilag: true, gears: 6, sound: 'race' },
+  r2: { name: 'Rally2', era: 'Modern', drive: 'AWD', mass: 1230, kw: 215, grip: 1.0, top: 52, aero: 0.18, steer: 1.0, antilag: true, gears: 5, sound: 'fast' },
+  gb: { name: 'Group B', era: '1980s monsters', drive: 'AWD', mass: 1100, kw: 370, grip: 0.94, top: 58, aero: 0.06, steer: 0.95, antilag: true, gears: 5, sound: 'audi' },
+  ga: { name: 'Group A', era: '1990s icons', drive: 'AWD', mass: 1230, kw: 225, grip: 0.98, top: 53, aero: 0.12, steer: 1.0, antilag: true, gears: 6, sound: 'racing' },
+  cl: { name: 'Classic', era: '1970s RWD', drive: 'RWD', mass: 980, kw: 175, grip: 0.92, top: 50, aero: 0, steer: 1.05, antilag: false, gears: 5, sound: 'drag' },
+  r4: { name: 'Rally4', era: 'Front-drive', drive: 'FWD', mass: 1080, kw: 155, grip: 0.98, top: 48, aero: 0.05, steer: 1.05, antilag: false, gears: 5, sound: 'hatch' },
+  rv: { name: 'Motorhome', era: '1980s camper', drive: 'RWD', mass: 4600, kw: 165, grip: 0.82, top: 36, aero: 0, steer: 0.8, antilag: false, gears: 4, sound: 'drag', pitch: 0.62 },
 };
 
 // name, class, body style, livery colours, livery pattern, number, rim colour, small stat tweaks
@@ -164,6 +174,7 @@ export const CARS = [
   C('Volt R4', 'r4', 'smallhatch', ['#ffd800', '#141414', '#ffffff'], 'split', 43, '#141414', { kw: 1.04, grip: 0.98 }),
   C('Tango R4', 'r4', 'smallhatch', ['#6a2fc9', '#ffffff', '#ffb800'], 'stripes', 44, '#ffffff'),
   C('Brisa R4', 'r4', 'hatch', ['#e9eef2', '#e2231a', '#1d1d1d'], 'classic', 45, '#d0d0d0', { mass: 1.02, grip: 1.02 }),
+  C('Roamhaus 84', 'rv', 'motorhome', ['#f1efe8', '#1f4e8c', '#2bb3a3'], 'rv', 84, '#c9ccd1'),
 ];
 
 export const QUALITY = {

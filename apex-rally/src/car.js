@@ -16,6 +16,9 @@ export const STYLES = {
   wedge: { L: 3.8, W: 1.84, H: 1.14, r: 0.335, tw: 0.25, fu: 0.79, ru: 0.2, wing: 'lip', scoop: false,
     body: [[0, 0.22], [0, 0.62], [0.03, 0.7], [0.36, 0.72], [0.55, 0.66], [0.8, 0.5], [0.98, 0.38], [1, 0.3], [0.98, 0.16], [0.04, 0.13]],
     cabin: [[0.3, 0.68], [0.4, 0.98], [0.5, 1.0], [0.58, 0.98], [0.74, 0.56], [0.56, 0.62]], roof: [0.42, 0.56] },
+  motorhome: { L: 7.4, W: 2.36, H: 3.05, r: 0.42, tw: 0.28, fu: 0.8, ru: 0.3, wing: 'none', scoop: false, rv: true, cogH: 1.0, bevel: 0.05,
+    body: [[0, 0.13], [0, 0.95], [0.015, 0.99], [0.79, 0.99], [0.86, 0.9], [0.95, 0.62], [1, 0.5], [1, 0.17], [0.975, 0.11], [0.03, 0.11]],
+    cabin: [[0.862, 0.87], [0.872, 0.885], [0.952, 0.645], [0.94, 0.635]], roof: [0.05, 0.75] },
   boxy: { L: 4.1, W: 1.8, H: 1.36, r: 0.32, tw: 0.23, fu: 0.8, ru: 0.19, wing: 'none', scoop: false, bevel: 0.035,
     body: [[0, 0.22], [0, 0.58], [0.02, 0.62], [0.25, 0.63], [0.66, 0.63], [0.7, 0.62], [0.98, 0.58], [1, 0.5], [1, 0.2], [0.97, 0.12], [0.03, 0.12]],
     cabin: [[0.12, 0.6], [0.22, 0.96], [0.26, 0.98], [0.56, 0.98], [0.68, 0.62]], roof: [0.24, 0.58] },
@@ -32,8 +35,19 @@ function drawLivery(def) {
       case 'swoosh': poly([[0, 0.12], [0, 0.46], [0.45, 0.36], [1, 0.62], [1, 0.4], [0.5, 0.16]], c2); poly([[0, 0.46], [0, 0.5], [0.45, 0.4], [1, 0.66], [1, 0.62], [0.45, 0.36]], c3); break;
       case 'stripes': poly([[0, 0.4], [1, 0.4], [1, 0.5], [0, 0.5]], c2); poly([[0, 0.52], [1, 0.52], [1, 0.56], [0, 0.56]], c3); poly([[0, 0.11], [1, 0.11], [1, 0.2], [0, 0.2]], c2); break;
       case 'split': poly([[0, 0], [0, 0.42], [0.35, 0.42], [0.55, 0.3], [1, 0.3], [1, 0]], c2); poly([[0.35, 0.42], [0.39, 0.45], [0.58, 0.33], [1, 0.33], [1, 0.3], [0.55, 0.3]], c3); break;
+      case 'rv':
+        poly([[0, 0], [1, 0], [1, 0.12], [0, 0.12]], c2);
+        poly([[0, 0.36], [0.62, 0.36], [0.7, 0.46], [1, 0.46], [1, 0.5], [0.68, 0.5], [0.6, 0.4], [0, 0.4]], c2);
+        poly([[0, 0.42], [0.58, 0.42], [0.66, 0.52], [1, 0.52], [1, 0.545], [0.645, 0.545], [0.565, 0.445], [0, 0.445]], c3);
+        poly([[0, 0.93], [1, 0.93], [1, 1], [0, 1]], '#d9dadd');
+        break;
       case 'chevron': for (let k = 0; k < 3; k++) { const o = 0.18 + k * 0.17; poly([[o, 0.12], [o + 0.12, 0.38], [o, 0.64], [o + 0.07, 0.64], [o + 0.19, 0.38], [o + 0.07, 0.12]], k === 1 ? c3 : c2); } poly([[0.7, 0.1], [1, 0.1], [1, 0.3], [0.7, 0.3]], c2); break;
       default: poly([[0, 0.47], [1, 0.47], [1, 0.6], [0, 0.6]], c2); poly([[0, 0.6], [1, 0.6], [1, 0.63], [0, 0.63]], c3);
+    }
+    if (def.pattern === 'rv') {
+      ctx.fillStyle = c2; ctx.font = `italic 800 ${h * 0.085}px "Barlow Condensed", Arial Narrow, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('ROAMHAUS', X(0.3), Y(0.27));
+      return;
     }
     // number roundel on the door
     const nx = X(0.5), ny = Y(0.34), rr = h * 0.13;
@@ -47,6 +61,7 @@ function drawLivery(def) {
   };
   side(0, 384, false); side(384, 384, true);
   // top view: bonnet & roof stripes
+  if (def.pattern === 'rv') { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
   ctx.fillStyle = c2; ctx.fillRect(0, 768 + 256 * 0.36, S, 256 * 0.1); ctx.fillRect(0, 768 + 256 * 0.54, S, 256 * 0.1);
   ctx.fillStyle = c3; ctx.fillRect(0, 768 + 256 * 0.47, S, 256 * 0.06);
   ctx.fillStyle = '#fff'; ctx.fillRect(S * 0.27, 768 + 256 * 0.25, S * 0.14, 256 * 0.5);
@@ -115,6 +130,37 @@ function wheel(st, def, side, mats) {
   return { pivot, spin };
 }
 
+// an original 1980s motorhome: cab-over windshield, side windows, entry door, roof units, ladder, awning
+function buildCamper(model, st, bw, glass, trim, plainPaint) {
+  const { L, H } = st, z = u => (u - 0.5) * L, side = bw / 2;
+  const ws = new THREE.Mesh(extrude(st.cabin, L, H, bw * 0.9, 0.03, false), glass); model.add(ws);
+  const frame = new THREE.MeshStandardMaterial({ color: '#3b3f46', roughness: 0.6, metalness: 0.3 });
+  const chrome = new THREE.MeshStandardMaterial({ color: '#c9ccd1', roughness: 0.25, metalness: 0.9 });
+  const win = (u, len, v0, v1, s) => {
+    model.add(box(0.03, (v1 - v0) * H + 0.08, len + 0.08, frame, s * (side + 0.005), (v0 + v1) / 2 * H, z(u)));
+    model.add(box(0.035, (v1 - v0) * H, len, glass, s * (side + 0.012), (v0 + v1) / 2 * H, z(u)));
+  };
+  for (const s of [1, -1]) { win(0.83, 0.62, 0.62, 0.84, s); win(0.13, 0.95, 0.62, 0.84, s); win(0.66, 0.85, 0.62, 0.84, s); }
+  win(0.38, 0.55, 0.66, 0.82, 1); win(0.4, 0.5, 0.66, 0.82, -1);
+  // entry door on the right (kerb) side
+  model.add(box(0.03, 0.66 * H + 0.06, 0.78, frame, -(side + 0.005), 0.52 * H, z(0.53)));
+  model.add(box(0.035, 0.66 * H, 0.72, plainPaint, -(side + 0.012), 0.52 * H, z(0.53)));
+  model.add(box(0.04, 0.24 * H, 0.42, glass, -(side + 0.02), 0.72 * H, z(0.53)));
+  // roof air-conditioners and a vent
+  for (const u of [0.3, 0.62]) model.add(box(0.8, 0.24, 0.66, plainPaint, 0, H + 0.13, z(u)));
+  model.add(box(0.45, 0.1, 0.45, trim, 0.4, H + 0.06, z(0.45)));
+  // rear ladder
+  for (const x of [-0.42, -0.08]) model.add(box(0.04, 0.85 * H, 0.04, chrome, x, 0.55 * H, -L / 2 - 0.08));
+  for (let k = 0; k < 7; k++) model.add(box(0.36, 0.03, 0.03, chrome, -0.25, 0.25 * H + k * 0.33, -L / 2 - 0.08));
+  // awning roll along the kerb side
+  const aw = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, L * 0.62, 12), new THREE.MeshStandardMaterial({ color: '#ecebe6', roughness: 0.6 }));
+  aw.rotation.x = Math.PI / 2; aw.position.set(-(side + 0.08), 0.95 * H, z(0.42)); aw.castShadow = true; model.add(aw);
+  // front end: grille, bumper; rear bumper
+  model.add(box(1.2, 0.42, 0.05, trim, 0, 0.27 * H, L / 2 + 0.01));
+  model.add(box(st.W * 0.96, 0.2, 0.22, chrome, 0, 0.13 * H, L / 2 + 0.06));
+  model.add(box(st.W * 0.9, 0.18, 0.16, chrome, 0, 0.13 * H, -L / 2 - 0.02));
+}
+
 export function buildCar(def, opts = {}) {
   const st = { ...STYLES[def.style] };
   if (def.wing) st.wing = def.wing;
@@ -136,7 +182,9 @@ export function buildCar(def, opts = {}) {
   };
   const bevel = st.bevel || 0.1, bw = W * 0.88;
   const belt = Math.min(...st.cabin.map(p => p[1])) * H;
-  const body = new THREE.Mesh(extrude(st.body, L, H, bw, bevel, true, { y0: belt - 0.25, y1: belt + 0.05, k: 0.05 }), paint); body.castShadow = true; model.add(body);
+  const body = new THREE.Mesh(extrude(st.body, L, H, bw, bevel, true, st.rv ? null : { y0: belt - 0.25, y1: belt + 0.05, k: 0.05 }), paint); body.castShadow = true; model.add(body);
+  if (st.rv) buildCamper(model, st, bw, glass, trim, plainPaint);
+  else {
   const cabTaper = { y0: belt, y1: H, k: 0.2 };
   const cab = new THREE.Mesh(extrude(st.cabin, L, H, bw * 0.88, 0.07, false, cabTaper), glass); cab.castShadow = true; model.add(cab);
   const [r0, r1] = st.roof;
@@ -146,7 +194,8 @@ export function buildCar(def, opts = {}) {
   const lean = Math.atan2(bw * 0.44 * 0.2, H - belt);
   const pill = (u, w) => { const pz = (u - 0.5) * L; for (const s of [-1, 1]) { const b = box(0.035, (H - belt) * 0.9, w, plainPaint, s * bw * 0.44 * 0.9, belt + (H - belt) * 0.47, pz); b.rotation.z = s * lean; model.add(b); } };
   pill((r1 + st.cabin[st.cabin.length - 1][0]) / 2, 0.09); pill((r0 + r1) / 2 + 0.02, 0.07);
-  model.add(box(bw * 0.95, 0.16, L * 0.86, trim, 0, 0.16, 0));
+  }
+  if (!st.rv) model.add(box(bw * 0.95, 0.16, L * 0.86, trim, 0, 0.16, 0));
   // splitter & diffuser
   model.add(box(W * 0.92, 0.04, 0.3, trim, 0, 0.13, L / 2 - 0.12));
   model.add(box(W * 0.8, 0.12, 0.18, trim, 0, 0.2, -L / 2 + 0.06));
@@ -196,7 +245,7 @@ export function buildCar(def, opts = {}) {
   pod.position.set(0, H * 0.6, L / 2 - 0.15); pod.visible = false; model.add(pod);
 
   // shift model so the centre of gravity sits between the axles at the origin
-  const cogH = 0.47;
+  const cogH = st.cogH || 0.47;
   // gravel-spec ride height: the body sits higher on its wheels; wheel centres stay where the physics puts them
   const lift = 0.07;
   model.position.set(0, -cogH + lift, -(fz + rz) / 2);

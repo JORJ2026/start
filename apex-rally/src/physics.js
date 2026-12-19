@@ -68,7 +68,8 @@ export class Vehicle {
     // steering: speed-sensitive lock, a little extra when sliding to help counter-steer
     const vlat = this.vel.dot(_rt.set(-1, 0, 0).applyQuaternion(this.q));
     const slideA = Math.atan2(Math.abs(vlat), Math.abs(sp) + 2);
-    const lock = (lerp(0.6, 0.16, clamp(Math.abs(sp) / 42, 0, 1)) + slideA * 0.55) * this.steerMul;
+    const fast = Math.abs(sp) > 38 ? 38 / Math.abs(sp) : 1; // highway speeds: smaller inputs, calmer car
+    const lock = (lerp(0.6, 0.16, clamp(Math.abs(sp) / 42, 0, 1)) * fast + slideA * 0.55) * this.steerMul;
     this.steerAngle = clamp(inp.steer * lock, -0.62, 0.62);
     this.hb = inp.hb;
     // gearbox (held on the start line: gear stays in first, the driver can rev)
@@ -78,19 +79,19 @@ export class Vehicle {
     else this.revT = 0;
     let thr, brk;
     if (this.gear === -1) { thr = inp.brake; brk = inp.throttle; } else { thr = inp.throttle; brk = inp.brake; }
-    const n = this.ratios.length;
+    const n = this.ratios.length, top = this.top * (world.loc.topMul || 1); // interstates lift the limiter
     let spinFlare = 0;
     for (const w of this.wheels) if (w.share > 0) spinFlare = Math.max(spinFlare, w.spinSlip);
     if (inp.hold) {
       this.rpm = lerp(this.rpm, Math.min(this.redline, 1100 + thr * 5800), 1 - Math.exp(-dt * 7));
     } else if (this.gear >= 1) {
-      const g = this.gear - 1, vmax = this.top * this.ratios[g];
+      const g = this.gear - 1, vmax = top * this.ratios[g];
       let rpm = 900 + (this.redline - 900) * Math.abs(sp) / vmax;
       if (g === 0) rpm = Math.max(rpm, 900 + thr * 4200 * (1 - Math.min(1, Math.abs(sp) / vmax)));
       rpm += spinFlare * 2600 * thr;
       if (this.shiftT <= 0) {
         if (rpm > this.redline * 0.97 && this.gear < n && thr > 0.2) { this.gear++; this.shiftT = 0.13; this.justShifted = true; }
-        else if (this.gear > 1 && Math.abs(sp) < this.top * this.ratios[g - 1] * 0.66) { this.gear--; this.shiftT = 0.09; }
+        else if (this.gear > 1 && Math.abs(sp) < top * this.ratios[g - 1] * 0.66) { this.gear--; this.shiftT = 0.09; }
       }
       this.rpm = lerp(this.rpm, Math.min(rpm, this.redline * 1.02), 1 - Math.exp(-dt * 14));
     } else this.rpm = lerp(this.rpm, 900 + thr * 3200, 1 - Math.exp(-dt * 8));
@@ -101,7 +102,7 @@ export class Vehicle {
       const shape = 0.6 + 0.4 * Math.sin(Math.PI * clamp(x, 0.15, 1) * 0.92);
       F = thr * Math.min(this.mass * G * 1.15, this.kw * 1000 * shape / Math.max(Math.abs(sp), 3.5));
       if (this.shiftT > 0) F *= 0.15;
-      if (sp > this.top) F = 0;
+      if (sp > top) F = 0;
     } else if (this.gear === -1) { F = -thr * this.mass * 3.2; if (sp < -9) F = 0; }
     if (inp.hold) F = 0;
     // anti-lag / lift detection for the audio

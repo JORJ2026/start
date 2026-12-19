@@ -51,13 +51,13 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('apexrally.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('apexrally.' + k, JSON.stringify(v)); return true; } catch (e) { return false; } },
 };
-const S = Object.assign({ loc: 0, stage: 0, county: 19, seed: null, time: 'auto', car: 0, quality: 'auto', voice: true, sound: true, units: 'kmh', cam: 0 }, store.get('settings', {}));
+const S = Object.assign({ renderer: 'webgpu', loc: 0, stage: 0, county: 19, seed: null, time: 'auto', car: 30, quality: 'auto', voice: true, sound: true, units: 'kmh', cam: 0 }, store.get('settings', {}));
 const saveSettings = () => store.set('settings', S);
 const isTouch = matchMedia('(pointer:coarse)').matches;
 const timeKey = () => S.time === 'auto' ? LOCATIONS[S.loc].time : S.time;
 
 // ---------------- renderer (WebGPU, with three.js's automatic WebGL 2 fallback) ----------------
-const renderer = new THREE.WebGPURenderer({ antialias: false, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGPURenderer({ antialias: false, powerPreference: 'high-performance', forceWebGL: S.renderer === 'webgl' });
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 $('view').appendChild(renderer.domElement);
@@ -65,8 +65,8 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.15, 16000);
 scene.fog = new THREE.FogExp2(0xbcd0e2, 0.0005);
 
-let qKey = S.quality === 'auto' ? (isTouch ? 'medium' : 'high') : S.quality;
-let Q = QUALITY[qKey];
+let qKey = S.quality === 'auto' ? (isTouch ? 'low' : 'medium') : S.quality;
+let Q = { ...QUALITY[qKey] };
 let prMax = Math.min(devicePixelRatio || 1, Q.pr), pr = prMax;
 
 // post-processing graph in TSL: scene (+normals) -> ambient occlusion -> bloom fed by a firefly filter -> grade -> tone map -> FXAA
@@ -142,7 +142,7 @@ function applyAtmosphere() {
   }
   if (T.moon) { const me = T.moon.el * D, ma = T.moon.az * D; lightDir.set(Math.cos(me) * Math.sin(ma), Math.sin(me), Math.cos(me) * Math.cos(ma)); }
   else lightDir.copy(sdir);
-  world.grassLight.value.copy(lightDir); world.grassAmb.value = tk === 'night' ? 0.02 : loc.overcast ? 0.3 : 0.22;
+  world.grassSun.value.copy(sun.color).multiplyScalar(sun.intensity * 0.3 * Math.max(0.15, lightDir.y + 0.35)); world.grassAmbC.value.copy(hemi.color).multiplyScalar(hemi.intensity * 0.55).addScalar(tk === 'night' ? 0 : 0.04);
   sun.color.set(T.sun); sun.intensity = T.sunI * (loc.overcast ? 0.4 : 1);
   hemi.color.set(T.hemi); hemi.groundColor.set(loc.col.g1).multiplyScalar(0.45); hemi.intensity = T.hemiI * (loc.overcast ? 2.2 : 1);
   const fogc = new THREE.Color(T.fog);
@@ -152,6 +152,7 @@ function applyAtmosphere() {
   scene.fog.density = 0.00042 * loc.fog * (tk === 'night' ? 1.5 : 1);
   renderer.toneMappingExposure = T.exp * (loc.surface === 'snow' ? 0.82 : 1);
   stars.visible = tk === 'night';
+  world.nightU.value = tk === 'night' ? 1 : tk === 'sunset' ? 0.35 : 0;
   nightLevel = tk === 'night' ? 1 : tk === 'sunset' ? 0.25 : 0;
   if (envRT) envRT.dispose();
   envRT = pmrem.fromScene(envScene, 0.04, 1, 3000);
@@ -198,6 +199,8 @@ function spawnCar() {
   carMesh = buildCar(carDef);
   scene.add(carMesh.root);
   veh = new Vehicle(carDef, carCls, carMesh.dims);
+  veh.pitchMul = carCls.pitch || 1;
+  if (audio.ctx) audio.setEngine(carCls.sound);
   const d = carMesh.dims;
   headL.forEach((l, k) => {
     const x = k === 2 ? 0 : (k ? -1 : 1) * d.W * 0.32;
@@ -239,8 +242,20 @@ function syncCar(dt, steerVis) {
 // ---------------- stage loading ----------------
 // ---- West Virginia: 220 real roads, four per county, loaded one county at a time
 let WV = null; const wvCache = new Map();
-const isWV = () => !!LOCATIONS[S.loc].real;
-async function loadWVIndex() { try { const r = await fetch('data/wv/index.json'); if (r.ok) WV = await r.json(); } catch (e) { WV = null; } }
+const isWV = () => LOCATIONS[S.loc].real === true;
+const isWVI = () => LOCATIONS[S.loc].real === 'interstate';
+let WVI = null; const wviCache = new Map();
+async function loadWVIndex() {
+  try { const r = await fetch('data/wv/index.json'); if (r.ok) WV = await r.json(); } catch (e) { WV = null; }
+  try { const r = await fetch('data/wvi/index.json'); if (r.ok) WVI = await r.json(); } catch (e) { WVI = null; }
+}
+const decodeRoute = r => { if (!r.pts) { const d = r.d, pts = []; let x = d[0], z = d[1]; pts.push([x / 10, z / 10]); for (let k = 2; k < d.length; k += 2) { x += d[k]; z += d[k + 1]; pts.push([x / 10, z / 10]); } r.pts = pts; } return r; };
+async function wviStage() {
+  const f = WVI[S.stage].file;
+  let r = wviCache.get(f);
+  if (!r) { r = await (await fetch('data/wvi/' + f)).json(); wviCache.set(f, r); }
+  return decodeRoute(r);
+}
 async function wvStage() {
   const c = WV[S.county];
   let recs = wvCache.get(c.file);
@@ -249,31 +264,36 @@ async function wvStage() {
   if (!r.pts) { const d = r.d, pts = []; let x = d[0], z = d[1]; pts.push([x / 10, z / 10]); for (let k = 2; k < d.length; k += 2) { x += d[k]; z += d[k + 1]; pts.push([x / 10, z / 10]); } r.pts = pts; }
   return r;
 }
-const stageSeed = () => isWV() ? (hashStr('wva:' + S.county + ':' + S.stage) % 90000) + 10000 : S.seed != null ? S.seed : (hashStr(LOCATIONS[S.loc].id + ':' + S.stage) % 90000) + 10000;
-const stageName = () => isWV() ? (WV ? `${WV[S.county].county}: ${WV[S.county].stages[S.stage]?.name ?? ''}` : 'West Virginia') : S.seed != null ? `Stage ${S.seed}` : LOCATIONS[S.loc].stages[S.stage];
-const stageKey = () => isWV() ? `wva-${S.county}-${S.stage}` : LOCATIONS[S.loc].id + '-' + stageSeed();
+const stageSeed = () => isWVI() ? (hashStr('wvi:' + S.stage) % 90000) + 10000 : isWV() ? (hashStr('wva:' + S.county + ':' + S.stage) % 90000) + 10000 : S.seed != null ? S.seed : (hashStr(LOCATIONS[S.loc].id + ':' + S.stage) % 90000) + 10000;
+const stageName = () => isWVI() ? (WVI ? WVI[S.stage]?.name ?? '' : 'Interstate') : isWV() ? (WV ? `${WV[S.county].county}: ${WV[S.county].stages[S.stage]?.name ?? ''}` : 'West Virginia') : S.seed != null ? `Stage ${S.seed}` : LOCATIONS[S.loc].stages[S.stage];
+const stageKey = () => isWVI() ? `wvi-${S.stage}` : isWV() ? `wva-${S.county}-${S.stage}` : LOCATIONS[S.loc].id + '-' + stageSeed();
 let building = false, pending = false;
 async function loadStage() {
   if (building) { pending = true; return; }
-  building = true; $('goBtn').disabled = true; $('gen').hidden = false;
+  building = true; $('goBtn').disabled = true; $('gen').hidden = false; if (carMesh) carMesh.root.visible = false;
   let loc = LOCATIONS[S.loc], route = null;
-  if (loc.real) {
+  if (loc.real === 'interstate') {
+    try { route = (await wviStage()).pts; }
+    catch (e) { console.warn('Interstate run failed to load', e); S.loc = 0; loc = LOCATIONS[0]; renderMenu(); }
+  } else if (loc.real) {
     try { const r = await wvStage(); route = r.pts; if (r.surface === 'tarmac') loc = { ...loc, ...WV_TARMAC }; }
     catch (e) { console.warn('West Virginia stage failed to load', e); S.loc = 0; loc = LOCATIONS[0]; renderMenu(); }
   }
   await world.build({ loc, seed: stageSeed(), quality: Q, route }, (p, t) => { $('genBar').style.width = (p * 100) + '%'; $('genTxt').textContent = t; if (!booted) bootProg(0.25 + p * 0.7, t); });
-  building = false;
-  if (pending) { pending = false; return loadStage(); }
+  if (pending) { pending = false; building = false; return loadStage(); }
   $('gpuInfo').textContent = world.gpu && world.gpu.ok
     ? `WebGPU compute is on (${world.gpu.name}). Last terrain build: ${Math.round(world.terrainMs)} ms on the GPU.`
     : `WebGPU isn't available in this browser, so stages are built in JavaScript (last terrain build: ${Math.round(world.terrainMs)} ms).`;
-  try { await renderer.compileAsync(scene, camera); } catch (e) {}
-  $('gen').hidden = true; $('goBtn').disabled = false;
+  // put the car on the new start line before anything simulates again; physics stays frozen until then
   skids.clear(); particles.clear();
   snowfall.points.visible = !!loc.snowfall;
   applyAtmosphere();
   buildMinimap();
-  placeAtStart();
+  placeAtStart(); rig.init = false; carMesh.root.visible = true;
+  try { await renderer.compileAsync(scene, camera); } catch (e) {}
+  building = false;
+  if (pending) { pending = false; return loadStage(); }
+  $('gen').hidden = true; $('goBtn').disabled = false;
   renderSelInfo();
 }
 
@@ -346,6 +366,7 @@ const rig = {
     const jx = (Math.sin(n * 37) + Math.sin(n * 53)) * 0.5 * sh, jy = (Math.sin(n * 41) + Math.sin(n * 29)) * 0.5 * sh;
     let fov = 60 + clamp(sp / 55, 0, 1) * 14;
     const dx = Math.sin(this.yaw), dz = Math.cos(this.yaw);
+    const sk = Math.max(1, veh.dims.L / 4.2); // big vehicles: pull the outside cameras back and up
     const follow = (want, k, ky = k * 0.5) => {
       if (!this.init) this.pos.copy(want);
       const a = 1 - Math.exp(-dt * k), b = 1 - Math.exp(-dt * ky);
@@ -355,13 +376,13 @@ const rig = {
     };
     switch (spec.t) {
       case 'chase':
-        follow(_v2.set(p.x - dx * spec.d, p.y + spec.h, p.z - dz * spec.d), spec.k);
+        follow(_v2.set(p.x - dx * spec.d * sk, p.y + spec.h * sk, p.z - dz * spec.d * sk), spec.k);
         camera.position.x += jx * 0.05; camera.position.y += jy * 0.05;
-        camera.lookAt(p.x + dx * 3, p.y + 0.85 * Math.min(1, spec.h / 1.5), p.z + dz * 3);
+        camera.lookAt(p.x + dx * 3 * sk, p.y + 0.85 * sk * Math.min(1, spec.h / 1.5), p.z + dz * 3 * sk);
         break;
       case 'orbit': {
         const yw = this.yaw + spec.yaw;
-        follow(_v2.set(p.x - Math.sin(yw) * spec.d, p.y + spec.h, p.z - Math.cos(yw) * spec.d), 9);
+        follow(_v2.set(p.x - Math.sin(yw) * spec.d * sk, p.y + spec.h * sk, p.z - Math.cos(yw) * spec.d * sk), 9);
         camera.lookAt(p.x, p.y + 0.35, p.z); fov = 52;
         break;
       }
@@ -391,7 +412,7 @@ const rig = {
       default: { // onboard mounts, rigid to the body
         let mq = this.mountQ.get(spec);
         if (!mq) {
-          _m1.lookAt(_o.set(0, 0, 0), _v2.set(-spec.look[0], -spec.look[1], -spec.look[2]), _upY);
+          _m1.lookAt(_o.set(0, 0, 0), _v2.set(spec.look[0], spec.look[1], spec.look[2]), _upY); // camera looks along +look
           mq = new THREE.Quaternion().setFromRotationMatrix(_m1); this.mountQ.set(spec, mq);
         }
         const off = spec.p(veh.dims);
@@ -426,7 +447,7 @@ function saveBest(key, data) {
 }
 
 function startRace() {
-  audio.init(); audio.setMuted(!S.sound); audio.voice = S.voice;
+  audio.init(); audio.setMuted(!S.sound); audio.voice = S.voice; audio.setEngine(carCls.sound);
   $('menu').hidden = true; $('results').hidden = true; $('pause').hidden = true; $('replayBar').hidden = true;
   $('hud').hidden = false; $('touch').hidden = !isTouch;
   camera.clearViewOffset();
@@ -525,6 +546,7 @@ function onKey(code) {
   if (code === 'KeyC' && !paused) setCam(S.cam + (input.keys.has('ShiftLeft') || input.keys.has('ShiftRight') ? -1 : 1));
   if (code === 'KeyR' && state === 'race' && !paused) resetCar(5);
   if (code === 'KeyH') { hudOff = !hudOff; $('hud').classList.toggle('off', hudOff); }
+  if (code === 'KeyF') { const f = $('hFps'); f.hidden = !f.hidden; }
   if (code === 'Enter' && state === 'menu' && !building) startRace();
 }
 
@@ -674,7 +696,7 @@ const steerIn = { steer: 0, throttle: 0, brake: 0, hb: false, hold: false };
 
 let manual = false;
 function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (!manual) tick(dt, true);
 }
 function tick(dt, draw) {
@@ -702,12 +724,16 @@ function tick(dt, draw) {
     else if (state === 'finished' || state === 'results') { steerIn.steer = 0; steerIn.throttle = 0; steerIn.brake = 0.35; steerIn.hb = false; }
     else { steerIn.steer = 0; steerIn.throttle = 0; steerIn.brake = 1; steerIn.hb = true; }
     carIdx = world.nearestIdx(veh.pos.x, veh.pos.z, carIdx, 40);
+    const gy = world.height(veh.pos.x, veh.pos.z);
+    if (!Number.isFinite(veh.pos.y + veh.vel.y + veh.ang.y) || veh.pos.y < gy - 3 || veh.pos.y > gy + 80) {
+      if (state === 'menu') placeAtStart(); else resetCar(state === 'race' ? 5 : 0);
+    }
     veh.prepare(dt, steerIn, world, carIdx);
     acc += dt;
     let steps = 0;
-    while (acc >= DT && steps < 16) { veh.step(DT, world); acc -= DT; steps++; }
-    if (steps >= 16) acc = 0;
-    const hit = world.collide(veh);
+    while (acc >= DT && steps < 40) { veh.step(DT, world); acc -= DT; steps++; }
+    if (steps >= 40) acc = 0;
+    const hit = Math.max(world.collide(veh), world.trafficHit(veh));
     if (hit > 3) { audio.impact(hit); rig.shake = Math.min(3, rig.shake + hit * 0.15); }
     // suspension jolts feed the camera shake
     let jolt = 0; for (const w of veh.wheels) jolt = Math.max(jolt, Math.abs(w.compVel));
@@ -783,6 +809,7 @@ function tick(dt, draw) {
   if (!paused || photo) particles.update(dt, world);
   snowfall.cam.value.copy(camera.position); snowfall.time.value = clockT;
   world.update(clockT, camera);
+  if (!paused || photo) world.updateTraffic(state === 'replay' ? 0 : dt);
   sky.position.copy(camera.position);
   stars.position.copy(camera.position);
   audio.update(veh, dt, state === 'race' || state === 'countdown' || state === 'finished' || state === 'replay');
@@ -807,10 +834,24 @@ function tick(dt, draw) {
   ftAcc += dt; ftN++; adaptT += dt;
   if (adaptT > 1) {
     const avg = ftAcc / ftN; ftAcc = 0; ftN = 0; adaptT = 0;
-    if (avg > 1 / 48 && pr > 0.5) { pr = Math.max(0.5, +(pr - 0.1).toFixed(2)); applyPR(); goodSecs = 0; }
+    fpsNow = Math.round(1 / avg);
+    if ($('hFps')) $('hFps').textContent = `${fpsNow} fps · ${renderer.backend.isWebGPUBackend ? 'WebGPU' : 'WebGL 2'} · ${Math.round(pr * 100)}% res · ${Q.label}${autoSteps ? ' (auto-lowered)' : ''}`;
+    if (avg > 1 / 40 && pr <= 0.65 && S.quality === 'auto' && state !== 'menu') { if (++slowSecs >= 2) { slowSecs = 0; stepDown(); } } else slowSecs = 0;
+    if (avg > 1 / 48 && pr > 0.5) { pr = Math.max(0.5, +(pr - 0.15).toFixed(2)); applyPR(); goodSecs = 0; }
     else if (avg < 1 / 57) { if (++goodSecs >= 3 && pr < prMax) { pr = Math.min(prMax, +(pr + 0.05).toFixed(2)); applyPR(); goodSecs = 0; } }
     else goodSecs = 0;
   }
+}
+
+let fpsNow = 0, slowSecs = 0, autoSteps = 0;
+function stepDown() {
+  if (Q.ao) { Q.ao = false; Q.fxaa = true; Q.msaa = 0; makePipeline(); }
+  else if (Q.bloom) { Q.bloom = false; makePipeline(); }
+  else if (world.grass && world.grass.visible) world.grass.visible = false;
+  else if (Q.shadow > 1024) { Q.shadow = 1024; Q.shadowR = 32; setupShadow(); }
+  else return;
+  Q.label = Q.label.replace(/ \(lighter\)$/, '') + ' (lighter)';
+  autoSteps++;
 }
 
 // ---------------- photo mode input ----------------
@@ -831,7 +872,7 @@ renderer.domElement.addEventListener('wheel', e => { if (!photo) return; e.preve
 // ---------------- menu ----------------
 function renderMenu() { renderCams(); renderLocs(); renderStageList(); renderTod(); renderCls(); renderCars(); renderStats(); renderQ(); syncChips(); renderSelInfo(); }
 function renderLocs() {
-  $('locList').innerHTML = LOCATIONS.map((l, i) => l.real && !WV ? '' : `<button class="loc${i === S.loc ? ' on' : ''}" data-i="${i}"><i style="background:${l.road.base}"></i><b>${l.name}</b><small>${l.title}</small></button>`).join('');
+  $('locList').innerHTML = LOCATIONS.map((l, i) => (l.real === true && !WV) || (l.real === 'interstate' && !WVI) ? '' : `<button class="loc${i === S.loc ? ' on' : ''}" data-i="${i}"><i style="background:${l.road.base}"></i><b>${l.name}</b><small>${l.title}</small></button>`).join('');
 }
 const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 function renderCounties() {
@@ -840,8 +881,15 @@ function renderCounties() {
   $('countyList').innerHTML = WV.map((c, i) => !q || c.county.toLowerCase().includes(q) ? `<button class="chip${i === S.county ? ' on' : ''}" data-c="${i}">${esc(c.county)}</button>` : '').join('');
 }
 function renderStageList() {
-  const loc = LOCATIONS[S.loc], wv = isWV() && WV;
-  $('wvBox').hidden = !wv; $('wvCredit').hidden = !wv; $('seedRow').hidden = !!wv;
+  const loc = LOCATIONS[S.loc], wv = isWV() && WV, wvi = isWVI() && WVI;
+  $('wvBox').hidden = !wv; $('wvCredit').hidden = !(wv || wvi); $('seedRow').hidden = !!(wv || wvi);
+  if (wvi) {
+    $('stageList').innerHTML = WVI.map((st, i) => {
+      const b = bestFor(`wvi-${i}`);
+      return `<button class="stg${i === S.stage ? ' on' : ''}" data-i="${i}"><span class="n">${i + 1}</span><span class="t">${esc(st.name)}<br><small style="color:var(--dim);font-weight:400">${esc(st.county)} County · oncoming traffic · no speed limit</small></span><span class="m">${b ? 'Best ' + fmt(b.t) : st.km.toFixed(1) + ' km'}</span></button>`;
+    }).join('');
+    return;
+  }
   if (wv) {
     renderCounties();
     $('stageList').innerHTML = WV[S.county].stages.map((st, i) => {
@@ -915,7 +963,7 @@ $('camList').addEventListener('click', e => { const b = e.target.closest('button
 $('qRow').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   S.quality = b.dataset.q; saveSettings(); renderQ();
-  qKey = S.quality === 'auto' ? (isTouch ? 'medium' : 'high') : S.quality; Q = QUALITY[qKey];
+  qKey = S.quality === 'auto' ? (isTouch ? 'low' : 'medium') : S.quality; Q = { ...QUALITY[qKey] }; autoSteps = 0;
   prMax = Math.min(devicePixelRatio || 1, Q.pr); pr = prMax;
   makePipeline(); setupShadow(); scheduleLoad();
 });
@@ -929,7 +977,7 @@ $('pRestart').onclick = () => { setPaused(false); startRace(); };
 $('pMenu').onclick = () => toMenu();
 $('pPhoto').onclick = () => { photo = true; $('pause').hidden = true; $('photoHint').hidden = false; $('hud').classList.add('off'); const fw = veh.fwdFlat; photoCam.yaw = Math.atan2(fw.x, fw.z) + 2.4; photoCam.pitch = 0.2; photoCam.dist = 7.5; };
 $('rRetry').onclick = () => startRace();
-$('rNext').onclick = () => { if (isWV()) { if (++S.stage >= WV[S.county].stages.length) { S.stage = 0; S.county = (S.county + 1) % WV.length; } } else if (S.seed != null) S.seed = 10000 + Math.floor(Math.random() * 89999); else S.stage = (S.stage + 1) % LOCATIONS[S.loc].stages.length; saveSettings(); $('results').hidden = true; toMenu(); loadStage().then(() => startRace()); };
+$('rNext').onclick = () => { if (isWVI()) S.stage = (S.stage + 1) % WVI.length; else if (isWV()) { if (++S.stage >= WV[S.county].stages.length) { S.stage = 0; S.county = (S.county + 1) % WV.length; } } else if (S.seed != null) S.seed = 10000 + Math.floor(Math.random() * 89999); else S.stage = (S.stage + 1) % LOCATIONS[S.loc].stages.length; saveSettings(); $('results').hidden = true; toMenu(); loadStage().then(() => startRace()); };
 $('rReplay').onclick = () => startReplay();
 $('rMenu').onclick = () => toMenu();
 $('replayExit').onclick = () => endReplay();
@@ -943,17 +991,22 @@ window.claude?.hot?.snapshot?.(() => ({ ...S }));
 
 async function start(data) {
   if (data && typeof data === 'object') for (const k of Object.keys(S)) if (k in data) S[k] = data[k];
+  if (!S.camperDefault) { S.car = CARS.findIndex(c => c.cls === 'rv'); S.camperDefault = 1; saveSettings(); }
   if (!CARS[S.car]) S.car = 0; if (!LOCATIONS[S.loc]) S.loc = 0; if (!CAMS[S.cam]) S.cam = 0;
   bootProg(0.03, 'Loading West Virginia roads');
   await loadWVIndex();
   if (!WV && LOCATIONS[S.loc].real) S.loc = 0;
   if (WV && !WV[S.county]) S.county = 0;
   if (isWV() && !WV[S.county].stages[S.stage]) S.stage = 0;
+  if (!WVI && isWVI()) S.loc = 0;
+  if (isWVI() && !WVI[S.stage]) S.stage = 0;
   clsSel = CARS[S.car].cls;
   bootProg(0.04, 'Starting the WebGPU renderer');
   await renderer.init();
   const webgpu = !!renderer.backend.isWebGPUBackend;
-  $('rendInfo').textContent = webgpu ? 'Rendering with WebGPU.' : "Rendering with WebGL 2, because this browser doesn't offer WebGPU.";
+  $('rendInfo').textContent = webgpu ? 'Rendering with WebGPU.' : S.renderer === 'webgl' ? 'Rendering with WebGL 2, as chosen.' : "Rendering with WebGL 2, because this browser doesn't offer WebGPU.";
+  $('rendRow').innerHTML = [['webgpu', 'WebGPU'], ['webgl', 'WebGL 2']].map(([k, l]) => `<button class="chip${S.renderer === k ? ' on' : ''}" data-r="${k}">${l}</button>`).join('');
+  $('rendRow').onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.r === S.renderer) return; S.renderer = b.dataset.r; saveSettings(); location.reload(); };
   bootProg(0.06, 'Checking for WebGPU compute');
   world.gpu = await Promise.race([initGPU(), new Promise(r => setTimeout(() => r(null), 4000))]);
   bootProg(0.1, 'Building car');

@@ -95,7 +95,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 }
 </style>
 <div id="menu" hidden>
-  <header><h1>APEX <span>RALLY</span></h1><p>Endless special stages · 30 cars · 11 rallies · 220 real West Virginia roads</p></header>
+  <header><h1>APEX <span>RALLY</span></h1><p>Endless stages · 31 vehicles · 220 real West Virginia roads · 20 interstate runs</p></header>
   <nav id="tabs"><button data-tab="stage" class="on">Stage</button><button data-tab="car">Car</button><button data-tab="opts">Settings</button></nav>
   <section class="pane" id="tab-stage">
     <div class="lbl">Rally</div><div class="locs" id="locList"></div>
@@ -105,7 +105,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
       <div class="chips counties" id="countyList"></div>
     </div>
     <div class="lbl">Special stage</div><div class="stages" id="stageList"></div>
-    <p class="credit" id="wvCredit" hidden>Real roads from OpenStreetMap. Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Hills and scenery are generated.</p>
+    <p class="credit" id="wvCredit" hidden>Real roads from OpenStreetMap. Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Hills, scenery and traffic are generated.</p>
     <div class="seed" id="seedRow"><input id="seed" inputmode="numeric" placeholder="Stage code, e.g. 48213" maxlength="9" aria-label="Stage code"><button class="chip" id="randBtn">Random stage</button></div>
     <div class="lbl">Time of day</div><div class="chips" id="todRow"></div>
   </section>
@@ -117,7 +117,10 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   <section class="pane" id="tab-opts" hidden>
     <div class="lbl">Graphics</div><div class="chips" id="qRow"></div>
     <p style="color:var(--dim);font-size:13px;margin:8px 0 0">Auto picks a tier for your device and keeps the frame rate high by adjusting resolution as you drive. High and Ultra add ambient occlusion.</p>
+    <div class="lbl">Renderer</div>
+    <div class="chips" id="rendRow"></div>
     <p id="rendInfo" style="color:var(--dim);font-size:13px;margin:6px 0 0"></p>
+    <p style="color:var(--dim);font-size:13px;margin:4px 0 0">Changing the renderer reloads the page. Press F while driving to see the frame rate.</p>
     <div class="lbl">Camera</div>
     <p style="color:var(--dim);font-size:13px;margin:0 0 8px">Now: <b id="camNow" style="color:var(--ink)"></b>. In a stage, C or the CAM button cycles through all of them, Shift+C goes back.</p>
     <div class="chips" id="camGroups"></div>
@@ -130,7 +133,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
     <div class="keys">
       <kbd>W / ↑</kbd><span>Throttle</span><kbd>S / ↓</kbd><span>Brake, hold to reverse</span><kbd>A D / ← →</kbd><span>Steer</span>
       <kbd>Space</kbd><span>Handbrake</span><kbd>C / Shift+C</kbd><span>Next / previous camera (224 views)</span><kbd>R</kbd><span>Reset to road (+5 s)</span>
-      <kbd>Esc / P</kbd><span>Pause</span><kbd>H</kbd><span>Hide the HUD</span><kbd>Gamepad</kbd><span>RT/LT, stick, A handbrake, Y camera</span>
+      <kbd>Esc / P</kbd><span>Pause</span><kbd>H</kbd><span>Hide the HUD</span><kbd>F</kbd><span>Show the frame rate</span><kbd>Gamepad</kbd><span>RT/LT, stick, A handbrake, Y camera</span>
     </div>
   </section>
   <footer><div id="selInfo"></div><button class="go" id="goBtn">Start stage</button></footer>
@@ -195,6 +198,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
     <div id="hSpd">0</div><div id="hUnit">KM/H</div><div id="hGear">1</div>
   </div>
   <div id="hMsg"></div>
+  <div id="hFps" class="hbox" hidden style="position:absolute;right:16px;top:172px;padding:4px 8px;font:600 12px Barlow,sans-serif"></div>
   <div id="hHint" class="hbox"></div>
   <div id="hBtns"><button id="hCam" aria-label="Change camera">CAM</button><button id="hPause" aria-label="Pause">II</button></div>
 </div>

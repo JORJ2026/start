@@ -135,7 +135,7 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
     if (dist < p.wFlat) {
       var hh = qy;
       if (p.snowB > 0.0) { hh += p.snowB * sin(3.14159265 * clamp((dist - (hw + 0.6)) / 3.6, 0.0, 1.0)); }
-      else if (dist > hw + 0.4) { hh -= 0.18 * sstep(hw + 0.4, p.wFlat, dist); }
+      else if (dist > hw + 0.4 && p.pad0 < 0.5) { hh -= 0.18 * sstep(hw + 0.4, p.wFlat, dist); }
       h = hh;
     } else if (dist < p.wFlat + p.blendW) {
       var base = qy;
@@ -168,7 +168,7 @@ export async function gpuHeightfield(gpu, W, T, params) {
   W.noisePerms.forEach((pp, t) => perm.set(pp, t * 512));
   const u = new Float32Array(24);
   u.set([T.x0, T.z0, T.cs, T.nx, T.nz, params.amp, params.sc, params.ra, params.detail, params.hw, params.wFlat, params.blendW,
-    params.snowB, params.EB, T.x1, T.z1, T.x0, T.z0, gnx, gnz, rc, n, 0, 0]);
+    params.snowB, params.EB, T.x1, T.z1, T.x0, T.z0, gnx, gnz, rc, n, params.dual ? 1 : 0, 0]);
   const mk = (data, usage) => { const b = device.createBuffer({ size: Math.max(16, Math.ceil(data.byteLength / 4) * 4), usage: usage | GPUBufferUsage.COPY_DST }); device.queue.writeBuffer(b, 0, data); return b; };
   const S = GPUBufferUsage.STORAGE;
   const bufs = [mk(u, GPUBufferUsage.UNIFORM), mk(perm, S), mk(road, S), mk(counts, S), mk(idx, S)];
