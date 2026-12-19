@@ -1,5 +1,11 @@
 # OffCourseRally (formerly TURFBURNER) changelog — Produced by Jack Orville Rose Jr.
 
+
+## v2.2 — Fantasy maps
+- **Fantasy** category with 20 maps in five realms: Toadstool forests in Mushroom Hollow, crystal spires in the Crystal Wastes, red-leaved trees under the Ember Peaks, ice-blue trees in Frostfae Wood and golden ruins in Goldleaf Vale
+- Three new skies: Faerie Light, Ember Sky and Moonlit
+- New scenery from the shared kit: giant toadstools, crystal spires, and trees with glowing violet, ember red, frost blue and gold leaves
+- Every fantasy map has its own photo, route outline and facts
 ## v2.1 — New look
 - Menus are painted tee signs: deep green boards, cream lettering, square corners. Paperwork (results, pause, questions) is a cream scorecard
 - **Stage scorecard:** your splits run across like holes, your record is par, splits faster than the record are boxed and slower ones are red

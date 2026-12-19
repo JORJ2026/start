@@ -34,6 +34,9 @@ export const TOD = {
   afternoon:{ el: 34, az: 215, sun: 0xfff0d0, sunI: 4.4, hemiI: 1.2, sky: 0x9cc0e8, gnd: 0x6a6048, fog: 0xc8d6e2, fogN: 130, fogF: 1350, exp: 0.5, turb: 6, ray: 2.3 },
   golden:   { el: 14, az: 240, sun: 0xffc078, sunI: 3.8, hemiI: 1.0, sky: 0xb0acc8, gnd: 0x5e5040, fog: 0xe8c8a0, fogN: 90, fogF: 1150, exp: 0.62, turb: 8, ray: 2.8 },
   twilight: { el: 2,  az: 255, sun: 0xff9a70, sunI: 1.3, hemiI: 0.62, sky: 0x6a709a, gnd: 0x2a2a30, fog: 0x6a6a86, fogN: 50, fogF: 750, exp: 0.82, turb: 10, ray: 3.5 },
+  faerie:   { el: 6,  az: 230, sun: 0xff9ad8, sunI: 2.2, hemiI: 1.05, sky: 0x9a7ad8, gnd: 0x3a3050, fog: 0xb89ad8, fogN: 50, fogF: 720, exp: 0.78, turb: 10, ray: 3.4 },
+  ember:    { el: 5,  az: 260, sun: 0xff6a2a, sunI: 3.0, hemiI: 0.8, sky: 0xa0605a, gnd: 0x3a2018, fog: 0xc8603a, fogN: 50, fogF: 760, exp: 0.75, turb: 16, ray: 3.8 },
+  moonlit:  { el: 42, az: 150, sun: 0xb8c8ff, sunI: 1.3, hemiI: 0.62, sky: 0x2c3a6a, gnd: 0x10141c, fog: 0x1a2440, fogN: 40, fogF: 540, exp: 0.85, night: true },
   night:    { el: 38, az: 200, sun: 0x8fa8ff, sunI: 0.75, hemiI: 0.42, sky: 0x24304f, gnd: 0x0a0c10, fog: 0x070a12, fogN: 30, fogF: 420, exp: 0.75, night: true },
 };
 
@@ -243,6 +246,37 @@ export const WORLDS = [
 ];
 
 
+// Fantasy realms. They hold no regular stages; the 20 fantasy maps below use them.
+export const FANTASY_REALMS = [
+  { id: 'fmh', name: 'Mushroom Hollow', country: 'Fantasy', code: 'FX', fantasy: true,
+    blurb: 'Toadstools taller than houses, violet trees and soft teal moss.',
+    terrain: { amp: 14, scale: 260, ridge: 0.15, rim: 40, micro: 0.45 },
+    ground: { a: 0x2f6a4a, b: 0x3d7a52, c: 0x4a6a7a, rock: 0x6a6080, dirt: 0x5a3c5a },
+    off: 'grass', flora: [['toadstool', 0.55], ['glowleaf', 0.35], ['bush', 0.4], ['fern', 0.45], ['rock', 0.15]], tuft: 0x4a9a6a, water: 0.14, hw: 3.2, stages: [] },
+  { id: 'fcw', name: 'Crystal Wastes', country: 'Fantasy', code: 'FX', fantasy: true,
+    blurb: 'Lilac sand and glass, with crystal spires that ring in the wind.',
+    terrain: { amp: 22, scale: 300, ridge: 0.4, rim: 70, micro: 0.5 },
+    ground: { a: 0xb8a6c8, b: 0xa898bc, c: 0xcfc2da, rock: 0x8878a0, dirt: 0xc8b4d0 },
+    off: 'dune', flora: [['crystal', 0.6], ['rock', 0.6], ['deadtree', 0.08]], tuft: 0x9a8ab0, hw: 3.6, jumps: 1.3, stages: [] },
+  { id: 'fep', name: 'Ember Peaks', country: 'Fantasy', code: 'FX', fantasy: true,
+    blurb: 'Black ash slopes, red-leaved trees and a mountain that is still warm.',
+    terrain: { amp: 32, scale: 340, ridge: 0.5, rim: 110, micro: 0.7 },
+    ground: { a: 0x3a2a26, b: 0x4a3026, c: 0x6a3a22, rock: 0x2a2426, dirt: 0x5a2a1a },
+    off: 'scrub', flora: [['emberleaf', 0.4], ['deadtree', 0.3], ['rock', 0.85]], tuft: 0x8a4a2a, hw: 3.3, jumps: 1.4, stages: [] },
+  { id: 'fff', name: 'Frostfae Wood', country: 'Fantasy', code: 'FX', fantasy: true,
+    blurb: 'White-barked trees with ice-blue leaves, deep snow and lights that follow you.',
+    terrain: { amp: 24, scale: 300, ridge: 0.3, rim: 80, micro: 0.5 },
+    ground: { a: 0xdfe8f2, b: 0xcfdceb, c: 0xeef3f8, rock: 0x7a8aa0, dirt: 0xa8b8cc, snowAll: true },
+    off: 'deepsnow', flora: [['frostleaf', 0.8], ['spruce', 0.35, 'snow'], ['crystal', 0.2], ['rock', 0.1]], tuft: null, water: 0.1, hw: 3.3, stages: [] },
+  { id: 'fgv', name: 'Goldleaf Vale', country: 'Fantasy', code: 'FX', fantasy: true,
+    blurb: 'Emerald grass, golden trees and the broken roads of an old kingdom.',
+    terrain: { amp: 18, scale: 280, ridge: 0.2, rim: 50, micro: 0.4 },
+    ground: { a: 0x3f7a2a, b: 0x4f8a30, c: 0x7a9a3a, rock: 0xa89a80, dirt: 0x9a7a4a },
+    off: 'grass', flora: [['goldleaf', 0.6], ['glowleaf', 0.08], ['oak', 0.2], ['bush', 0.4], ['rock', 0.2]], tuft: 0x6aa03a, water: 0.18, hw: 3.4, stages: [] },
+];
+WORLDS.push(...FANTASY_REALMS);
+export const PLACES = WORLDS.length - FANTASY_REALMS.length; // real places come first
+
 WORLDS.forEach((w, wi) => w.stages.forEach((s, si) => { s.world = wi; s.idx = si; s.id = w.id + (si + 1); }));
 // off-road maps: trails, riverbeds, quarries and dunes. name | place | length | twist | hills | width | water | time | weather | surfaces (from:kind) | bumps | jumps | description
 const OFFROAD = `Boneyard Quarry|uaz|1700|0.95|1.1|3.0||afternoon|clear|0:dirt,0.3:gravel,0.5:dirt,0.8:sand|2.4|2.2|Round the benches of an old stone pit, with drops between the levels.
@@ -266,7 +300,29 @@ Coffee Hill Descent|bra|1800|0.95|2|2.7|0.1|afternoon|showers|0:dirt,0.45:mud,0.
 Fjord Sheep Path|nor|1700|0.95|1.5|2.5|0.12|day|flurries|0:snow,0.5:gravel,0.7:snow|2.2|1.2|A ledge, a lot of snow and the sea far below.
 Continental Divide|uco|2300|0.9|1.5|2.8|0.1|morning|intervals|0:dirt,0.3:gravel,0.55:mud,0.65:dirt,0.9:snow|2.4|1.8|The longest trail here, over the pass and into the snow.`;
 export const OFFROAD_STAGES = OFFROAD.split('\n').map((l, i) => { const a = l.split('|'), world = WORLDS.findIndex((w) => w.id === a[1]); return { id: 'off' + (i + 1), idx: i, off: true, world, name: a[0], seed: 90210 + i * 37, len: +a[2], twist: +a[3], amp: +a[4], hw: +a[5], ...(a[6] ? { water: +a[6] } : {}), tod: a[7], wx: a[8], surf: a[9].split(',').map((q) => { const [f, s] = q.split(':'); return [+f, s]; }), rough: +a[10], jumps: +a[11], blurb: a[12] }; });
-export const ALL_STAGES = WORLDS.flatMap(w => w.stages).concat(OFFROAD_STAGES);
+// fantasy maps, same columns as the off-road list
+const FANTASY = `Toadstool Twist|fmh|1700|1|1|2.8|0.12|faerie|mist|0:dirt,0.4:mud,0.6:dirt|1.6|1|Round the stems, under the caps, and never touch the red ones.
+Spore Lantern Lane|fmh|1900|0.85|0.9|3|0.1|moonlit|clear|0:dirt,0.5:gravel,0.75:dirt|1.4|1.2|The mushrooms light the way. Mostly.
+Gnome Ford|fmh|1600|0.9|0.8|2.8|0.3|morning|drizzle|0:mud,0.3:dirt,0.6:mud|1.8|0.8|Three streams, two bridges and one very small toll keeper.
+Puffball Hop|fmh|1800|0.8|1.3|3|0.12|faerie|clear|0:fairway,0.4:dirt,0.7:fairway|1.6|2.4|Crest after crest of soft green humps. Some of them sneeze.
+Prism Run|fcw|2000|0.7|1.2|3.4||moonlit|clear|0:sand,0.4:gravel,0.7:sand|1.8|1.6|Long lilac flats between spires that ring as you pass.
+Shardfall Flats|fcw|2200|0.6|0.9|3.6||day|haze|0:gravel,0.5:sand|2|1.4|Fast and open, with sharp things lying about.
+Moonglass Canyon|fcw|1900|0.95|1.6|3||twilight|clear|0:gravel,0.35:ice,0.5:gravel|2.2|1.2|The canyon floor is glass in places. You will find out which places.
+Singing Spires|fcw|2100|0.85|1.4|3.2||golden|blowdust|0:sand,0.3:gravel,0.65:sand|2|2|Wind through the crystals plays a tune nobody can name.
+Dragon's Spine|fep|2300|0.9|2|2.8||ember|clear|0:gravel,0.4:dirt,0.7:gravel|2.6|2|Up and down the ridges of something that may only be asleep.
+Cinder Gate|fep|1700|1|1.4|2.7||dusk|smoke|0:gravel,0.5:looseg|2.4|1.2|Black gravel, red sky, and a gate nobody remembers building.
+Ashfall Switchbacks|fep|2000|1.05|2.2|2.6||ember|haze|0:looseg,0.3:gravel,0.7:looseg|2.2|0.8|Hairpin after hairpin up a mountain that is still warm.
+Wyrm Hollow|fep|1800|0.9|1.5|2.9||moonlit|drystorm|0:dirt,0.4:gravel,0.75:dirt|2.4|1.6|A valley shaped like a sleeping tail. Keep the engine quiet.
+Winterwisp Trail|fff|1800|0.9|1|2.8||moonlit|lightsnow|0:snow,0.5:ice,0.65:snow|1.6|1|Little lights follow the car. They are not headlights.
+Frozen Harp|fff|2000|0.8|1.2|3|0.15|dawn|clear|0:snow,0.35:ice,0.6:snow|1.4|1.2|Across a lake of ice that hums under the tyres.
+Rime Crown|fff|2200|0.95|1.8|2.8||day|flurries|0:snow,0.5:gravel,0.7:snow|2|1.6|A climb to the frost queen's hill and a very cold way down.
+Aurora Sledway|fff|2400|0.75|1.4|3.2||faerie|clear|0:snow,0.4:ice,0.6:snow|1.6|2|The long one, under a sky that keeps changing colour.
+Elder Oak Road|fgv|1900|0.8|1|3.2|0.1|golden|clear|0:gravel,0.4:tarmac,0.6:gravel|1.4|1|Old paving under gold leaves, past trees older than the road.
+Fairy Ring Sprint|fgv|1500|1|0.8|2.8|0.1|faerie|mist|0:fairway,0.5:dirt|1.4|0.8|Round and round the rings. Try not to wake anyone.
+Lost Kingdom Stair|fgv|2100|1|1.9|2.8||afternoon|intervals|0:tarmac,0.3:gravel,0.55:tarmac,0.8:looseg|2|1.4|Broken steps of an old road up to a castle nobody lives in.
+Sunken Causeway|fgv|2200|0.75|0.7|3|0.32|morning|groundfog|0:gravel,0.35:mud,0.55:gravel|1.6|1.2|A stone road across a drowned valley. The water is rising, slowly.`;
+export const FANTASY_STAGES = FANTASY.split('\n').map((l, i) => { const a = l.split('|'), world = WORLDS.findIndex((w) => w.id === a[1]); return { id: 'fan' + (i + 1), idx: i, off: true, fantasy: true, world, name: a[0], seed: 77001 + i * 41, len: +a[2], twist: +a[3], amp: +a[4], hw: +a[5], ...(a[6] ? { water: +a[6] } : {}), tod: a[7], wx: a[8], surf: a[9].split(',').map((q) => { const [f, s] = q.split(':'); return [+f, s]; }), rough: +a[10], jumps: +a[11], blurb: a[12] }; });
+export const ALL_STAGES = WORLDS.flatMap(w => w.stages).concat(OFFROAD_STAGES, FANTASY_STAGES);
 
 // Weather types. p: precipitation kind, pi: amount, dim: light factor, fog: visibility factor or fogAbs [near, far],
 // wet: 1 rain / 2 snow, wk: how slippery, wind: gust strength, light: lightning
@@ -312,10 +368,10 @@ export const WX = {
   blackice: { name: 'Black ice', frost: true },
   dynamic: { name: 'Changeable' },
 };
-export const HAZ = { uaz: 'sand', uco: 'ice', ufl: 'sand', uak: 'ice', uhi: 'mud', isl: 'sand', ita: 'looseg', arg: 'mud', can: 'mud', gre: 'sand', mar: 'sand', nor: 'ice', tha: 'mud', bra: 'mud', irl: 'mud', usa: 'sand', sco: 'mud', fin: 'mud', ken: 'sand', fra: 'ice', swe: 'ice', aus: 'sand', jpn: 'mud', mex: 'sand', nzl: 'mud' };
-export const ANIMALS = { uaz: 'cow', uco: 'deer', ufl: 'deer', uak: 'deer', uhi: 'cow', isl: 'cow', ita: 'cow', arg: 'cow', can: 'deer', gre: 'cow', mar: 'cow', nor: 'deer', tha: 'cow', bra: 'cow', irl: 'cow', usa: 'deer', sco: 'cow', fin: 'deer', ken: 'zebra', fra: 'cow', swe: 'deer', aus: 'roo', jpn: 'deer', mex: 'cow', nzl: 'cow' };
-export const LANDMARK = { uaz: 'watertower', uco: 'cabin', ufl: 'watertower', uak: 'cabin', uhi: 'hut', isl: 'cabin', ita: 'tower', arg: 'windmill', can: 'cabin', gre: 'tower', mar: 'tower', nor: 'cabin', tha: 'torii', bra: 'watertower', irl: 'tower', usa: 'watertower', sco: 'tower', fin: 'cabin', ken: 'hut', fra: 'tower', swe: 'cabin', aus: 'windmill', jpn: 'torii', mex: 'hut', nzl: 'windmill' };
-export const WALLS = { irl: 1, ita: 1, gre: 1, isl: 1, sco: 1, nzl: 1, fra: 1, jpn: 1 };
+export const HAZ = { uaz: 'sand', uco: 'ice', ufl: 'sand', uak: 'ice', uhi: 'mud', isl: 'sand', ita: 'looseg', arg: 'mud', can: 'mud', gre: 'sand', mar: 'sand', nor: 'ice', tha: 'mud', bra: 'mud', irl: 'mud', usa: 'sand', sco: 'mud', fin: 'mud', ken: 'sand', fra: 'ice', swe: 'ice', aus: 'sand', jpn: 'mud', mex: 'sand', nzl: 'mud', fmh: 'mud', fcw: 'sand', fep: 'looseg', fff: 'ice', fgv: 'mud' };
+export const ANIMALS = { uaz: 'cow', uco: 'deer', ufl: 'deer', uak: 'deer', uhi: 'cow', isl: 'cow', ita: 'cow', arg: 'cow', can: 'deer', gre: 'cow', mar: 'cow', nor: 'deer', tha: 'cow', bra: 'cow', irl: 'cow', usa: 'deer', sco: 'cow', fin: 'deer', ken: 'zebra', fra: 'cow', swe: 'deer', aus: 'roo', jpn: 'deer', mex: 'cow', nzl: 'cow', fmh: 'deer', fcw: 'deer', fep: 'deer', fff: 'deer', fgv: 'deer' };
+export const LANDMARK = { uaz: 'watertower', uco: 'cabin', ufl: 'watertower', uak: 'cabin', uhi: 'hut', isl: 'cabin', ita: 'tower', arg: 'windmill', can: 'cabin', gre: 'tower', mar: 'tower', nor: 'cabin', tha: 'torii', bra: 'watertower', irl: 'tower', usa: 'watertower', sco: 'tower', fin: 'cabin', ken: 'hut', fra: 'tower', swe: 'cabin', aus: 'windmill', jpn: 'torii', mex: 'hut', nzl: 'windmill', fmh: 'hut', fcw: 'tower', fep: 'tower', fff: 'cabin', fgv: 'tower' };
+export const WALLS = { irl: 1, ita: 1, gre: 1, isl: 1, sco: 1, nzl: 1, fra: 1, jpn: 1, fgv: 1 };
 export const LIVERIES = ['Solid', 'Racing stripe', 'Two-tone', 'Side flash', 'Chequer band'];
 export const FINISHES = ['Gloss', 'Matte', 'Metallic', 'Pearl'];
 export const CAMS = ['Chase', 'Chase far', 'Chase low', 'Chase high', 'Hood', 'Driving seat', 'Passenger seat', 'Bumper', 'Roof', 'Front wheel', 'Rear wheel', 'Rear view', 'Left side', 'Right side', 'Facing back', 'Top-down', 'Helicopter', 'Trackside TV', 'Orbit', 'Drone lead', 'Corner scout', 'Drone chase', 'Fly-by', 'Crane', 'Tracking dolly', 'Wheel arch', 'Film director'];

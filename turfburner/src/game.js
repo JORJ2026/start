@@ -3405,7 +3405,7 @@ function yh(s, t) {
       h.multiplyScalar(y);
     },
     blend: 26,
-    ditch: s.id === 'sweden' ? 0 : 0.35,
+    ditch: (s.id === 'sweden' || s.id === 'fx-frost') ? 0 : 0.35,
     waterLevel: r,
     ice: !!e.ice,
     bunker: s.bunkers ? l : null,
@@ -3548,6 +3548,9 @@ var _n = {
     aurora: { name: 'Aurora Night', top: 264724, hor: 1058874, fog: 662052, near: 30, far: 260, sun: 10479816, sunI: 0.4, elev: 40, hemiSky: 3832426, hemiGnd: 1053724, hemiI: 0.6, grip: 0.94, night: !0, aurora: !0 },
     windy: { name: 'Gale', top: 5932736, hor: 13161692, fog: 12635350, near: 110, far: 540, sun: 16773340, sunI: 2.1, elev: 40, hemiSky: 13951728, hemiGnd: 5592382, hemiI: 1.2, grip: 0.97, wind: 0.85 },
     fog: { name: 'Fog', top: 11054514, hor: 13159632, fog: 12830667, near: 18, far: 160, sun: 16777215, sunI: 0.7, elev: 45, hemiSky: 14738664, hemiGnd: 6316122, hemiI: 1.5, grip: 0.95 },
+    faerie: { name: 'Faerie Light', top: 0x3a2a6a, hor: 0xd89ae0, fog: 0xb88ad0, near: 60, far: 420, sun: 0xffa8e0, sunI: 1.7, elev: 9, hemiSky: 0xd8b0ff, hemiGnd: 0x3a3050, hemiI: 1.1, grip: 0.97 },
+    ember: { name: 'Ember Sky', top: 0x3a0e0a, hor: 0xe0582a, fog: 0xb04a2a, near: 60, far: 440, sun: 0xff7a30, sunI: 2.2, elev: 7, hemiSky: 0xff9a6a, hemiGnd: 0x3a1a10, hemiI: 0.9, grip: 0.99 },
+    moonlit: { name: 'Moonlit', top: 0x08102a, hor: 0x2a3a6a, fog: 0x1a2648, near: 40, far: 300, sun: 0xb8c8ff, sunI: 0.7, elev: 45, hemiSky: 0x5a6aa8, hemiGnd: 0x10141c, hemiI: 0.75, grip: 0.97, night: !0 },
     golden: { name: 'Golden Hour', top: 4876968, hor: 16037754, fog: 15251596, near: 120, far: 560, sun: 16760954, sunI: 2.4, elev: 12, hemiSky: 16767408, hemiGnd: 5916214, hemiI: 1, grip: 1 },
     haze: { name: 'Hazy Heat', top: 7314384, hor: 15129796, fog: 14735039, near: 70, far: 420, sun: 16773328, sunI: 2.3, elev: 64, hemiSky: 15788248, hemiGnd: 6970436, hemiI: 1.2, grip: 0.98 },
     safari: { name: 'Safari Sun', top: 3111120, hor: 14209200, fog: 13946032, near: 150, far: 700, sun: 16773324, sunI: 2.8, elev: 58, hemiSky: 15266047, hemiGnd: 8018490, hemiI: 1.1, grip: 1 },
@@ -4274,7 +4277,7 @@ function cy(s = 5, t = 0.55, e = 0.07) {
   return r;
 }
 function ff(s, t, e, n, i, r) {
-  if (!r || e.id === 'sweden') return null;
+  if (!r || (e.id === 'sweden' || e.id === 'fx-frost')) return null;
   let a = e.id === 'kenya',
     o = cy(a ? 7 : 8, a ? 0.9 : 0.42, a ? 0.045 : 0.06),
     l = new Ye({ vertexColors: !0 });
@@ -4687,7 +4690,7 @@ function mf(s, t) {
   ((I.frustumCulled = !1), !x && !r.precip && a.add(I));
   let L = { cx: e.px[Math.round(e.n / 2)], cz: e.pz[Math.round(e.n / 2)], y: Math.max(e.py[Math.round(e.n / 2)]) + 35, ph: Array.from({ length: 24 }, () => [t.range(0, 6.28), t.range(20, 60), t.range(-6, 6)]) },
     D = py[i.id] || (x ? 'fireflies' : null),
-    W = ['sweden', 'norway', 'iceland', 'canada', 'switzerland'].includes(i.id) && (r.name === 'Snowfall' || r.name === 'Arctic Sun' || r.name === 'Night' || i.id === 'sweden'),
+    W = ['sweden', 'norway', 'iceland', 'canada', 'switzerland'].includes(i.id) && (r.name === 'Snowfall' || r.name === 'Arctic Sun' || r.name === 'Night' || (i.id === 'sweden' || i.id === 'fx-frost')),
     tt = s.surface.loose > 0.5,
     Y = {
       puddle: new Te({ color: 3815988, roughness: 0.05, metalness: 0.3, transparent: !0, opacity: 0.75, envMapIntensity: 1.4 }),
@@ -5015,7 +5018,7 @@ var fo = class {
       i.add(this.sun.target),
       (this.detail = $d(this.def.seed & 255)),
       i.add(this.terrain.buildMeshes(this.detail)),
-      kRich(this.quality) && RICH.ground(this.terrain.material, { q: kRich(this.quality), soil: t.palette.shoulder.getHex(), rock: t.palette.rock.getHex(), soilAmt: t.id === 'sweden' ? 0 : 0.5, cliff: 0.3 }),
+      kRich(this.quality) && RICH.ground(this.terrain.material, { q: kRich(this.quality), soil: t.palette.shoulder.getHex(), rock: t.palette.rock.getHex(), soilAmt: (t.id === 'sweden' || t.id === 'fx-frost') ? 0 : 0.5, cliff: 0.3 }),
       (this.roadMesh = Jd(n, this.def.surface, this.def.seed & 1023, e.precip === 'rain' || !!e.wet || this.weatherB?.precip === 'rain')),
       i.add(this.roadMesh),
       kRich(this.quality) && RICH.road(this.roadMesh.material, this.def.surface === 'tarmac' ? 'tarmac' : this.def.surface === 'snow' ? 'snow' : this.def.surface === 'sand' ? 'sand' : 'gravel', { q: kRich(this.quality) }),
@@ -8880,10 +8883,54 @@ Nowhere Near|australia|3400|jumps|dusk|reddirt|1.5|10|1.8|The long one, and nobo
     track: Object.assign({}, R, { width: 5, minR: Math.max(11, R.minR * f.minR), maxR: Math.max(60, R.maxR * f.maxR), straightMin: Math.max(12, R.straightMin * 0.7), straightMax: Math.max(45, R.straightMax * f.s), hairpinChance: Math.min(0.26, Math.max(0.02, R.hairpinChance) * f.hp), maxGrade: Math.min(0.17, R.maxGrade * 1.35), crestRate: 0.1 + j * 0.14, jumpRate: kcl(0.25 + j * 0.2, 0, 0.75), bump: +a[7] / 100 }) });
   return { id: 'offroad-' + (i + 1), world: a[1], index: i, name: a[0], length: +a[2], char: c, surface: a[5], weather: a[4], weather2: null, changeAt: 0.5, seed: Mr('offcourse:off:' + i + ':' + a[0]), expert: false, off: true, land, blurb: a[9] };
 });
+
+// ---- fantasy: 20 maps in five made-up realms, built on real places with their own colours, skies and scenery
+const K_REALM = {
+  'fx-mush': { base: 'japan', name: 'Mushroom Hollow', blurb: 'Toadstools taller than houses, violet trees and soft teal moss.', offroad: 'forest', pal: [[0.18, 0.42, 0.3], [0.24, 0.48, 0.34], [0.36, 0.3, 0.48], 0.3, [0.42, 0.38, 0.52], [0.36, 0.24, 0.36], [0.3, 0.36, 0.3], [0.2, 0.32, 0.34]],
+    props: [{ t: 'broadleaf', n: 34, near: 7, far: 160, clump: 0.5 }, { t: 'cherry', n: 16, near: 8, far: 160, clump: 0.4 }, { t: 'bush', n: 30, near: 4, far: 70 }, { t: 'rock', n: 10, near: 6, far: 90 }], ktree: { broadleaf: 'toadstool', cherry: 'glowleaf' }, weather: [{ w: 3, v: 'faerie' }, { w: 2, v: 'mist' }, { w: 1, v: 'moonlit' }] },
+  'fx-crystal': { base: 'egypt', name: 'Crystal Wastes', blurb: 'Lilac sand and glass, with crystal spires that ring in the wind.', offroad: 'sand', pal: [[0.72, 0.65, 0.78], [0.66, 0.6, 0.74], [0.8, 0.76, 0.84], 0.4, [0.54, 0.47, 0.63], [0.78, 0.7, 0.82], [0.8, 0.74, 0.86], [0.6, 0.55, 0.72]],
+    props: [{ t: 'cactus', n: 40, near: 6, far: 170, clump: 0.5 }, { t: 'rock', n: 26, near: 6, far: 120 }, { t: 'boulder', n: 6, near: 12, far: 140 }], ktree: { cactus: 'crystal' }, weather: [{ w: 2, v: 'moonlit' }, { w: 2, v: 'haze' }, { w: 1, v: 'golden' }] },
+  'fx-ember': { base: 'iceland', name: 'Ember Peaks', blurb: 'Black ash slopes, red-leaved trees and a mountain that is still warm.', offroad: 'heather', pal: [[0.22, 0.16, 0.15], [0.29, 0.19, 0.15], [0.42, 0.22, 0.13], 0.35, [0.17, 0.14, 0.15], [0.35, 0.17, 0.1], [0.3, 0.2, 0.16], [0.26, 0.15, 0.13]],
+    props: [{ t: 'broadleaf', n: 22, near: 7, far: 150, clump: 0.4 }, { t: 'pine', n: 14, near: 8, far: 150 }, { t: 'rock', n: 30, near: 5, far: 120 }, { t: 'boulder', n: 8, near: 10, far: 140 }], ktree: { broadleaf: 'emberleaf', pine: 'deadtree' }, weather: [{ w: 3, v: 'ember' }, { w: 1, v: 'dusk' }, { w: 1, v: 'haze' }] },
+  'fx-frost': { base: 'sweden', name: 'Frostfae Wood', blurb: 'White-barked trees with ice-blue leaves, deep snow and lights in the sky.', offroad: 'deepsnow', pal: [[0.86, 0.9, 0.95], [0.8, 0.86, 0.92], [0.92, 0.95, 0.98], 0.2, [0.48, 0.54, 0.63], [0.66, 0.72, 0.8], [0.8, 0.85, 0.9], [0.7, 0.76, 0.86]],
+    props: [{ t: 'birch', n: 40, near: 6, far: 170, clump: 0.5 }, { t: 'snowpine', n: 16, near: 8, far: 170 }, { t: 'cactus', n: 8, near: 8, far: 120 }, { t: 'rock', n: 6, near: 6, far: 90 }], ktree: { birch: 'frostleaf', cactus: 'crystal' }, weather: [{ w: 2, v: 'aurora' }, { w: 2, v: 'snowfall' }, { w: 1, v: 'faerie' }] },
+  'fx-gold': { base: 'ireland', name: 'Goldleaf Vale', blurb: 'Emerald grass, golden trees and the broken roads of an old kingdom.', offroad: 'lawn', pal: [[0.25, 0.48, 0.17], [0.31, 0.54, 0.19], [0.48, 0.6, 0.23], 0.25, [0.66, 0.6, 0.5], [0.6, 0.48, 0.29], [0.4, 0.5, 0.3], [0.3, 0.46, 0.24]],
+    props: [{ t: 'broadleaf', n: 34, near: 7, far: 170, clump: 0.4 }, { t: 'cherry', n: 4, near: 8, far: 140 }, { t: 'bush', n: 24, near: 4, far: 70 }, { t: 'rock', n: 12, near: 6, far: 100 }, { t: 'boulder', n: 5, near: 10, far: 120 }], ktree: { broadleaf: 'goldleaf', cherry: 'glowleaf' }, weather: [{ w: 2, v: 'golden' }, { w: 1, v: 'faerie' }, { w: 1, v: 'mist' }] },
+};
+for (const [id, r] of Object.entries(K_REALM)) { const b = nn[r.base]; r.land = Object.assign({}, b, { id, name: r.name, rally: r.name, blurb: r.blurb, fantasy: true, offroad: r.offroad, ktree: r.ktree, weather: r.weather, props: r.props, landmark: { 'fx-mush': 'peak', 'fx-crystal': 'peak', 'fx-ember': 'volcano', 'fx-frost': 'matterhorn', 'fx-gold': 'castle' }[id],
+  palette: { grass: _t(...r.pal[0]), grass2: _t(...r.pal[1]), dry: _t(...r.pal[2]), dryAmt: r.pal[3], rock: _t(...r.pal[4]), shoulder: _t(...r.pal[5]), shore: _t(...r.pal[6]), far: _t(...r.pal[7]) },
+  realism: Object.assign({}, b.realism, { posts: null, fence: null }) }); }
+// a pennant for the realms instead of a country flag
+for (const [id, r] of Object.entries(K_REALM)) pf[id] = (() => { const c = document.createElement('canvas'); c.width = 60; c.height = 40; const g = c.getContext('2d'); g.fillStyle = { 'fx-mush': '#5a3c7a', 'fx-crystal': '#8a78b0', 'fx-ember': '#7a1e12', 'fx-frost': '#3a6a9a', 'fx-gold': '#2f6a2a' }[id]; g.fillRect(0, 0, 60, 40); g.fillStyle = '#f2e6a0'; g.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, q = k % 2 ? 6 : 14; g.lineTo(30 + Math.cos(a) * q, 20 + Math.sin(a) * q); } g.fill(); return c.toDataURL(); })();
+const K_FAN = `Toadstool Twist|fx-mush|2300|twisty|faerie|dirt|1.0|7|0.6|Round the stems, under the caps, and never touch the red ones.
+Spore Lantern Lane|fx-mush|2500|mixed|moonlit|dirt|1.0|7|0.8|The mushrooms light the way. Mostly.
+Gnome Ford|fx-mush|2200|technical|mist|dirt|0.9|8|0.5|Three streams, two bridges and one very small toll keeper.
+Puffball Hop|fx-mush|2400|jumps|faerie|fairway|1.3|7|2.0|Crest after crest of soft green humps. Some of them sneeze.
+Prism Run|fx-crystal|2800|fast|moonlit|sand|1.2|7|1.2|Long lilac flats between spires that ring as you pass.
+Shardfall Flats|fx-crystal|3000|fast|haze|gravel|0.9|7|1.0|Fast and open, with sharp things lying about.
+Moonglass Canyon|fx-crystal|2500|technical|moonlit|gravel|1.5|8|0.8|The canyon floor is glass in places. You will find out which places.
+Singing Spires|fx-crystal|2700|mixed|golden|sand|1.3|8|1.4|Wind through the crystals plays a tune nobody can name.
+Dragon's Spine|fx-ember|3000|jumps|ember|gravel|1.9|9|2.0|Up and down the ridges of something that may only be asleep.
+Cinder Gate|fx-ember|2300|technical|dusk|gravel|1.4|9|0.8|Black gravel, red sky, and a gate nobody remembers building.
+Ashfall Switchbacks|fx-ember|2500|hairpins|ember|gravel|1.8|8|0.5|Hairpin after hairpin up a mountain that is still warm.
+Wyrm Hollow|fx-ember|2400|mixed|moonlit|dirt|1.5|9|1.2|A valley shaped like a sleeping tail. Keep the engine quiet.
+Winterwisp Trail|fx-frost|2400|twisty|aurora|snow|1.0|6|0.6|Little lights follow the car. They are not headlights.
+Frozen Harp|fx-frost|2600|fast|snowfall|ice|1.0|5|0.8|Across a lake of ice that hums under the tyres.
+Rime Crown|fx-frost|2800|technical|aurora|snow|1.6|7|1.0|A climb to the frost queen's hill and a very cold way down.
+Aurora Sledway|fx-frost|3200|fast|aurora|snow|1.3|6|1.4|The long one, under the lights in the sky.
+Elder Oak Road|fx-gold|2500|fast|golden|gravel|1.0|6|0.6|Old paving under gold leaves, past trees older than the road.
+Fairy Ring Sprint|fx-gold|2100|twisty|faerie|fairway|0.9|6|0.5|Round and round the rings. Try not to wake anyone.
+Lost Kingdom Stair|fx-gold|2700|hairpins|golden|tarmac|1.8|8|0.8|Broken steps of an old road up to a castle nobody lives in.
+Sunken Causeway|fx-gold|2800|mixed|mist|gravel|0.8|8|0.8|A stone road across a drowned valley. The water is rising, slowly.`.split('\n').map((l, i) => {
+  const a = l.split('|'), b = K_REALM[a[1]].land, R = b.track, h = +a[6], c = a[3], f = { fast: { minR: 1.1, maxR: 1.1, s: 1.15, hp: 0.4 }, twisty: { minR: 0.95, maxR: 0.6, s: 0.55, hp: 1 }, technical: { minR: 0.85, maxR: 0.5, s: 0.5, hp: 1.6 }, hairpins: { minR: 0.95, maxR: 0.55, s: 0.6, hp: 3.2 }, jumps: { minR: 1, maxR: 0.9, s: 0.95, hp: 0.5 }, mixed: { minR: 1, maxR: 0.8, s: 0.8, hp: 1 } }[c], j = +a[8];
+  const land = Object.assign({}, b, { terrain: Object.assign({}, b.terrain, { amp: b.terrain.amp * (0.75 + h * 0.3) + (h > 1.3 ? 6 : 0) }),
+    track: Object.assign({}, R, { width: 5.6, minR: Math.max(11, R.minR * f.minR), maxR: Math.max(60, R.maxR * f.maxR), straightMin: Math.max(12, R.straightMin * 0.75), straightMax: Math.max(45, R.straightMax * f.s), hairpinChance: Math.min(0.26, Math.max(0.02, R.hairpinChance) * f.hp), maxGrade: Math.min(0.16, R.maxGrade * 1.25), crestRate: 0.1 + j * 0.14, jumpRate: kcl(0.25 + j * 0.2, 0, 0.75), bump: +a[7] / 100 }) });
+  return { id: 'fantasy-' + (i + 1), world: K_REALM[a[1]].base, realm: a[1], index: i, name: a[0], length: +a[2], char: c, surface: a[5], weather: a[4], weather2: null, changeAt: 0.5, seed: Mr('offcourse:fantasy:' + i + ':' + a[0]), expert: false, fan: true, land, blurb: a[9] };
+});
 const K_TUTOR = { id: 'tutorial', tutorial: true, world: 'scotland', index: 0, name: 'Tutorial Lane', length: 1100, surface: 'gravel', weather: 'clear', weather2: null, seed: 4242, expert: false, land: Object.assign({}, nn.scotland, { rally: 'Tutorial', props: nn.scotland.props.filter((p) => p.t !== 'wall'), track: Object.assign({}, nn.scotland.track, { minR: 34, maxR: 160, straightMin: 50, straightMax: 130, hairpinChance: 0, angleMax: 70, crestRate: 1e-6, jumpRate: 0, width: 7, maxGrade: 0.05 }) }) };
 const landOf = (d) => d.land || nn[d.world];
-const k0_Gn = Gn; Gn = function (s, t) { return s === 'offroad' ? Object.assign({}, K_OFF[(t + 20) % 20]) : k0_Gn(s, t); };
-const K_MAPS = [...K_OFF.map((d) => d.id), ...Hn.flatMap((w) => Array.from({ length: Ws(w.id) }, (_, i) => w.id + '-' + (i + 1)))];
+const k0_Gn = Gn; Gn = function (s, t) { return s === 'offroad' ? Object.assign({}, K_OFF[(t + 20) % 20]) : s === 'fantasy' ? Object.assign({}, K_FAN[(t + 20) % 20]) : k0_Gn(s, t); };
+const K_MAPS = [...K_OFF.map((d) => d.id), ...K_FAN.map((d) => d.id), ...Hn.flatMap((w) => Array.from({ length: Ws(w.id) }, (_, i) => w.id + '-' + (i + 1)))];
 const defOf = (id) => { if (id === 'tutorial') return Object.assign({}, K_TUTOR); const k = id.lastIndexOf('-'); return Gn(id.slice(0, k), +id.slice(k + 1) - 1); };
 // the same road driven from the other end
 function flipTrack(T) {
@@ -8935,9 +8982,9 @@ const kBuildingOf = (t, w) => t === 'chalet' ? 'chalet' : t === 'cabin' ? (w ===
 const k0_addInst = co.prototype.addInstanced; co.prototype.addInstanced = function (t, e, n, i = true) {
   const C = this.kctx; this.knock = this.knock || new Map(); const rec = (l, im, k) => { l._im = im; l._i = k; this.knock.set(l.x.toFixed(1) + ',' + l.z.toFixed(1), l); };
   if (!n.length) return; if (!C || !C.q) { const r = k0_addInst.call(this, t, e, n, i), im = this.group.children[this.group.children.length - 1]; n.forEach((l, k) => rec(l, im, k)); return r; }
-  const tr = KTREE[t], bd = kBuildingOf(t, C.world.id), rk = t === 'rock' || t === 'boulder'; if (!tr && !bd && !rk) { const r = k0_addInst.call(this, t, e, n, i), im = this.group.children[this.group.children.length - 1]; n.forEach((l, k) => rec(l, im, k)); return r; }
-  const near = [0, 26, 48, 85][C.q], o = {}, close = [], far = []; for (const l of n) { C.terrain.sample(l.x, l.z, o); (bd || o.dist < near ? close : far).push(l); } if (far.length) { k0_addInst.call(this, t, e, far, i); const im = this.group.children[this.group.children.length - 1]; far.forEach((l, k) => rec(l, im, k)); }
-  const mat = this.kmat || (this.kmat = new Ye({ vertexColors: true })), snow = C.world.id === 'sweden', cells = new Map(), big = t === 'boulder' ? 2.6 : 1; close.forEach((l, k) => { const v = Math.floor((k * 7919 % 97) / 97 * (bd ? 1 : tr ? 3 : 4)), key = v + '|' + Math.floor(l.x / 170) + '|' + Math.floor(l.z / 170); let c = cells.get(key); if (!c) cells.set(key, (c = [])); c.push(l); });
+  const tr = (C.world.ktree && C.world.ktree[t]) || KTREE[t], bd = kBuildingOf(t, C.world.id), rk = t === 'rock' || t === 'boulder'; if (!tr && !bd && !rk) { const r = k0_addInst.call(this, t, e, n, i), im = this.group.children[this.group.children.length - 1]; n.forEach((l, k) => rec(l, im, k)); return r; }
+  const near = C.world.fantasy ? 1e9 : [0, 26, 48, 85][C.q], o = {}, close = [], far = []; for (const l of n) { C.terrain.sample(l.x, l.z, o); (bd || o.dist < near ? close : far).push(l); } if (far.length) { k0_addInst.call(this, t, e, far, i); const im = this.group.children[this.group.children.length - 1]; far.forEach((l, k) => rec(l, im, k)); }
+  const mat = this.kmat || (this.kmat = new Ye({ vertexColors: true })), snow = (C.world.id === 'sweden' || C.world.id === 'fx-frost'), cells = new Map(), big = t === 'boulder' ? 2.6 : 1; close.forEach((l, k) => { const v = Math.floor((k * 7919 % 97) / 97 * (bd ? 1 : tr ? 3 : 4)), key = v + '|' + Math.floor(l.x / 170) + '|' + Math.floor(l.z / 170); let c = cells.get(key); if (!c) cells.set(key, (c = [])); c.push(l); });
   const col = new ct(), rock = C.world.palette.rock.clone(), q = new un(), eu = new qe(), m = new re(), v1 = new P(), v2 = new P();
   for (const [key, arr] of cells) { const va = +key.split('|')[0], geo = bd ? RICH.building(bd) : tr ? RICH.tree(tr, va, snow && tr !== 'snowpine') : RICH.rock(va, snow ? 'snow' : ''); if (!geo) continue; const im = new wi(geo, mat, arr.length); arr.forEach((l, k) => { const sc = (l.s || 1) * (bd ? 1 : big); q.setFromEuler(eu.set(0, l.ry || 0, 0)); im.setMatrixAt(k, m.compose(v1.set(l.x, l.y - 0.04, l.z), q, v2.set(sc, sc, sc))); const a = ((k * 7919) % 97) / 97, b = ((k * 31) % 17) / 17; if (rk) col.copy(rock).multiplyScalar(1 + a * 0.5); else col.setRGB(0.84 + a * 0.28, 0.85 + b * 0.26, 0.84 + a * b * 0.28); im.setColorAt(k, col); rec(l, im, k); }); im.computeBoundingSphere(); im.castShadow = C.q > 1; im.userData.shared = true; this.group.add(im); }
 };
@@ -8945,7 +8992,7 @@ co.prototype.around = function (x, z, R, cb) { const s = this.cell, seen = this.
 co.prototype.knockAt = function (c) { const l = this.knock && this.knock.get(c.x.toFixed(1) + ',' + c.z.toFixed(1)); c.r = -99; if (!l || !l._im) return; const m = new re(), q = new un().setFromEuler(new qe(1.45, l.ry || 0, 0, 'YXZ')), s = l.s || 1; l._im.setMatrixAt(l._i, m.compose(new P(l.x, l.y, l.z), q, new P(s, s, s))); l._im.instanceMatrix.needsUpdate = true; };
 fo.prototype.kitDress = function () {
   const q = kRich(this.quality), T = this.track, W = this.world, t = this.terrain, p = {}, o = {}, P0 = W.palette; if (!q) return; const bio = KBIO[W.id] || 'meadow', SN = { reddirt: 'dirt', volcanic: 'gravel', whitegravel: 'gravel', fairway: 'grass' }, sf0 = SN[this.def.surface] || this.def.surface, hex = (c, k = 1) => c.clone().multiplyScalar(k).getHex();
-  this.rich = RICH.dress({ n: T.n, ds: ue, x: (i) => T.px[i], y: (i) => T.py[i], z: (i) => T.pz[i], tx: (i) => Math.sin(T.hd[i]), tz: (i) => Math.cos(T.hd[i]), hw: () => T.halfW, height: (x, z) => t.heightAt(x, z), dist: (x, z) => { if (!t.inBounds(x, z)) return 0; t.sample(x, z, o); return o.dist > 34 ? Math.min(400, o.dist) : T.project(x, z, -1, p).dist; }, water: this.biome.waterLevel != null ? this.biome.waterLevel : null, biome: bio, surf: () => sf0, start: T.startIdx, finish: T.finishIdx, seed: (this.def.seed >>> 0) % 99991 + 77, q, night: !!this.weather.night, snow: W.id === 'sweden', grassCol: hex(P0.grass, 1.2), dryCol: hex(P0.dry, 1.2), rockCol: hex(P0.rock), soilCol: hex(P0.shoulder), edgeCol: hex(P0.shoulder), trees: KMORE[W.id] || [], collide: (x, z, r, soft) => this.props.addCollider(x, z, r, soft ? 'soft' : 'hard'), free: (x, z, r) => { let k = true; this.props.around(x, z, r + 1, (c) => { if (Math.hypot(c.x - x, c.z - z) < c.r + r) k = false; }); return k; }, shadows: q > 1, roadY: (i) => T.py[i] + 0.02, petals: W.id === 'japan', dryBush: bio === 'desert' || bio === 'savanna' });
+  this.rich = RICH.dress({ n: T.n, ds: ue, x: (i) => T.px[i], y: (i) => T.py[i], z: (i) => T.pz[i], tx: (i) => Math.sin(T.hd[i]), tz: (i) => Math.cos(T.hd[i]), hw: () => T.halfW, height: (x, z) => t.heightAt(x, z), dist: (x, z) => { if (!t.inBounds(x, z)) return 0; t.sample(x, z, o); return o.dist > 34 ? Math.min(400, o.dist) : T.project(x, z, -1, p).dist; }, water: this.biome.waterLevel != null ? this.biome.waterLevel : null, biome: bio, surf: () => sf0, start: T.startIdx, finish: T.finishIdx, seed: (this.def.seed >>> 0) % 99991 + 77, q, night: !!this.weather.night, snow: (W.id === 'sweden' || W.id === 'fx-frost'), grassCol: hex(P0.grass, 1.2), dryCol: hex(P0.dry, 1.2), rockCol: hex(P0.rock), soilCol: hex(P0.shoulder), edgeCol: hex(P0.shoulder), trees: KMORE[W.id] || [], collide: (x, z, r, soft) => this.props.addCollider(x, z, r, soft ? 'soft' : 'hard'), free: (x, z, r) => { let k = true; this.props.around(x, z, r + 1, (c) => { if (Math.hypot(c.x - x, c.z - z) < c.r + r) k = false; }); return k; }, shadows: q > 1, roadY: (i) => T.py[i] + 0.02, petals: W.id === 'japan', dryBush: bio === 'desert' || bio === 'savanna' });
   this.group.add(this.rich.group);
 };
 const k0_fovUpd = fo.prototype.update; fo.prototype.update = function (t, e, n, i) { k0_fovUpd.call(this, t, e, n, i); if (this.rich) this.rich.update(this.time, e.position || e); };
@@ -9007,7 +9054,7 @@ const kstats = (v) => ({ 'Top speed': kcl((v.top - 45) / 65, 0.04, 1), Accel: kc
 function kitApp(app) {
   Kit.theme('#c8f03c', '#10241a', getComputedStyle(document.body).fontFamily); const menu = app.menu, pr = app.profile, S = app.pick = Object.assign({ veh: pr.current, map: 'scotland-1', rev: false, wx: 'default', tod: 'default', practice: false, weapon: 'fitted' }, pr.pick || {}); if (!me[S.veh]) S.veh = 'fairway'; if (!K_MAPS.includes(S.map)) S.map = 'scotland-1'; S.veh = me[pr.current] ? pr.current : S.veh;
   const DR = { AWD: 'all wheels', RWD: 'rear', FWD: 'front' }, vlist = () => Gs.map((v) => ({ id: v.id, name: v.name, year: v.year || '', kind: v.kind || On.find((c) => c.id === v.cls).name.replace(/s$/, ''), cls: v.group || On.find((c) => c.id === v.cls).name, desc: v.desc, stats: kstats(v), facts: [['Top speed', kspeed(app, v.top)], ['Pull', v.power.toFixed(1) + ' m/s²'], ['Weight', v.mass + ' kg in the game'], ['Drive', v.floats ? 'floats, no wheels' : v.tracked ? 'tracks' : DR[v.drive]], ['Gears', v.gears > 1 ? v.gears + '-speed' : 'single speed'], ['Weapon', v.weapon && v.weapon !== 'none' ? v.weapon : 'none fitted, add one before the race']] }));
-  const maps = K_MAPS.map((id) => { const d = defOf(id), W = landOf(d), t = () => (K_ROUTES[id] || {}).d || {}, r = (x) => pr.bests[x]; return { id, name: d.name, place: d.off ? 'Off-road' : W.name, photo: 'stages/' + id + '.webp', get info() { return kdist(app, d.length) + ' · ' + Ve[d.surface].name + (d.off ? ' · ' + K_CHAR[d.char] : d.expert ? ' · Expert' : ''); }, blurb: d.off ? nn[d.world].name + '. ' + d.blurb : W.rally + '. ' + W.blurb, wxName: _n[d.weather].name, get tag() { const m = (pr.medals || {})[id], b = r(id); return (m ? m[0].toUpperCase() + m.slice(1) + ' \xB7 ' : '') + (b ? Ie(b.time) : ''); }, get facts() { const q = t(), a = r(id), b = r(id + '-r'); return [['Length', kdist(app, d.length)], ['Surface', Ve[d.surface].name], ['Corners', q.c ? `${q.c}, ${q.tight} of them tight` : ''], ['Climb and drop', q.up != null ? `${q.up} m up, ${q.dn} m down` : ''], ['Jumps', q.j != null ? String(q.j) : ''], ['Width', q.w ? q.w + ' m' : ''], ['Weather', _n[d.weather].name + (d.weather2 ? ', then ' + _n[d.weather2].name.toLowerCase() : '')], ['Best from A', a ? Ie(a.time) : 'not set'], ['Best from B', b ? Ie(b.time) : 'not set']].filter((x) => x[1]); } }; });
+  const maps = K_MAPS.map((id) => { const d = defOf(id), W = landOf(d), t = () => (K_ROUTES[id] || {}).d || {}, r = (x) => pr.bests[x]; return { id, name: d.name, place: d.fan ? 'Fantasy' : d.off ? 'Off-road' : W.name, photo: 'stages/' + id + '.webp', get info() { return kdist(app, d.length) + ' · ' + Ve[d.surface].name + (d.off ? ' · ' + K_CHAR[d.char] : d.expert ? ' · Expert' : ''); }, blurb: d.fan ? W.name + '. ' + d.blurb : d.off ? nn[d.world].name + '. ' + d.blurb : W.rally + '. ' + W.blurb, wxName: _n[d.weather].name, get tag() { const m = (pr.medals || {})[id], b = r(id); return (m ? m[0].toUpperCase() + m.slice(1) + ' \xB7 ' : '') + (b ? Ie(b.time) : ''); }, get facts() { const q = t(), a = r(id), b = r(id + '-r'); return [['Length', kdist(app, d.length)], ['Surface', Ve[d.surface].name], ['Corners', q.c ? `${q.c}, ${q.tight} of them tight` : ''], ['Climb and drop', q.up != null ? `${q.up} m up, ${q.dn} m down` : ''], ['Jumps', q.j != null ? String(q.j) : ''], ['Width', q.w ? q.w + ' m' : ''], ['Weather', _n[d.weather].name + (d.weather2 ? ', then ' + _n[d.weather2].name.toLowerCase() : '')], ['Best from A', a ? Ie(a.time) : 'not set'], ['Best from B', b ? Ie(b.time) : 'not set']].filter((x) => x[1]); } }; });
   app.thumbs = new Kit.Thumbs(KT, (id) => { const g = pr.garage[id], M = Qa(me[id], g && g.look); M.mats.tail.emissiveIntensity = 0.4; return M.root; }, { exp: 1.0, env: (sc, r) => { const pm = new Is(r), t = new si(); t.background = new ct('#9fb4c4'); const m = new ut(new Gt(6, 1, 6), new he({ color: '#ffffff' })); m.position.y = 6; t.add(m); sc.environment = pm.fromScene(t, 0.03).texture; } });
   app.kmenu = new Kit.Menu({ state: S, thumbs: app.thumbs, click: () => app.audio.click(), save: () => { kown(app, S.veh); pr.current = S.veh; menu.q.vehicle = S.veh; pr.pick = Object.assign({}, S); app.save(); }, opened: () => { app.thumbsOn = true; }, vehicles: vlist, maps: () => maps,
     route: (id) => { const r = K_ROUTES[id]; return r && { p: r.p, h: r.h, ends: [0, 1].map((e) => { const a = r.h[0], b = r.h[r.h.length - 1], d = e ? a - b : b - a; return Math.abs(d) < 3 ? 'Much the same height at both ends' : d > 0 ? 'Finishes ' + Math.round(d) + ' m higher than it starts' : 'Finishes ' + Math.round(-d) + ' m lower than it starts'; }) }; },
@@ -9040,7 +9087,7 @@ const kq = qs.prototype, kbar = (n, f) => `<div class="stat"><span>${n}</span><i
 kq.s_title = function () {
   const a = this.app, t = a.profile, v = me[t.current] || me.fairway, s = kstats(v); a.pick.veh = v.id; this._after = () => { a.kmenu.paint(this.el); for (const b of this.el.querySelectorAll('[data-rk]')) b.addEventListener('click', () => { a.audio.click(); a.kmenu.home(b.dataset.rk, () => this.go('title')); }); };
   const ch = t.champ && t.champ.active ? t.champ : null, ix = (act, v, label, meta = '') => `<button class="ix" data-a="${act}"${v ? ` data-v="${v}"` : ''}><span>${label}</span>${meta ? `<small>${meta}</small>` : ''}</button>`;
-  return `<div class="title-screen kit"><div class="logo"><div class="l1">Off<span>Course</span>Rally</div><div class="l2">${Gs.length} vehicles · ${K_MAPS.length} maps · 15 countries and an off-road category</div></div>
+  return `<div class="title-screen kit"><div class="logo"><div class="l1">Off<span>Course</span>Rally</div><div class="l2">${Gs.length} vehicles · ${K_MAPS.length} maps · 15 countries, off-road and fantasy</div></div>
     <div class="kt-two"><div>${a.kmenu.cards()}<div class="stats">${Object.entries(s).map(([k, f]) => kbar(k, f)).join('')}</div><p class="meta">${kspeed(a, v.top)} · ${v.mass} kg · ${v.floats ? 'floats' : v.tracked ? 'tracks' : v.drive}</p>
     <button class="big pri tgo" data-a="krace"><b>Quick race</b><small>Set up the map, end and weather, then go</small></button></div>
     <nav class="kt-nav" aria-label="Main menu"><h4>Race</h4>${ix('krnd', '', 'Surprise me: go now', 'any map, any weather')}${ix('kchamp', '', ch ? 'Continue championship' : 'Championship', ch ? 'in progress' : 'a season of rallies')}${ix('kteach', '', 'Tutorial, two minutes', t.taught ? 'done' : '')}
@@ -9073,7 +9120,7 @@ const k0_fin = kq.finished; kq.finished = function (t, e) {
 };
 kq.a_kreal = function () { this.overlay.className = 'overlay'; this.overlay.innerHTML = ''; this.app.pick.practice = false; this.app.kitRace(Object.assign({}, this.app.pick, { map: this.kopt.map, weapon: this.kopt.weapon })); };
 kq.a_ktorace = function () { this.a_tomenu(); this.a_krace(); };
-kq.a_nextstage = function () { const S = this.app.pick, m = this.kopt && K_MAPS.includes(this.kopt.map) ? this.kopt.map : S.map, k = m.lastIndexOf('-'), w = m.slice(0, k), n = w === 'offroad' ? 20 : Ws(w); S.map = w + '-' + ((+m.slice(k + 1) % n) + 1); this.overlay.className = 'overlay'; this.overlay.innerHTML = ''; this.app.profile.pick = Object.assign({}, S); this.app.save(); this.app.kitRace(Object.assign({}, S, { wx: 'default', tod: 'default' })); };
+kq.a_nextstage = function () { const S = this.app.pick, m = this.kopt && K_MAPS.includes(this.kopt.map) ? this.kopt.map : S.map, k = m.lastIndexOf('-'), w = m.slice(0, k), n = w === 'offroad' || w === 'fantasy' ? 20 : Ws(w); S.map = w + '-' + ((+m.slice(k + 1) % n) + 1); this.overlay.className = 'overlay'; this.overlay.innerHTML = ''; this.app.profile.pick = Object.assign({}, S); this.app.save(); this.app.kitRace(Object.assign({}, S, { wx: 'default', tod: 'default' })); };
 const k0_chfin = kq.champFinished; kq.champFinished = function (n, i) { this.app.coach.stop(); k0_chfin.call(this, n, i); };
 
 addEventListener('DOMContentLoaded', () => {

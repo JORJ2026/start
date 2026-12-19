@@ -21,7 +21,7 @@ CONTROLLER (Xbox layout; any standard gamepad)
   Start  pause    Stick click  horn    Menus: D-pad or stick, A select, B back
 
 WHAT'S IN IT
-  25 worlds (20 countries + 5 US states), 105 stages and 20 off-road maps (plus endless generated "uncharted" stages and a daily stage)
+  25 worlds (20 countries + 5 US states), 105 stages, 20 off-road maps and 20 fantasy maps in five made-up realms (plus endless generated "uncharted" stages and a daily stage)
   291 vehicles that drive themselves: 58 club machines, 100 period cars (1900 to 1970), motorbikes,
   pedal bikes, balancers, hoverboards and 100 heavy machines with weapons. 8 teams with perks, tutorial, practice, championship, quick race (rally stage or head-to-head)
   Garage: engine, suspension, brakes, weight, boost, gearing, 6 tyre types, paint, extras

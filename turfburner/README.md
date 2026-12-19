@@ -4,7 +4,7 @@ First released as TURFBURNER. The folder, file names and saved-game key still us
 
 *Produced by Jack Orville Rose Jr.*
 
-A 3D rally game for the browser: 253 vehicles, from golf carts and 1900s cars to tanks and hoverboards, on 170 maps in 15 countries and an off-road category. Every vehicle is free and unlocked.
+A 3D rally game for the browser: 253 vehicles, from golf carts and 1900s cars to tanks and hoverboards, on 190 maps in 15 countries, an off-road category and a fantasy category. Every vehicle is free and unlocked.
 
 ## How to play
 Open the [game page](https://jackrose2029.github.io/bk/turfburner/). To run it from a copy of the repository, keep the `rally-kit` folder next to this one.
@@ -33,7 +33,7 @@ On phones and tablets, the on-screen controls appear automatically. You can turn
 Settings → Graphics quality: **Ultra** (bloom, grading, dense grass, 4K shadows), **High** (recommended) or **Performance** (older laptops).
 
 ## What's in this build
-- 170 maps: 150 stages in 15 countries and 20 off-road maps. Start any of them from either end, fly over it first, or practise without damage
+- 190 maps: 150 stages in 15 countries, 20 off-road maps and 20 fantasy maps in five made-up realms. Start any of them from either end, fly over it first, or practise without damage
 - 253 vehicles: the 20 originals, 100 cars in the style of 1900 to 1970, 12 motorbikes, 10 pedal bikes, 5 balancers, 6 hoverboards and 100 military machines. The added ones are original designs. Nobody rides on anything
 - Weapons, target boards, a tutorial, corner calls with distance and seconds, a crash warning, 27 views
 - Quick race with medals, a championship, a garage for parts, tyres, tuning and paint, and 8 crews with spoken co-drivers

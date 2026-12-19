@@ -260,11 +260,11 @@ export function buildTrack(stage, world) {
       if (dist < hw + 3.6) continue;
       const patch = sstep(0.32, 0.62, vnoise(x / 95, z / 95, seed + 21)); const far = dist > 130 ? 0.3 : 1; let rr = R();
       for (const f of fl) {
-        const p = f[1] * 0.14 * far * (f[0] === 'rock' || f[0] === 'cactus' || f[0] === 'bush' || f[0] === 'acacia' ? 0.5 + patch * 0.5 : patch + 0.04);
+        const p = f[1] * 0.14 * far * (f[0] === 'rock' || f[0] === 'cactus' || f[0] === 'bush' || f[0] === 'acacia' || f[0] === 'crystal' ? 0.5 + patch * 0.5 : patch + 0.04);
         if (rr < p) {
           const y = gridH(x, z); if (y < waterLevel + 0.25) break;
           const t = f[0], s = 0.75 + R() * 0.6; const low = t === 'heather' || t === 'fern';
-          const cr = dist > 75 || low ? 0 : t === 'rock' ? 0.75 * s : t === 'bush' ? 0.7 * s : t === 'cactus' ? 0.32 * s : 0.3 * s;
+          const cr = dist > 75 || low ? 0 : t === 'rock' ? 0.75 * s : t === 'bush' ? 0.7 * s : t === 'cactus' ? 0.32 * s : t === 'crystal' ? 0.7 * s : t === 'toadstool' ? 0.55 * s : 0.3 * s;
           add(t, x, z, s, cr, t === 'bush', f[2], undefined, nr ? nr.i : Math.floor(clamp((z - pz[0]) / (pz[n - 1] - pz[0]), 0, 1) * (n - 1)));
           break;
         }
