@@ -2,7 +2,7 @@ EasyMix Studio - browser edition
 ========================================
 Produced by Jack Orville Rose Jr
 
-The real EasyMix Studio 2.11 program (the same Python code as the desktop version) running in the browser:
+The real EasyMix Studio 2.12 program (the same Python code as the desktop version) running in the browser:
 Python runs in WebAssembly (Pyodide), the windows are drawn by the page.  Everything stays on your computer.
 
 Put it online (GitHub Pages)
@@ -22,6 +22,7 @@ Differences from the desktop program
   - Videos are made as MP4, MOV, MKV or WebM (no FLV / AVI / WMV).  OGG files are saved with Opus sound.
   - LocalTube plays videos the browser can play (MP4 / WebM / MOV are best).
   - Your settings, playlists and recent work are kept in the browser's storage for this site.
+  - Ctrl+S hands the finished song to your Downloads folder.
   - Fixed here: reopening the Player after closing it no longer leaves its picture frozen.
 
-Third-party parts: Pyodide (MPL-2.0), NumPy / SciPy (BSD), lamejs (LGPL), mp4-muxer and webm-muxer (MIT) - see vendor/ and pyodide/.
+Third-party parts: Archivo typeface (SIL Open Font License, fonts/Archivo-OFL.txt), Pyodide (MPL-2.0), NumPy / SciPy (BSD), lamejs (LGPL), mp4-muxer and webm-muxer (MIT) - see vendor/ and pyodide/.

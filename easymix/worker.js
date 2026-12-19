@@ -605,8 +605,13 @@ self.onmessage = async function (e) {
     py = await loadPyodide({ indexURL: new URL("pyodide/", self.location.href).href, stdout: t => post({ type: "log", text: t }), stderr: t => post({ type: "log", text: t, err: true }) });
     status("Loading numpy and scipy…", 30);
     await py.loadPackage(["numpy", "scipy"], { messageCallback: () => { } });
+    // the same typeface for text painted by the program (the tape, the dials) as for the buttons around it
+    try {
+      const f = new FontFace("Segoe UI", "url(fonts/archivo-latin.woff2)", { weight: "400 700" });
+      self.fonts.add(await f.load());
+    } catch (err) { post({ type: "log", text: "font: " + err, err: true }); }
     status("Loading EasyMix Studio…", 70);
-    const app = new Uint8Array(await (await fetch("app.zip")).arrayBuffer());
+    const app = new Uint8Array(await (await fetch("app.zip?v=212")).arrayBuffer());
     py.FS.mkdirTree("/app");
     py.unpackArchive(app, "zip", { extractDir: "/app" });
     // the song library: the catalog is small; the 84 MB MIDI zip is read in parts only when a song is used

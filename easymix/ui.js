@@ -106,7 +106,7 @@
   const mods = e => (e.shiftKey ? 0x02000000 : 0) | (e.ctrlKey ? 0x04000000 : 0) | (e.altKey ? 0x08000000 : 0) | (e.metaKey ? 0x10000000 : 0);
   const CURSORS = { 0: "default", 1: "n-resize", 2: "crosshair", 3: "wait", 4: "text", 5: "ns-resize", 6: "ew-resize", 9: "move", 10: "none", 13: "pointer", 14: "not-allowed", 16: "progress", 17: "grab", 18: "grabbing" };
 
-  function mnemonic(t) { return String(t == null ? "" : t).replace(/&&/g, "\u0001").replace(/&(?=.)/g, "").replace(/\u0001/g, "&"); }
+  function mnemonic(t) { return String(t == null ? "" : t).replace(/&&/g, "\u0001").replace(/&(?=\S)/g, "").replace(/\u0001/g, "&"); }
   function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
 
   function drawBitmapTo(canvas, key, w, h) {
@@ -266,6 +266,12 @@
   }
   function setAppQss(qss) {
     if (!appQss) { appQss = document.createElement("style"); appQss.id = "appqss"; document.head.appendChild(appQss); }
+    // the theme also hands over its colours, for the parts the page draws itself; remembered so the next loading screen matches
+    const pv = /\/\*page ([^*]*) page\*\//.exec(qss || "");
+    if (pv) {
+      for (const d of pv[1].split(";")) { const i = d.indexOf(":"); if (i > 0) document.documentElement.style.setProperty(d.slice(0, i), d.slice(i + 1)); }
+      try { localStorage.setItem("easymix-colours", pv[1]); } catch (_) { }
+    }
     appQss.textContent = qssToCss(qss).css || "";
   }
   const widgetStyles = new Map();
@@ -320,7 +326,7 @@
         el.dataset.or = "1"; break;
       case "progress": el = document.createElement("div"); el.innerHTML = '<div class="chunk"></div><span class="ptext"></span>'; break;
       case "group": el = document.createElement("div"); el.innerHTML = '<div class="gtitle"><span class="gt"></span></div>'; break;
-      case "tabs": el = document.createElement("div"); el.innerHTML = '<div class="tabbar"></div><div class="tabpages"></div>'; break;
+      case "tabs": el = document.createElement("div"); el.innerHTML = '<div class="tabbar QTabBar"></div><div class="tabpages"></div>'; break;
       case "textedit": el = document.createElement("div"); el.innerHTML = '<div class="tview"></div>'; break;
       case "list": case "tree": el = document.createElement("div"); el.tabIndex = 0; break;
       case "status": el = document.createElement("div"); el.innerHTML = '<span class="sbmsg"></span>'; break;
@@ -391,9 +397,22 @@
     relayoutQ.clear();
   }
   function itemNode(it) { return it.t === "w" ? W.get(it.id) : null; }
+  const SMALL = new Set(["button", "check", "radio", "label", "combo", "spin", "line", "slider"]);
+  function isRow(L) {           // a row of nothing but small controls: it may wrap, and its buttons keep their full names
+    let some = false;
+    for (const it of L.items) {
+      if (it.t === "s" || it.t === "px" || it.t === "sp") continue;
+      const n = itemNode(it);
+      if (!n || !SMALL.has(n.kind) || n.canvas || n.el.classList.contains("wrap") || n.kind === "slider" && n.range && n.range.or === 2) return false;
+      if (n.kind !== "label") some = true;
+    }
+    return some;
+  }
   function layoutFlex(L) {
     if (L.kind === "h" || L.kind === "v") {
       const horiz = L.kind === "h";
+      const row = horiz && isRow(L);
+      L.el.classList.toggle("row", row);
       const ix = horiz ? 0 : 1, cx = horiz ? 1 : 0;
       let hasStretch = false, hasExp = false;
       for (const it of L.items) {
@@ -413,7 +432,8 @@
           else if (hasExp) grow = (p[ix] & 2) ? 1 : 0;
           else grow = (p[ix] & 1) ? 1 : 0;
           shrink = (p[ix] & 4) || p[ix] === 13 ? 1 : 0;
-          if (horiz && (n.kind === "button" || n.kind === "check" || n.kind === "radio" || n.kind === "label")) shrink = 1;
+          if (horiz && (n.kind === "button" || n.kind === "check" || n.kind === "radio" || n.kind === "label")) shrink = row || n.kind === "button" ? 0 : 1;
+          if (row && n.kind === "label" && p[0] === 13) shrink = 1;
           if (p[ix] === 0) shrink = 0;
           const cp = p[cx];
           alignSelf = (cp & 1) || cp === 13 ? "stretch" : "center";
@@ -482,7 +502,7 @@
   }
   function layHasExp(L, ix) {
     for (const it of L.items) {
-      if (it.t === "s") return true;
+      if (it.t === "s") { if ((L.kind === "h") === (ix === 0)) return true; continue; }   // a sideways stretch does not push downwards
       const n = itemNode(it);
       if (n && !n.el.classList.contains("hidden") && (pol(n)[ix] & 2)) return true;
       if (it.t === "l" && LAY.get(it.id) && layHasExp(LAY.get(it.id), ix)) return true;
@@ -569,6 +589,7 @@
         el.addEventListener("pointerleave", () => el.classList.remove("pressed"));
         break;
       case "check": case "radio":
+        el.tabIndex = 0;
         el.addEventListener("click", e => { e.preventDefault(); send(["clk", n.id]); });
         break;
       case "line":
@@ -644,6 +665,7 @@
       if (!n.ctx && !(ev & 2048)) return;
       e.preventDefault(); e.stopPropagation();
       const [x, y] = local(n, e);
+      if (kind === "list") { const it = e.target.closest(".item"); send(["lhit", n.id, it ? +it.dataset.iid : 0]); }
       send(["ctx", n.id, x, y, Math.round(e.clientX), Math.round(e.clientY)]);
     });
   }
@@ -687,7 +709,7 @@
       const step = n.kind === "scrollbar" ? Math.max(1, s.step * 3) : s.step;
       setRangeVal(n, s.val + (e.deltaY < 0 ? step : -step) * (n.kind === "scrollbar" ? -1 : 1), true);
     }, { passive: false });
-    el.tabIndex = -1;
+    el.tabIndex = n.kind === "slider" ? 0 : -1;
   }
   function setRangeVal(n, v, user) {
     const s = n.range; if (!s) return;
@@ -743,6 +765,7 @@
   // ---- item views
   function wireView(n) {
     const el = n.el;
+    if (n.kind === "list") { el.addEventListener("scroll", () => seen(n), { passive: true }); new ResizeObserver(() => seen(n)).observe(el); }
     n.sel = new Set();
     el.addEventListener("click", e => {
       const row = e.target.closest(n.kind === "list" ? ".item" : ".row");
@@ -886,6 +909,15 @@
     n.cur = cur;
     el.scrollTop = top;
   }
+  function seen(n) {            // tells the program which rows of a picture list are in view, so it only draws those
+    if (n.kind !== "list" || n.viewmode !== 1 || n.seenRaf) return;
+    n.seenRaf = requestAnimationFrame(() => {
+      n.seenRaf = 0;
+      const it = n.el.children, top = n.el.scrollTop, bot = top + n.el.clientHeight;
+      const at = y => { let a = 0, b = it.length; while (a < b) { const m = (a + b) >> 1; if (it[m].offsetTop + it[m].offsetHeight <= y) a = m + 1; else b = m; } return a; };
+      if (it.length && n.el.clientHeight) send(["lseen", n.id, at(top), Math.min(it.length - 1, at(bot))]);
+    });
+  }
   function renderTreeCols(n) {
     const c = n.cols || { n: 1, h: [], hid: true, w: {}, sl: true };
     const tmpl = [];
@@ -966,7 +998,7 @@
     const isMain = spec.kind === "main";
     const frame = document.createElement("div");
     frame.className = isMain ? "qwmain" : "qwin";
-    frame.innerHTML = isMain ? "" : '<div class="tbar"><span class="tt"></span><span class="tb mx" title="Maximize">▢</span><span class="tb x" title="Close">✕</span></div><div class="grip"></div>';
+    frame.innerHTML = isMain ? "" : '<div class="tbar"><span class="tt"></span><button type="button" class="tb mx">Full size</button><button type="button" class="tb x">Close</button></div><div class="grip"></div>';
     w = { frame, modal: null, spec, isMain };
     WIN.set(n.id, w);
     if (!isMain) {
@@ -986,7 +1018,7 @@
       tb.addEventListener("pointerup", () => { drag = null; });
       tb.addEventListener("dblclick", () => frame.classList.toggle("max"));
       frame.querySelector(".x").addEventListener("click", () => send(["close", n.id]));
-      frame.querySelector(".mx").addEventListener("click", () => { frame.classList.toggle("max"); send(["wstate", n.id, frame.classList.contains("max") ? 2 : 0]); });
+      frame.querySelector(".mx").addEventListener("click", () => { frame.classList.toggle("max"); frame.querySelector(".mx").textContent = frame.classList.contains("max") ? "Smaller" : "Full size"; send(["wstate", n.id, frame.classList.contains("max") ? 2 : 0]); });
       const grip = frame.querySelector(".grip");
       let rs = null;
       grip.addEventListener("pointerdown", e => { const r = frame.getBoundingClientRect(); rs = [e.clientX, e.clientY, r.width, r.height]; grip.setPointerCapture(e.pointerId); e.preventDefault(); });
@@ -1021,6 +1053,7 @@
     const f = w.frame;
     f.querySelector(".tt").textContent = spec.title || "";
     f.classList.toggle("frameless", !!(spec.flags & 0x800));
+    f.classList.toggle("small", n.classes.includes("QMessageBox") || n.classes.includes("QInputDialog"));
     if (spec.modal) {
       if (!w.modal) { w.modal = document.createElement("div"); w.modal.className = "qmodal"; }
       root.appendChild(w.modal);
@@ -1099,8 +1132,8 @@
       d.className = "mitem" + (it.en === false ? " dis" : "") + (it.ck && it.on ? " checked" : "");
       const [txt, sc0] = String(it.t || "").split("\t");
       const sc = it.sc || sc0 || "";
-      d.innerHTML = (anyCk ? `<span class="ckm">${it.ck ? (it.on ? "✔" : "") : ""}</span>` : "") +
-        `<span class="mt">${esc(mnemonic(txt))}</span>` + (it.sub ? '<span class="arrow">▶</span>' : (sc ? `<span class="sc">${esc(sc)}</span>` : ""));
+      d.innerHTML = (anyCk ? `<span class="ckm">${it.ck ? (it.on ? "✓" : "") : ""}</span>` : "") +
+        `<span class="mt">${esc(mnemonic(txt))}</span>` + (it.sub ? '<span class="arrow">▸</span>' : (sc ? `<span class="sc">${esc(sc)}</span>` : ""));
       if (it.ic && bitmaps.has(it.ic)) { const c = iconCanvas(it.ic, [16, 16]); if (c) d.insertBefore(c, d.querySelector(".mt")); }
       if (tips && it.tip) d.title = it.tip;
       d.addEventListener("pointerenter", () => {
@@ -1143,6 +1176,7 @@
   document.body.appendChild(tipEl);
   let tipTimer = 0, tipFor = null;
   document.addEventListener("pointerover", e => {
+    if (e.pointerType === "touch") return;         // a tap is a tap, not a question
     const t = e.target.closest("[data-tip]");
     if (t === tipFor) return;
     tipFor = t;
@@ -1168,10 +1202,36 @@
   // ------------------------------------------------------------------------------------------- keyboard & focus
   function widgetIdOf(el) { const w = el && el.closest && el.closest("[data-wid]"); return w ? +w.dataset.wid : 0; }
   function inText(el) { return el && (el.tagName === "INPUT" && !["checkbox", "radio", "button", "range", "color"].includes(el.type) || el.tagName === "TEXTAREA" || el.isContentEditable); }
+  function menuKey(e) {        // arrows and Enter in an open menu
+    const lv = MENUS.length - 1, m = MENUS[lv].el;
+    const items = [...m.querySelectorAll(".mitem:not(.dis)")];
+    const act = m.querySelector(".mitem.act");
+    const go = d => { const i = items.indexOf(act), n = items[(i < 0 ? (d > 0 ? 0 : items.length - 1) : i + d + items.length) % items.length]; if (n) { items.forEach(x => x.classList.remove("act")); n.classList.add("act"); n.scrollIntoView({ block: "nearest" }); } };
+    if (e.key === "ArrowDown") go(1);
+    else if (e.key === "ArrowUp") go(-1);
+    else if (e.key === "ArrowRight" && act) act.dispatchEvent(new PointerEvent("pointerenter"));
+    else if (e.key === "ArrowLeft") { if (lv > 0) MENUS.pop().el.remove(); }
+    else if (e.key === "Enter" || e.key === " ") { if (act) { if (act.querySelector(".arrow")) act.dispatchEvent(new PointerEvent("pointerenter")); else act.click(); } }
+    else return false;
+    e.preventDefault();
+    return true;
+  }
   function keyHandler(e, typ) {
     if (e.isComposing) return;
     if (typ === "down" && MENUS.length && e.key === "Escape") { closeMenus(true); e.preventDefault(); return; }
     const t = document.activeElement;
+    if (typ === "down" && MENUS.length && menuKey(e)) return;
+    if (typ === "down" && t && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      // things that are not real buttons answer to Enter; a fader answers to the arrows
+      if (e.key === "Enter" && t.matches("label.qw, .tab, .mbitem")) { e.preventDefault(); t.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); t.click(); return; }
+      const sl = t.classList.contains("QSlider") && W.get(+t.dataset.wid);
+      if (sl && sl.range && /^(Arrow|Page|Home|End)/.test(e.key) && !t.classList.contains("disabled")) {
+        const s = sl.range, d = { ArrowRight: s.step, ArrowUp: s.step, ArrowLeft: -s.step, ArrowDown: -s.step, PageUp: s.page, PageDown: -s.page }[e.key];
+        e.preventDefault();
+        setRangeVal(sl, e.key === "Home" ? s.min : e.key === "End" ? s.max : s.val + (d || 0), true);
+        return;
+      }
+    }
     const txt = inText(t) || (t && t.tagName === "SELECT");
     const k = qtKey(e);
     const m = mods(e);
@@ -1373,7 +1433,7 @@
   let busyEl = null;
   function busy(on, text) {
     if (on) {
-      if (!busyEl) { busyEl = document.createElement("div"); busyEl.className = "qtooltip"; busyEl.style.cssText = "left:50%;top:12px;transform:translateX(-50%);display:block"; }
+      if (!busyEl) { busyEl = document.createElement("div"); busyEl.className = "qtooltip"; busyEl.setAttribute("role", "status"); busyEl.style.cssText = "left:50%;top:12px;transform:translateX(-50%);display:block"; }
       busyEl.textContent = text || "Working…"; document.body.appendChild(busyEl);
     } else if (busyEl) busyEl.remove();
   }
@@ -1636,7 +1696,13 @@ for(;k<n;k++){L[k]=0;Rr[k]=0;}return true}}registerProcessor('ring',R);`;
     },
     // per-kind properties
     p(id, key, val) { const n = W.get(id); if (n) setProp(n, key, val); },
-    items(id, list, cur) { const n = W.get(id); if (n) renderList(n, list, cur); },
+    items(id, list, cur) { const n = W.get(id); if (n) { renderList(n, list, cur); seen(n); } },
+    iicon(id, iid, key) {
+      const n = W.get(id); if (!n) return;
+      const d = n.el.querySelector(`.item[data-iid="${iid}"]`); if (!d) return;
+      const c = iconCanvas(key, n.iconsize || (n.viewmode === 1 ? [64, 64] : [16, 16])), old = d.querySelector("canvas");
+      if (c) { if (old) old.replaceWith(c); else d.insertBefore(c, d.querySelector(".it")); }
+    },
     titems(id, list, cur) { const n = W.get(id); if (n) { n.titems = list; renderTree(n, list, cur); } },
     cols(id, spec) { const n = W.get(id); if (n) { n.cols = spec; if (n.titems) renderTree(n, n.titems, n.cur); } },
     stack(id, pages, cur) {
@@ -1647,17 +1713,20 @@ for(;k<n;k++){L[k]=0;Rr[k]=0;}return true}}registerProcessor('ring',R);`;
     tabs(id, tabs, cur) {
       const n = W.get(id); if (!n) return;
       const bar = n.el.querySelector(":scope > .tabbar"), pagesEl = n.el.querySelector(":scope > .tabpages");
+      const hadFocus = bar.contains(document.activeElement);
       bar.textContent = "";
       tabs.forEach((t, i) => {
         const [pid, label, ic, tip, en, vis] = t;
         const b = document.createElement("div");
         b.className = "tab" + (i === cur ? " selected" : "") + (en ? "" : " dis");
+        b.tabIndex = en ? 0 : -1;
         if (!vis) b.style.display = "none";
         if (ic) { const c = iconCanvas(ic); if (c) b.appendChild(c); }
         b.appendChild(document.createTextNode(mnemonic(label)));
         if (tip) b.dataset.tip = tip;
         b.addEventListener("click", () => send(["tab", id, i]));
         bar.appendChild(b);
+        if (i === cur) { if (hadFocus) b.focus(); if (bar.scrollWidth > bar.clientWidth) bar.scrollLeft = b.offsetLeft - 16; }
         const p = W.get(pid);
         if (p) { if (p.posCss) { p.posCss = ""; applyInline(p); } if (p.el.parentElement !== pagesEl) pagesEl.appendChild(p.el); p.el.classList.toggle("cur", i === cur); }
       });
@@ -1709,7 +1778,7 @@ for(;k<n;k++){L[k]=0;Rr[k]=0;}return true}}registerProcessor('ring',R);`;
       for (const [mid, title, vis, en, aid] of items) {
         if (!vis) continue;
         const d = document.createElement("div");
-        d.className = "mbitem" + (en ? "" : " dis");
+        d.className = "mbitem" + (en ? "" : " dis"); d.tabIndex = 0;
         d.textContent = mnemonic(title);
         const open = () => {
           if (!mid) { send(["act", aid]); return; }
@@ -1779,7 +1848,7 @@ for(;k<n;k++){L[k]=0;Rr[k]=0;}return true}}registerProcessor('ring',R);`;
     quit() {
       for (const w of WIN.values()) w.frame.remove();
       bootEl.style.display = "flex";
-      bootEl.querySelector(".msg").textContent = "EasyMix Studio has closed. Reload the page to start it again.";
+      bootEl.querySelector(".msg").textContent = "EasyMix Studio is closed."; bootHelp("", "Open it again");
       bootEl.querySelector(".bar").style.display = "none";
     }
   };
@@ -1817,7 +1886,7 @@ for(;k<n;k++){L[k]=0;Rr[k]=0;}return true}}registerProcessor('ring',R);`;
         }
         break;
       case "html":
-        if (n.kind === "label") { el.classList.add("rich"); el.innerHTML = val.replace(/<(script|iframe)[^]*?<\/\1>/gi, ""); n.pix = null; applyLabelAlign(n); }
+        if (n.kind === "label") { el.classList.add("rich"); el.innerHTML = `<div class="lt">${val.replace(/<(script|iframe)[^]*?<\/\1>/gi, "")}</div>`; n.pix = null; applyLabelAlign(n); }
         else if (n.kind === "textedit") { teMode(n, "html"); el.querySelector(".tview").innerHTML = val.replace(/<(script|iframe)[^]*?<\/\1>/gi, ""); }
         break;
       case "plain":
@@ -1992,6 +2061,12 @@ for(;k<n;k++){L[k]=0;Rr[k]=0;}return true}}registerProcessor('ring',R);`;
     }
   }
 
+  function bootHelp(text, label) {
+    const h = bootEl.querySelector(".help");
+    h.innerHTML = (text ? `<p>${esc(text)}</p>` : "") + `<button type="button">${esc(label)}</button>`;
+    h.style.display = "block";
+    h.querySelector("button").onclick = () => location.reload();
+  }
   // ------------------------------------------------------------------------------------------- boot
   function setStatus(t, pct) {
     bootEl.querySelector(".msg").textContent = t;
@@ -2003,7 +2078,7 @@ for(;k<n;k++){L[k]=0;Rr[k]=0;}return true}}registerProcessor('ring',R);`;
       return;   // the service worker reloads the page with the headers that allow shared memory
     }
     const saved = await loadSaved();
-    worker = new Worker("worker.js");
+    worker = new Worker("worker.js?v=212");
     worker.onmessage = e => {
       const d = e.data;
       switch (d.type) {
@@ -2015,7 +2090,7 @@ for(;k<n;k++){L[k]=0;Rr[k]=0;}return true}}registerProcessor('ring',R);`;
         case "status": setStatus(d.text, d.pct); break;
         case "started": setStatus("Starting…", 100); setTimeout(() => { bootEl.style.display = "none"; }, 400); break;
         case "log": (d.err ? console.warn : console.log)(d.text); break;
-        case "fatal": bootEl.style.display = "flex"; setStatus("EasyMix Studio could not start."); { const er = bootEl.querySelector(".err"); er.textContent = d.text; er.style.display = "block"; } break;
+        case "fatal": bootEl.style.display = "flex"; setStatus("EasyMix Studio could not start."); bootHelp("Something stopped it while it was loading.  Trying again often works, because most of it is already downloaded.  If it does not, the text below says what went wrong.", "Try again"); { const er = bootEl.querySelector(".err"); er.textContent = d.text; er.style.display = "block"; } break;
         case "ended": OPS.quit(); break;
         case "persist": persist(d.path, d.data); break;
         case "download": download(d.name, d.data); break;

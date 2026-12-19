@@ -8,14 +8,22 @@
 <title>EasyMix Studio</title>
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="ui.css">
+<meta name="theme-color" content="#c9ccc5">
+<link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="ui.css?v=212">
+<style>#hub-back { border-radius: 0 !important; } @media (pointer: coarse) { #hub-back { display: none; } }</style>
+<script>
+// the colours of the theme you use, so the loading screen already has them
+try { for (const d of (localStorage.getItem("easymix-colours") || "").split(";")) { const i = d.indexOf(":"); if (i > 0) document.documentElement.style.setProperty(d.slice(0, i), d.slice(i + 1)); } } catch (_) { }
+</script>
 </head>
 <body>
 <div id="qtroot"></div>
 <div id="boot">
-  <h1>EasyMix <span>Studio</span></h1>
+  <h1>EasyMix Studio</h1>
   <div class="bar"><i></i></div>
-  <div class="msg">Loading…</div>
+  <div class="msg" role="status">Loading…</div>
+  <div class="help"></div>
   <pre class="err"></pre>
   <div class="credit">Produced by Jack Orville Rose Jr</div>
 </div>
@@ -30,7 +38,7 @@
       setTimeout(() => {
         if (!self.crossOriginIsolated) {
           const m = document.querySelector("#boot .msg");
-          if (m && sessionStorage.getItem("coi-reloaded")) m.textContent = "This browser could not turn on the shared memory EasyMix Studio needs. Please use a recent Chrome, Edge or Firefox, and open the page over http://localhost or https.";
+          if (m && sessionStorage.getItem("coi-reloaded")) m.textContent = "This browser cannot run EasyMix Studio. Open this page in an up-to-date Chrome, Edge or Firefox.";
         }
       }, 6000);
     }).catch(() => { });
@@ -40,6 +48,6 @@
 <script src="vendor/mp4-muxer.js"></script>
 <script src="vendor/webm-muxer.js"></script>
 <script src="venc.js"></script>
-<script src="ui.js"></script>
+<script src="ui.js?v=212"></script>
 </body>
 </html>
