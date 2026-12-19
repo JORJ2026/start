@@ -21,7 +21,7 @@
 </head>
 <body>
 <div id="wrap"><canvas id="world"></canvas><canvas id="game"></canvas></div>
-<div id="stamp">Last updated 2026-12-19 10:46 ET</div>
+<div id="stamp">Last updated 2026-12-19 10:57 ET</div>
 <script src="../hub/back.js"></script>
 <script src="vendor/three.js"></script>
 <script src="config.js"></script>
@@ -135,6 +135,8 @@ function pollPad() {
   const sx = dz(gp.axes[0] || 0, 0.12), sy = dz(gp.axes[1] || 0, 0.3);
   pad.steer = -Math.sign(sx) * Math.pow(Math.abs(sx), 1.3);  // analogue steering, finer near the centre
   pad.thr = b(7).value || (b(7).pressed ? 1 : 0); pad.brk = b(6).value || (b(6).pressed ? 1 : 0); // analogue triggers
+  if (scene === 'title') { if (pad.thr > 0.6 && !pad.rt) hit.add('PageDown'); if (pad.brk > 0.6 && !pad.lt) hit.add('PageUp'); } // triggers jump a county
+  pad.rt = pad.thr > 0.6; pad.lt = pad.brk > 0.6;
   if (scene !== 'play') { // the stick moves through menus too
     if (sx < -0.5 && pad.ax >= -0.5) hit.add('ArrowLeft'); if (sx > 0.5 && pad.ax <= 0.5) hit.add('ArrowRight');
     if (sy < -0.5 && pad.ay >= -0.5) hit.add('ArrowUp'); if (sy > 0.5 && pad.ay <= 0.5) hit.add('ArrowDown');
@@ -188,7 +190,15 @@ function initEngine() { // engine-pitch: two oscillators through a filter; wind 
     ns.connect(wf); wf.connect(wg); wg.connect(audio.out);
     ns.connect(cf); cf.connect(cg); cg.connect(audio.out); ns.start();
     eng = { g, f, o1, o2, wg, wf, cg };
+    loadEngineSamples(ac);
   } catch (e) { eng = false; }
+}
+function loadEngineSamples(ac) { // two loops cut from the supplied recordings: a low rumble and a high note
+  const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.arrayBuffer(); }).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no)));
+  Promise.all([get('audio/engine-low.wav'), get('audio/engine-high.wav')]).then(([lo, hi]) => {
+    if (!eng) return; const mk = buf => { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(audio.out); s.start(); return { s, g }; };
+    eng.lo = mk(lo); eng.hi = mk(hi);
+  }).catch(() => { /* opened from a file, or no network: the synth engine carries on */ });
 }
 function updateAudio() {
   if (!eng || !audio) return;
@@ -204,7 +214,12 @@ function updateAudio() {
     const base = 48 + rpm * 170;
     eng.o1.frequency.setTargetAtTime(base, t, 0.025); eng.o2.frequency.setTargetAtTime(base * 0.5, t, 0.025);
     eng.f.frequency.setTargetAtTime(380 + rpm * 1700 * (0.45 + 0.55 * load) * (slide > 0.4 ? 0.7 : 1), t, 0.04);
-    eng.g.gain.setTargetAtTime(live ? 0.09 + 0.09 * load : 0, t, 0.06);
+    eng.g.gain.setTargetAtTime(live ? (0.09 + 0.09 * load) * (eng.lo ? 0.25 : 1) : 0, t, 0.06);
+    if (eng.lo) { // the recorded engine: pitch follows the revs, the low loop hands over to the high one as they climb
+      const rb = vehicleId === 'rv' ? 0.78 : 1, k = clamp((rpm - 0.35) / 0.45, 0, 1), vol = live ? 0.6 + 0.4 * load : 0;
+      eng.lo.s.playbackRate.setTargetAtTime((0.6 + rpm * 0.9) * rb, t, 0.03); eng.hi.s.playbackRate.setTargetAtTime((0.55 + rpm * 0.75) * rb, t, 0.03);
+      eng.lo.g.gain.setTargetAtTime(vol * (1 - k) * 0.55, t, 0.05); eng.hi.g.gain.setTargetAtTime(vol * k * 0.45, t, 0.05);
+    }
     const wind = live ? Math.pow(clamp(spd / 45, 0, 1), 2) * (reduced ? 0.4 : 1) : 0;
     eng.wg.gain.setTargetAtTime(wind * 0.3, t, 0.1); eng.wf.frequency.setTargetAtTime(350 + wind * 1500, t, 0.1);
     eng.cg.gain.setTargetAtTime(crunch, t, 0.05);
@@ -267,6 +282,8 @@ const LOOKS = { // each county stage gets a season, a time of day or a sky of it
   autumn: { trees: { oakfall: 0.45, birchfall: 0.25, spruce: 0.3 }, grass: [0xb08a3a, 0x9a7a34, 0xc49a48], ground: 0x5a5226, verge: 0x7a6a34, fog: 0xdcc29a, sun: 0xffcf96, sunEl: 0.35 },
   evening: { sunEl: 0.1, sun: 0xffa860, skyTop: 0x4a5a94, fog: 0xe2b088, sunI: 2.6, hemiI: 0.7, cloud: 0.35, cloudCol: 0xffd0a0 },
   overcast: { cloud: 0.88, cloudCol: 0xc4c8ce, skyTop: 0x8792a2, fog: 0xc2c6ca, sunI: 1.3, hemiI: 1.35, sun: 0xf0f0f0 },
+  dawn: { sunEl: 0.08, sun: 0xffb4a0, skyTop: 0x6a78b0, fog: 0xf0c0b0, sunI: 2.2, hemiI: 0.8, cloud: 0.4, cloudCol: 0xffc8c0 },
+  fog: { fog: 0xc8ccc8, fogNear: 12, fogFar: 150, cloud: 0.95, cloudCol: 0xd0d2d0, skyTop: 0xb8bcbc, sunI: 1.1, hemiI: 1.45, sun: 0xf4f4f0 },
 };
 function decodeCourse(c) { // 10 m points stored as decimetre steps
   if (c.pts) return c.pts; const p = []; let x = 0, z = 0;
@@ -282,9 +299,19 @@ function realStage(ci, surface, k, evKey) { // a stage on a real road: the look 
     trees: WV_TREES[surface], hills: [26, 0.0034, 8, 0.0105], crest: 0.35, climb: ((ci * 37) % 9 - 4) * 20, hillside: 0.34, sunAz: (0.5 + ci * 1.7) % 6.28,
     look: c.look || 'summer', dens: c.dens || 1 });
   const lk = LOOKS[st.look]; if (lk && !(surface === 'snow' && st.look === 'autumn')) Object.assign(st, lk); else st.look = surface === 'snow' ? 'winter' : 'summer';
+  if (c.interstate) Object.assign(st, { interstate: true, ref: c.ref, dir: c.dir, signs: c.signs || [], roadHalf: 7.5, roadTex: 'interstate', hills: [10, 0.0018, 3, 0.005],
+    crest: 0, climb: ((ci * 37) % 9 - 4) * 10, hillside: 0.25, dens: 0.45, grassD: 1.2, armco: false, walls: false, power: false, guard: true, fern: false, stumps: false });
   return st;
 }
 const EVENTS = [{ key: 'classic', short: 'CLASSIC', name: 'Splitline Classic', blurb: 'The original three: forest gravel, mountain tarmac, snow', stages: CLASSIC }];
+{ // interstate runs: real WV interstates, six kilometres each, as fast as you dare
+  const I = (window.WV_COURSES || []).map((c, i) => [c, i]).filter(([c]) => c.interstate), LK = ['summer', 'evening', 'overcast', 'autumn', 'dawn', 'summer', 'fog'];
+  for (let g = 0; g + 2 < I.length; g += 3) {
+    const n = g / 3 + 1, key = 'interstate-' + n, grp = I.slice(g, g + 3), refs = [...new Set(grp.map(([c]) => c.ref))];
+    grp.forEach(([c], k) => { c.look = c.look || LK[(g + k) % LK.length]; c.dens = 0.45; });
+    EVENTS.push({ key, real: true, interstate: true, name: `Interstate Run ${n}: ${refs.join(', ')}`, short: `INTERSTATE ${n}`, stages: grp.map(([c, ci], k) => realStage(ci, 'tarmac', k, key)) });
+  }
+}
 for (const [key, name, surface, picks, short] of [['wv-gravel-1', 'West Virginia Gravel I', 'gravel', [6, 7, 8], 'WV GRAVEL I'], ['wv-gravel-2', 'West Virginia Gravel II', 'gravel', [9, 11, 13], 'WV GRAVEL II'],
   ['wv-winter', 'West Virginia Winter', 'snow', [10, 12, 14], 'WV WINTER'], ['wv-tarmac-1', 'West Virginia Tarmac I', 'tarmac', [0, 1, 2], 'WV TARMAC I'], ['wv-tarmac-2', 'West Virginia Tarmac II', 'tarmac', [3, 4, 5], 'WV TARMAC II']]) {
   const stages = picks.map((ci, k) => realStage(ci, surface, k, key)).filter(Boolean);
@@ -293,7 +320,7 @@ for (const [key, name, surface, picks, short] of [['wv-gravel-1', 'West Virginia
 { // six or nine real-road stages in every one of the 55 counties, three to a rally, A to Z
   const byCounty = new Map();
   (window.WV_COURSES || []).forEach((c, ci) => { if (c.county) { if (!byCounty.has(c.county)) byCounty.set(c.county, []); byCounty.get(c.county).push([c, ci]); } });
-  const ROMAN = ['I', 'II', 'III', 'IV'];
+  const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
   for (const [county, list] of byCounty) for (let g = 0; g + 2 < list.length; g += 3) {
     const n = g / 3, key = `wv-${county.toLowerCase()}-${n + 1}`;
     EVENTS.push({ key, real: true, county: true, name: `${county} County Rally ${ROMAN[n]}`, short: `${county.toUpperCase()} ${ROMAN[n]}`,
@@ -309,7 +336,7 @@ let vehicleId = 'car';
 const VH = () => VEHICLES[vehicleId];
 function surf(st) { // the surface, then the vehicle on it
   const b = surfBase(st), v = VH();
-  return Object.assign(b, { grip: b.grip * v.grip, steer: b.steer * v.steer, accel: b.accel * v.accel, vtop: b.vtop * v.vtop, ideal: b.ideal * v.lat });
+  return Object.assign(b, { grip: b.grip * v.grip, steer: b.steer * v.steer, accel: b.accel * v.accel * (st.interstate ? 1.15 : 1), vtop: b.vtop * v.vtop * (st.interstate ? 2.1 : 1), ideal: b.ideal * v.lat });
 }
 function surfBase(st) {
   if (st.surface === 'tarmac') return { name: 'Tarmac', grip: tune.gripTarmac, steer: 1.05, accel: 1.06, vtop: tune.topSpeed * 1.05,
@@ -447,7 +474,9 @@ function trackFromPoly(st) { // a real road from the map: resampled to 2 m, smoo
   straight(at, n);
   return trackTail(st, R, pieces, n, ds, x, z, hd, k, ks, n - 116, false);
 }
+const DEFAULT_HW = CONFIG.roadHalf.value; // interstates are wider; every other stage uses this
 function buildCenter(st) {
+  CONFIG.roadHalf.value = st.roadHalf || DEFAULT_HW;
   let T = null;
   if (st.real) T = trackFromPoly(st);
   else for (let a = 0; a < 40; a++) { T = genTrack(st, a); if (T.ok) break; }
@@ -520,6 +549,13 @@ function computeIdeal(T) { // the field's pace: the stage at a fixed cornering g
 }
 function ensureTracks(ev) { if (!ev.tracks) { ev.tracks = ev.stages.map(buildCenter); ev.tracks.forEach(computeIdeal); } return ev.tracks; } // built when first chosen
 let evIdx = 0, STAGES = EVENTS[0].stages, TRACKS = ensureTracks(EVENTS[0]);
+const countyOf = ev => (ev.county ? ev.stages[0].county : ev.key);
+function countyJump(dir) { // the next or previous county's first rally
+  const N = EVENTS.length, here = countyOf(EVENTS[evIdx]); let i = evIdx;
+  do { i = (i + dir + N) % N; } while (i !== evIdx && countyOf(EVENTS[i]) === here);
+  while (countyOf(EVENTS[(i - 1 + N) % N]) === countyOf(EVENTS[i]) && (i - 1 + N) % N !== evIdx && i > 0) i--;
+  setEvent(i);
+}
 function setEvent(i) { evIdx = (i + EVENTS.length) % EVENTS.length; STAGES = EVENTS[evIdx].stages; TRACKS = ensureTracks(EVENTS[evIdx]); sel.stage = 0; }
 
 // ---- Drawn textures ---------------------------------------------------------------------
@@ -587,6 +623,16 @@ const ROADTEX = {
     speckle(g, w, h, 4000, ['#f5f8fc', '#c9d5e3', '#eef2f8', '#b5c4d6', '#ffffff'], R, 1.8);
   }),
 };
+ROADTEX.interstate = canvasTex(512, 512, (g, w, h) => {
+  const R = mkRng(9); g.fillStyle = '#4e5055'; g.fillRect(0, 0, w, h);
+  blotch(g, w, h, 30, ['rgba(70,72,76,0.5)', 'rgba(96,98,102,0.4)'], R, 20, 80);
+  speckle(g, w, h, 9000, ['#3d3f43', '#57595e', '#66686d', '#44464a'], R, 1.6);
+  g.fillStyle = '#5a5c60'; g.fillRect(0, 0, w * 0.08, h); g.fillRect(w * 0.9, 0, w * 0.1, h);            // shoulders
+  g.fillStyle = 'rgba(30,30,32,0.55)'; for (let y = 0; y < h; y += 16) { g.fillRect(w * 0.02, y, w * 0.04, 6); g.fillRect(w * 0.93, y, w * 0.04, 6); } // rumble strips
+  for (const cx of [0.27, 0.71]) band(g, w, h, cx, 0.06, 'rgba(28,28,30,0.4)');
+  g.fillStyle = '#e8c21a'; g.fillRect(w * 0.08, 0, w * 0.018, h);                                          // yellow left edge
+  g.fillStyle = '#ececE6'; g.fillRect(w * 0.885, 0, w * 0.018, h); g.fillRect(w * 0.488, 0, w * 0.016, h * 0.22); // white right edge, dashed divider
+});
 for (const k in ROADTEX) { ROADTEX[k].wrapS = ROADTEX[k].wrapT = THREE.RepeatWrapping; }
 const grassStrokes = (dark, light) => (g, w, h) => {
   const R = mkRng(dark.length * 7 + 11); g.fillStyle = '#d6d6d6'; g.fillRect(0, 0, w, h);
@@ -1222,9 +1268,9 @@ function setAtmosphere(st, minH) {
   skyU.uLow.value.setHex(st.ground).multiplyScalar(0.6).lerp(new THREE.Color(st.fog), 0.5);
   sunDir.setFromSphericalCoords(1, Math.PI / 2 - st.sunEl, st.sunAz);
   skyU.uSunCol.value.setHex(st.sun); skyU.uCloud.value = st.cloud; skyU.uCloudCol.value.setHex(st.cloudCol);
-  world.fog = new THREE.Fog(st.fog, 60, 540); renderer.setClearColor(st.fog);
+  world.fog = new THREE.Fog(st.fog, st.fogNear || 60, st.fogFar || 540); renderer.setClearColor(st.fog);
   hemi.color.setHex(st.hemiSky); hemi.groundColor.setHex(st.ground); hemi.intensity = st.hemiI; sun.color.setHex(st.sun); sun.intensity = st.sunI;
-  buildMountains(st, minH);
+  buildMountains(st, minH); mountains.visible = !(st.fogFar < 300); // thick fog hides the far hills
   const envScene = new THREE.Scene(); envScene.add(new THREE.Mesh(sky.geometry, skyMat)); // the car's paint reflects this sky
   if (envRT) envRT.dispose(); envRT = pmrem.fromScene(envScene, 0, 1, 2000); world.environment = envRT.texture;
 }
@@ -1266,7 +1312,7 @@ function buildStage(T) {
     }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     geo.setIndex(idx); geo.computeVertexNormals();
-    const road = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: ROADTEX[st.surface], bumpMap: ROADTEX[st.surface], bumpScale: 1.2,
+    const road = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: ROADTEX[st.roadTex || st.surface], bumpMap: ROADTEX[st.roadTex || st.surface], bumpScale: 1.2,
       roughness: st.surface === 'snow' ? 0.5 : st.surface === 'tarmac' ? 0.82 : 0.95, metalness: 0 }));
     road.receiveShadow = true; g.add(road); }
   // the ground either side: verge, ditch or bank, forest floor, then a skirt that falls away
@@ -1348,10 +1394,17 @@ function buildStage(T) {
       if (nearestRoad(T, px, pz, hw + 0.2) < 0) grassList.push([px, groundY(px, pz) - 0.04, pz, R() * 6.28, 0.6 + R() * 0.9, st.grass[Math.floor(R() * st.grass.length)]]); }
     if (st.snowpoles && i % 10 === 0) { const d = side * (hw + 1.1), [px, pz] = at(i, d), py = profile(T, i, d) - 0.3; small(px, pz, { pole: 'snowpole', k: put('snowpole', px, py, pz, 0, 1), y: py }); }
   }
-  if (st.surface !== 'tarmac') for (let i = 0; i < n; i++) { let k = 1.6; while (k > 0) { if (k < 1 && R() > k) break; k -= 1; // stones on the road itself
+  if (st.surface !== 'tarmac' && !st.interstate) for (let i = 0; i < n; i++) { let k = 1.6; while (k > 0) { if (k < 1 && R() > k) break; k -= 1; // stones on the road itself
     const d = R() < 0.7 ? (R() < 0.5 ? -1 : 1) * (hw - R() * 1.2) : (R() - 0.5) * 1.6, [px, pz] = at(i, d, (R() - 0.5) * 2);
     const sz = 0.25 + R() * 0.35; put(st.surface === 'snow' ? 'snowlump' : 'pebble', px, T.h[i] + 0.03 + (st.surface === 'gravel' ? 0.06 * (1 - Math.abs(d) / hw) : 0), pz, R() * 6.28, sz);
     if (sz > 0.45) small(px, pz, { bump: st.surface === 'snow' ? 0.05 : 0.03 }); } }
+  if (st.guard) for (const side of [-1, 1]) { // the interstate: guardrail all the way on both sides
+    const d = side * (hw + 1.1);
+    for (let i = 1; i < n - 2; i++) { const [ax, az] = at(i, d), [bx, bz] = at(i + 1, d), dx = bx - ax, dz = bz - az;
+      if (nearestRoad(T, ax, az, hw + 0.6) >= 0) continue;
+      rails.push([(ax + bx) / 2, profile(T, i, d), (az + bz) / 2, Math.atan2(-dz, dx), Math.hypot(dx, dz) + 0.05]); obstacle(ax, az, 0.55, 'rail');
+      if (i % 2 === 0) railPosts.push([ax, profile(T, i, d), az, T.hd[i] - Math.PI / 2]); }
+  }
   if (st.armco) for (const p of T.pieces) if (p.t === 'b' && p.g <= 4) { // armco on the outside of tarmac bends
     const outside = p.dir > 0 ? 1 : -1, d = outside * (hw + 1.3);
     for (let i = Math.max(1, p.i0 - 6); i < Math.min(n - 2, p.i1 + 6); i++) {
@@ -1374,7 +1427,7 @@ function buildStage(T) {
       if (last) for (let w = 0; w < 3; w++) for (let k = 0; k < 8; k++) { const a = last[w], b = ends[w];
         for (const t of [k / 8, (k + 1) / 8]) wires.push(lerp(a[0], b[0], t), lerp(a[1], b[1], t) - Math.sin(t * Math.PI) * 0.7, lerp(a[2], b[2], t)); }
       last = ends; } }
-  for (const p of T.pieces) if (p.t === 'b' && (p.g <= 2 || (p.g === 3 && R() < 0.3))) { // spectators behind tape at the tight corners
+  if (!st.interstate) for (const p of T.pieces) if (p.t === 'b' && (p.g <= 2 || (p.g === 3 && R() < 0.3))) { // spectators behind tape at the tight corners
     const mid = (p.i0 + p.i1) >> 1, outside = p.dir > 0 ? 1 : -1, dTape = outside * (hw + 8);
     const [tx, tz] = at(mid, dTape); if (nearestRoad(T, tx, tz, hw + 5) >= 0) continue;
     let prev = null;
@@ -1446,6 +1499,15 @@ function buildStage(T) {
     gg.position.set(T.x[i], T.h[i], T.z[i]); gg.rotation.y = T.hd[i]; g.add(gg);
   };
   gantry(T.startI + 4, `${st.id}  START`, '#141414', '#f2c418', false);
+  for (const [s0, town] of st.signs || []) { // green overhead signs naming the towns ahead
+    const i = Math.min(n - 3, Math.round(s0 / T.ds)), gg = new THREE.Group(), hwide = hw + 1.6;
+    for (const sd of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.4, 7.5, 0.4), new THREE.MeshStandardMaterial({ color: 0x9aa0a6, metalness: 0.7, roughness: 0.4 })); p.position.set(sd * hwide, 3.75, 0); gg.add(p); }
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(hwide * 2 + 0.4, 0.3, 0.3), new THREE.MeshStandardMaterial({ color: 0x9aa0a6, metalness: 0.7, roughness: 0.4 })); beam.position.y = 7.2; gg.add(beam);
+    const tex = canvasTex(512, 160, (c, w, h) => { c.fillStyle = '#0b6b3a'; c.fillRect(0, 0, w, h); c.strokeStyle = '#fff'; c.lineWidth = 6; c.strokeRect(8, 8, w - 16, h - 16);
+      c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `700 34px ${FONT}`; c.fillText(`${st.ref} ${st.dir}`, w / 2, 48); c.font = `700 46px ${FONT}`; c.fillText(town, w / 2, 108); });
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(8, 2.5, 0.2), [0, 0, 0, 0, 1, 1].map(k => k ? new THREE.MeshBasicMaterial({ map: tex }) : new THREE.MeshLambertMaterial({ color: 0x0b6b3a })));
+    panel.position.set(-hw * 0.3, 6.0, 0); gg.add(panel); gg.position.set(T.x[i], T.h[i], T.z[i]); gg.rotation.y = T.hd[i]; g.add(gg);
+  }
   gantry(T.finishI, 'FLYING FINISH', '#f4f4f0', '#111', true);
   { const i = Math.min(n - 3, T.finishI + 45), d = hw + 2, rx = -Math.cos(T.hd[i]), rz = Math.sin(T.hd[i]);
     const sb = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.0, 0.1), [0, 0, 0, 0, 1, 1].map(k => k ? new THREE.MeshBasicMaterial({ map: bannerTex('STOP', '#c81e1e', '#fff', false) }) : new THREE.MeshLambertMaterial({ color: 0x222222 })));
@@ -1558,7 +1620,7 @@ canvas.addEventListener('pointerdown', e => { // the PIN pad and the title also 
   if (scene === 'play' && inside(VIEW_BTN)) { changeView(x < VIEW_BTN.x + VIEW_BTN.w / 2 ? -1 : 1); return; }
   if (scene !== 'title') return;
   for (let slot = 0; slot < 6; slot++) if (inside(tabRect(slot)) && tabFirst() + slot < EVENTS.length) { setEvent(tabFirst() + slot); return; }
-  if (inside({ x: 0, y: 392, w: 40, h: 40 })) setEvent(evIdx - 6); if (inside({ x: 1244, y: 392, w: 36, h: 40 })) setEvent(evIdx + 6);
+  if (inside({ x: 0, y: 392, w: 40, h: 40 })) countyJump(-1); if (inside({ x: 1244, y: 392, w: 36, h: 40 })) countyJump(1);
   for (let i = 0; i <= LIVERIES.length; i++) if (inside({ x: 926, y: 74 + i * 66, w: 314, h: 62 })) { // vehicle rows, the motorhome last
     sel.livery = i; if (i < LIVERIES.length) paintCar(showCar, LIVERIES[i]); showCar.car.visible = i < LIVERIES.length; showRV.car.visible = !showCar.car.visible; }
   for (let i = 0; i < 3; i++) if (inside(cardRect(i))) { if (sel.stage === i) startRally(i === 0 ? 'rally' : 'single', i); else sel.stage = i; }
@@ -1586,14 +1648,14 @@ function placeCar(c, T, i) {
   c.px = c.x; c.pz = c.z; c.py = c.y; c.ph = c.h; locate(T, c, true);
 }
 function startStage(idx) {
-  const T = TRACKS[idx]; state.stageIdx = idx; computeIdeal(T); buildStage(T);
+  const T = TRACKS[idx]; state.stageIdx = idx; CONFIG.roadHalf.value = T.st.roadHalf || DEFAULT_HW; computeIdeal(T); buildStage(T);
   for (const r of state.rivals) { // the field's times on this stage: form varies a little, stage to stage
-    const f = tune.rivalLeader * (1 + r.skill + (rng() - 0.5) * tune.rivalJitter);
+    const f = tune.rivalLeader * (1 + r.skill + (rng() - 0.5) * tune.rivalJitter) * (T.st.interstate ? 1.3 : 1);
     r.times[idx] = T.ideal * f; r.splits[idx] = T.idealSplits.map(s => s * f);
   }
   const lead = Math.min(...state.rivals.map(r => r.times[idx]));
   Object.assign(state, { timer: 0, penalty: 0, count: tune.countdown, go: 0, finished: false, finT: 0, nextNote: 0, splitIdx: 0,
-    splitMsg: null, hits: 0, resets: 0, maxT: lead * tune.maxTimeFactor, stageTime: 0, dnf: false, hintT: 0, t: 0 });
+    splitMsg: null, hits: 0, resets: 0, maxT: lead * (T.st.interstate ? 3 : tune.maxTimeFactor), topSpeed: 0, stageTime: 0, dnf: false, hintT: 0, t: 0 });
   state.car = newCar(); placeCar(state.car, T, T.startI);
   dust.mat.uniforms.uColor.value.setHex(surf(T.st).dust); clearDust();
   usePlayer(vehicleId); if (player.kind === 'car') paintCar(player, LIVERIES[sel.livery]); player.mudCol.value.setHex(T.st.mud);
@@ -1680,7 +1742,8 @@ function carStep(dt, locked) {
     }
   }
   // gears and the engine's note
-  const GEAR = [0, 13, 21, 29, 36, 42, 99], av = Math.abs(vf);
+  const GEAR = [0, 13, 21, 29, 36, 42, 120], av = Math.abs(vf);
+  if (!locked) state.topSpeed = Math.max(state.topSpeed || 0, av * 3.6);
   let g = 1; while (g < 6 && av > GEAR[g]) g++;
   const lo = GEAR[g - 1], hi = g === 6 ? sf.vtop : GEAR[g];
   let rpm = 0.28 + 0.72 * clamp((av - lo) / (hi - lo), 0, 1);
@@ -2048,7 +2111,7 @@ const scenes = {
       showCar.car.visible = sel.livery < LIVERIES.length; showRV.car.visible = !showCar.car.visible;
       if (pressed('KeyO')) reduced = !reduced;
       if (pressed('KeyQ')) setEvent(evIdx - 1); if (pressed('KeyE')) setEvent(evIdx + 1);
-      if (pressed('PageUp')) setEvent(evIdx - 6); if (pressed('PageDown')) setEvent(evIdx + 6); // a page of six at a time
+      if (pressed('PageUp')) countyJump(-1); if (pressed('PageDown')) countyJump(1); // a county at a time
       if (pressed('Enter') || pressed('Space')) startRally(sel.stage === 0 ? 'rally' : 'single', sel.stage);
     },
     draw() {
@@ -2094,8 +2157,8 @@ const scenes = {
         text(`${T.corners} CALLS`, x + 258, y + 160, 17, '#d6d6d6', 'left');
         text(`BEST ${bests[bestKey(st, selVeh())] ? fmt(bests[bestKey(st, selVeh())]) : '--:--'}`, x + 258, y + 184, 17, bests[bestKey(st, selVeh())] ? YEL : '#8c8c8c', 'left');
       });
-      { const k = pad.connected ? ['LB RB', 'D-pad', 'A'] : ['Q E', 'Left Right', 'Enter'];
-        text(`${k[0]} or click: event      ${k[1]}: stage      ${k[2]}: ` + (sel.stage === 0 ? 'start the rally from SS1' : `shakedown ${STAGES[sel.stage].id} alone`), W / 2, 696, 18, '#ffffff'); }
+      { const k = pad.connected ? ['LB RB', 'LT RT', 'D-pad', 'A'] : ['Q E', 'PgUp PgDn', 'Left Right', 'Enter'];
+        text(`${k[0]}: event    ${k[1]}: county    ${k[2]}: stage    ${k[3]}: ` + (sel.stage === 0 ? 'start the rally from SS1' : `shakedown ${STAGES[sel.stage].id} alone`), W / 2, 696, 18, '#ffffff'); }
       text(sel.livery < LIVERIES.length ? `${showCar.parts} MODELLED DETAILS ON THE CAR` : `${showRV.parts} DETAILS, HEAVY AND SOFT TO DRIVE`, 934, 356, 15, '#bdbdbd', 'left');
       text(reduced ? 'REDUCED MOTION ON' : '', 1248, 376, 14, YEL, 'right');
       if (pad.connected) text('CONTROLLER CONNECTED', 934, 376, 14, YEL, 'left');
@@ -2142,7 +2205,7 @@ const scenes = {
       renderWorld(); const st = STAGES[state.stageIdx];
       box(0, 0, W, H, 'rgba(0,0,0,0.35)');
       text(`${st.id}  ${st.name.toUpperCase()}: STAGE RESULT`, W / 2, 70, 34, '#fff', 'center', '900');
-      text(`Resets ${state.resets} (+${state.penalty.toFixed(0)} s)      Hits ${state.hits}`, W / 2, 108, 18, '#d6d6d6');
+      text(`Resets ${state.resets} (+${state.penalty.toFixed(0)} s)      Hits ${state.hits}      Top speed ${Math.round(state.topSpeed || 0)} km/h`, W / 2, 108, 18, '#d6d6d6');
       if (state.mode === 'rally') { drawTable(110, 140, 500, 'STAGE TIMES', fieldTable(state.stageIdx)); drawTable(670, 140, 500, `RALLY AFTER ${st.id}`, overallTable(state.stageIdx)); }
       else drawTable(390, 140, 500, 'STAGE TIMES', fieldTable(state.stageIdx));
       const last = state.stageIdx === 2;
