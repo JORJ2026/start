@@ -42,6 +42,7 @@ The `bkbk` repository is extra storage (emulator cores, some game engines and mu
 - [TurfWarRally](world-rough-championship/): Rally 255 vehicles, from golf carts and 1900s cars to tanks and hoverboards, through 170 maps in 20 countries and off-road.
 - [StreetIllegalRally](turf-rally/): Race 291 vehicles, from golf carts and 1900s cars to tanks and hoverboards, on 125 maps.
 - [Omni Race](omni-race/): Every kind of race in one game: circuits, rally, drift, drag, karts, combat, boats, planes, horses, career and story modes, a track builder, split-screen and more.
+- [Splitline Rally](splitline-rally/): A WRC-style rally where your co-driver calls every bend. Three made-up stages plus 15 real West Virginia roads from OpenStreetMap, on gravel, tarmac and snow.
 - [Ridgeline Roads](ridgeline-roads/): Drive, walk or fly across six states on real map data: West Virginia, Kentucky, Maryland, Ohio, Pennsylvania and Virginia.
 - [Sunday Driver](sunday-driver/): An open-world rideshare and racing sandbox with 115 vehicles and a real West Virginia map.
 - [Elk River Harvest](elk-river-harvest/): A farm game on a real map of the Elk River Valley in West Virginia. Explore on foot, by car or in the air, or play the story.
