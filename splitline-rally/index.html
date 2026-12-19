@@ -21,7 +21,7 @@
 </head>
 <body>
 <div id="wrap"><canvas id="world"></canvas><canvas id="game"></canvas></div>
-<div id="stamp">Last updated 2026-12-19 10:34 ET</div>
+<div id="stamp">Last updated 2026-12-19 10:39 ET</div>
 <script src="../hub/back.js"></script>
 <script src="vendor/three.js"></script>
 <script src="config.js"></script>
@@ -268,7 +268,7 @@ function realStage(ci, surface, k, evKey) { // a stage on a real road: the look 
   const th = THEME[surface], st = {};
   for (const f of ['fog', 'skyTop', 'ground', 'verge', 'ditch', 'sun', 'hemiSky', 'hemiI', 'sunI', 'sunEl', 'cloud', 'cloudCol', 'grass', 'grassD', 'bush', 'fern', 'stumps',
     'armco', 'walls', 'power', 'snowpoles', 'ranges', 'mud', 'colH']) st[f] = th[f];
-  return Object.assign(st, { id: `SS${k + 1}`, name: c.name, near: c.near, surface, seed: 101 + ci * 7, key: `${evKey}-${ci}`, real: c,
+  return Object.assign(st, { id: `SS${k + 1}`, name: c.name, near: c.near, county: c.county, surface, seed: 101 + ci * 7, key: `${evKey}-${ci}`, real: c,
     trees: WV_TREES[surface], hills: [26, 0.0034, 8, 0.0105], crest: 0.35, climb: ((ci * 37) % 9 - 4) * 20, hillside: 0.34, sunAz: (0.5 + ci * 1.7) % 6.28 });
 }
 const EVENTS = [{ key: 'classic', short: 'CLASSIC', name: 'Splitline Classic', blurb: 'The original three: forest gravel, mountain tarmac, snow', stages: CLASSIC }];
@@ -276,6 +276,14 @@ for (const [key, name, surface, picks, short] of [['wv-gravel-1', 'West Virginia
   ['wv-winter', 'West Virginia Winter', 'snow', [10, 12, 14], 'WV WINTER'], ['wv-tarmac-1', 'West Virginia Tarmac I', 'tarmac', [0, 1, 2], 'WV TARMAC I'], ['wv-tarmac-2', 'West Virginia Tarmac II', 'tarmac', [3, 4, 5], 'WV TARMAC II']]) {
   const stages = picks.map((ci, k) => realStage(ci, surface, k, key)).filter(Boolean);
   if (stages.length === 3) EVENTS.push({ key, name, short, real: true, stages });
+}
+{ // a stage in every one of the 55 counties, three counties to a rally, A to Z
+  const C = (window.WV_COURSES || []).map((c, i) => [c, i]).filter(([c]) => c.county);
+  for (let g = 0; g + 2 < C.length; g += 3) {
+    const grp = C.slice(g, g + 3), n = g / 3 + 1, key = 'wv-county-' + n, names = grp.map(([c]) => c.county);
+    EVENTS.push({ key, real: true, county: true, name: `WV Counties ${n}: ${names.join(', ')}`, short: `${names[0].toUpperCase()} +2`,
+      stages: grp.map(([c, ci], k) => realStage(ci, c.surface, k, key)) });
+  }
 }
 const COLS = [0, 1.5, 4, 9, 18, 34, 62, 140]; // m beyond the road edge: verge, ditch or bank, then forest floor
 const VEHICLES = {
@@ -1521,13 +1529,15 @@ function pinSubmit() {
 const selVeh = () => (sel.livery >= LIVERIES.length ? 'rv' : 'car');
 const bestKey = (st, v) => st.key + (v === 'rv' ? '-rv' : '');
 const tabRect = i => ({ x: 40 + i * 202, y: 392, w: 194, h: 40 });
+const tabFirst = () => clamp(evIdx - 2, 0, Math.max(0, EVENTS.length - 6)); // six tabs show at a time, around the chosen one
 const cardRect = i => ({ x: 40 + i * 410, y: 448, w: 390, h: 220 });
 canvas.addEventListener('pointerdown', e => { // the PIN pad and the title also work with a mouse or a tap
   const r = canvas.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
   const inside = q => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h;
   if (scene === 'pin') { PIN_KEYS.forEach((k, i) => { if (inside(pinRect(i))) { pin.sel = i; pinPress(k); } }); return; }
   if (scene !== 'title') return;
-  EVENTS.forEach((_, i) => { if (inside(tabRect(i))) setEvent(i); });
+  for (let slot = 0; slot < 6; slot++) if (inside(tabRect(slot)) && tabFirst() + slot < EVENTS.length) { setEvent(tabFirst() + slot); return; }
+  if (inside({ x: 0, y: 392, w: 40, h: 40 })) setEvent(evIdx - 1); if (inside({ x: 1244, y: 392, w: 36, h: 40 })) setEvent(evIdx + 1);
   for (let i = 0; i <= LIVERIES.length; i++) if (inside({ x: 926, y: 74 + i * 66, w: 314, h: 62 })) { // vehicle rows, the motorhome last
     sel.livery = i; if (i < LIVERIES.length) paintCar(showCar, LIVERIES[i]); showCar.car.visible = i < LIVERIES.length; showRV.car.visible = !showCar.car.visible; }
   for (let i = 0; i < 3; i++) if (inside(cardRect(i))) { if (sel.stage === i) startRally(i === 0 ? 'rally' : 'single', i); else sel.stage = i; }
@@ -2031,9 +2041,13 @@ const scenes = {
       });
       // every event as a tab with its surfaces shown; Q E or a click picks one
       { const ev = EVENTS[evIdx];
-        text(`EVENT: ${ev.name.toUpperCase()}`, 56, 336, 22, '#ffffff', 'left');
+        { const t = `EVENT ${evIdx + 1} OF ${EVENTS.length}: ${ev.name.toUpperCase()}`; let fs = 22; ctx.font = `700 ${fs}px ${FONT}`;
+          while (fs > 14 && ctx.measureText(t).width > 560) { fs--; ctx.font = `700 ${fs}px ${FONT}`; } text(t, 56, 336, fs, '#ffffff', 'left'); }
         text(ev.real ? 'Real West Virginia roads. Map data: OpenStreetMap contributors' : ev.blurb, 56, 364, 14, ev.real ? YEL : '#bdbdbd', 'left', '600');
-        EVENTS.forEach((e, i) => { const r = tabRect(i), on = i === evIdx;
+        const first = tabFirst();
+        if (first > 0) { ctx.fillStyle = YEL; ctx.beginPath(); ctx.moveTo(34, 400); ctx.lineTo(34, 424); ctx.lineTo(22, 412); ctx.fill(); }
+        if (first + 6 < EVENTS.length) { ctx.fillStyle = YEL; ctx.beginPath(); ctx.moveTo(1250, 400); ctx.lineTo(1250, 424); ctx.lineTo(1262, 412); ctx.fill(); }
+        EVENTS.slice(first, first + 6).forEach((e, slot) => { const i = first + slot, r = tabRect(slot), on = i === evIdx;
           box(r.x, r.y, r.w, r.h, on ? YEL : PANEL); if (!on) outline(r.x, r.y, r.w, r.h, '#3a3d44', 2);
           e.stages.forEach((st, k) => ctx.drawImage(ROADTEX[st.surface].image, 0, 0, 256, 256, r.x + 6 + k * 10, r.y + 8, 10, 24));
           text(e.short, r.x + 44, r.y + 20, 15, on ? '#111' : '#f2f2f2', 'left'); }); }
@@ -2042,9 +2056,11 @@ const scenes = {
         const x = 40 + i * 410, y = 448, wd = 390, ht = 220, on = i === sel.stage, st = T.st;
         box(x, y, wd, ht, on ? 'rgba(0,0,0,0.9)' : PANEL); if (on) outline(x, y, wd, ht, YEL, 3);
         box(x + 3, y + 3, wd - 6, 34, on ? YEL : '#000');
-        text(`${st.id}  ${st.name.toUpperCase()}`, x + 16, y + 20, 18, on ? '#111' : '#f2f2f2', 'left');
+        { const t = `${st.id}  ${st.name.toUpperCase()}`; let fs = 18; ctx.font = `700 ${fs}px ${FONT}`; while (fs > 12 && ctx.measureText(t).width > 360) { fs--; ctx.font = `700 ${fs}px ${FONT}`; }
+          text(t, x + 16, y + 20, fs, on ? '#111' : '#f2f2f2', 'left'); }
         box(x + 14, y + 46, 230, 160, '#1d2024'); drawMiniMap(T, x + 14, y + 46, 230, 160, on ? YEL : '#e6e6e6');
-        if (st.near) { box(x + 14, y + 188, 230, 18, 'rgba(0,0,0,0.7)'); text(`NEAR ${st.near.toUpperCase()}, WV`, x + 22, y + 197, 13, '#d6d6d6', 'left', '600'); }
+        { const where = st.county ? `${st.county.toUpperCase()} COUNTY, WV` : st.near ? `NEAR ${st.near.toUpperCase()}, WV` : '';
+          if (where) { box(x + 14, y + 188, 230, 18, 'rgba(0,0,0,0.7)'); text(where, x + 22, y + 197, 13, '#d6d6d6', 'left', '600'); } }
         ctx.drawImage(ROADTEX[st.surface].image, 0, 0, 256, 256, x + 258, y + 50, 64, 64); outline(x + 258, y + 50, 64, 64, '#000', 2);
         text(surf(st).name.toUpperCase(), x + 330, y + 82, 17, '#f2f2f2', 'left');
         text(`${(T.finishS / 1000).toFixed(1)} KM`, x + 258, y + 136, 17, '#d6d6d6', 'left');
