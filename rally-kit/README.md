@@ -1,6 +1,6 @@
 # Rally kit
 
-Shared by [StreetIllegalRally](../turf-rally/), [OffCourseRally](../turfburner/) and [TurfWarRally](../world-rough-championship/). Plain scripts, no build step. Produced by Jack Orville Rose Jr.
+Shared by [StreetIllegalRally](../turf-rally/), [OffCourseRally](../turfburner/) and [TurfWarRally](../world-rough-championship/). [AllTurfRally](../all-turf-rally/) carries its own copy. Plain scripts, no build step. Produced by Jack Orville Rose Jr.
 
 | File | What it holds |
 | --- | --- |

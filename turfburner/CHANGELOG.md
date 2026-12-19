@@ -1,6 +1,8 @@
 # OffCourseRally (formerly TURFBURNER) changelog — Produced by Jack Orville Rose Jr.
 
 
+## v2.2.1
+- Fixed: the Sandpiper and Hopper dune buggies could not start a race once the sound was on
 ## v2.2 — Fantasy maps
 - **Fantasy** category with 20 maps in five realms: Toadstool forests in Mushroom Hollow, crystal spires in the Crystal Wastes, red-leaved trees under the Ember Peaks, ice-blue trees in Frostfae Wood and golden ruins in Goldleaf Vale
 - Three new skies: Faerie Light, Ember Sky and Moonlit

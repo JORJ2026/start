@@ -37,6 +37,7 @@ The `bkbk` repository is extra storage (emulator cores, some game engines and mu
 
 ### Games
 
+- [AllTurfRally](all-turf-rally/): Three rally games in one: 333 vehicles, from golf carts and 1900s cars to tanks and hoverboards, on 525 maps, with three kinds of handling and one shared garage.
 - [OffCourseRally](turfburner/): Rally 253 vehicles, from golf carts and 1900s cars to tanks and hoverboards, on 170 maps in 15 countries and off-road.
 - [TurfWarRally](world-rough-championship/): Rally 255 vehicles, from golf carts and 1900s cars to tanks and hoverboards, through 170 maps in 20 countries and off-road.
 - [StreetIllegalRally](turf-rally/): Race 291 vehicles, from golf carts and 1900s cars to tanks and hoverboards, on 125 maps.

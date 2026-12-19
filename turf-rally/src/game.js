@@ -543,7 +543,7 @@ export class Game {
       if (E.Escape || E.KeyP || pe[1] || pe[9]) { this.phEl.style.display = 'none'; this.state = 'paused'; this.hud.style.display = 'block'; this.fxEl.style.display = 'block'; this.camInit = false; this.cfg.onPause(); }
       this.input.edge = {}; return; }
     if (this.state === 'paused' || this.state === 'idle' || !this.S) return;
-    if (this.slowT > 0) this.slowT -= dt; this.tick(this.slowT > 0 ? dt * 0.35 : dt); if (this.S) { if (this.frame % 6 === 0) this.cull(); this.draw(); this.adapt(Math.min(100, now - (this.lastReal || now))); this.lastReal = now; }
+    if (this.slowT > 0) this.slowT -= dt; this.tick(this.slowT > 0 ? dt * 0.35 : dt); if (this.S) { if (this.frame % 6 === 0) this.cull(); this.adapt(Math.min(100, now - (this.lastReal || now))); this.lastReal = now; this.draw(); }
     if (this.state === 'racing') { this.fpsN = (this.fpsN || 0) + 1; this.fpsT = (this.fpsT || 0) + dt; if (this.fpsT > 5) { if (this.fpsN / this.fpsT < 27 && !this.slowTold && this.onSlow && this.rs <= (this.Q.minRs || 0.5) + 0.01) { this.slowTold = true; this.onSlow(); } this.fpsN = this.fpsT = 0; } }
   }
   showroom(veh, setup, crew, side = 1) {

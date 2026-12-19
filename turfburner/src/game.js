@@ -8941,7 +8941,7 @@ function kitTrack(def, world, biome) { const T = new Er(vf(def, world, biome)); 
 
 // ---- vehicles from the shared garage
 const K_CLASS = [['early', 'Cars 1900 to 1929', 'Brass Cup', '🎩'], ['midcar', 'Cars 1930 to 1954', 'Running Board Cup', '🚗'], ['latecar', 'Cars 1955 to 1970', 'Chrome Cup', '🏁'], ['moto', 'Motorbikes', 'Two Wheel Trophy', '🏍️'], ['pedal', 'Pedal Bikes', 'Pedal Prix', '🚲'], ['balance', 'Balancers', 'Balance Cup', '🛴'], ['hoverb', 'Hoverboards', 'Hover Cup', '🛹'], ['tank', 'Tanks', 'Track Cup', '🛡️'], ['armour', 'Carriers and Scouts', 'Carrier Cup', '🚙'], ['bigrig', 'Artillery and Support', 'Heavy Haul Cup', '🚛']];
-const K_SND = { electric: 'electric', mower: 'single', kart: 'moto2', quad: 'single', utv: 'twin', buggy: 'flat4', tuktuk: 'moto2', kei: 'four', monster: 'v8' };
+const K_SND = { electric: 'electric', mower: 'single', kart: 'moto2', quad: 'single', utv: 'twin', buggy: 'flat6', tuktuk: 'moto2', kei: 'four', monster: 'v8' };
 (() => {
   const ex = (v, k) => 1 - Math.exp(-v / k), r2 = (v) => +v.toFixed(2);
   const add = (s, cls, o) => { const v = Object.assign({ id: s.id, cls, kit: s, name: s.name, year: s.year, kind: s.kind.replace(/^\d+ /, ''), price: 0, desc: s.desc, group: s.group, length: s.L, width: Math.max(0.6, s.W), wheelbase: Math.max(0.95, s.WB || 1), wheelR: s.wheelR || 0.15, engine: s.sound, gears: Math.max(1, s.gears || 1), front: 0.45, colors: { body: s.c1, accent: s.c2, seat: '#4a2e1e', roof: s.c1 }, model: { kind: 'kit' } }, o); Gs.push(v); me[v.id] = v; };

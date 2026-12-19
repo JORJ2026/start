@@ -1,6 +1,9 @@
 STREETILLEGALRALLY (formerly Turf Rally Championship) - UPDATES 2 TO 5
 Produced by Jack Orville Rose Jr
 
+UPDATE 12
+ - Fixed: the picture could go blank for one frame when the game changed its own resolution
+
 UPDATE 10 - VEHICLES, WEAPONS, OFF-ROAD MAPS AND NEW MENUS
  - Title screen: Quick race first, pictures and figures for the chosen vehicle and map, Surprise me, and a two-minute tutorial
  - Select vehicle and Select map screens show every choice: turning 3D model, photo, route map, height and facts
