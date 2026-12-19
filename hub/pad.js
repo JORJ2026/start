@@ -4,7 +4,39 @@
      Tap View in those for the list of controls and every other command.
    - Other pages get three modes: Menus (move between buttons), Pointer (a cursor you steer) and Keys (the pad acts as keyboard and mouse look).
    Hold View (Back/Share) to change mode. Hold View + Menu (Start/Options) to return to the library. */
+
+/* PIN gate, run before anything else on every app and game page. The PIN is 4 secret digits (kept here only as their SHA-256)
+   followed by today's date as MMDDYY on the visitor's clock. Once it's entered, the whole site stays open until the browser tab is closed.
+   The library page has its own Key button (hub.js) that uses window.HUB_PIN. Pages that don't want controller support load this file
+   with data-gate-only, and get the gate alone. */
 (() => {
+  const me = document.currentScript; if (!me || window.HUB_PIN) return;
+  const H = '61ab550f4c85a975cd46f8606ede483d8ee720a76f627773de1bc1dd8ce5fb35', OPEN = 'hub-key';
+  const p2 = n => String(n).padStart(2, '0'), today = () => { const d = new Date(); return p2(d.getMonth() + 1) + p2(d.getDate()) + p2(d.getFullYear() % 100); };
+  const sha = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(x => x.toString(16).padStart(2, '0')).join('');
+  window.HUB_PIN = async s => { s = String(s).replace(/\D/g, ''); if (s.length !== 10 || s.slice(4) !== today()) return false; try { return await sha(s.slice(0, 4)) === H; } catch (e) { return false; } };
+  const HOME = new URL('../', me.src).href; if (location.href.split(/[?#]/)[0].replace(/index\.html$/, '') === HOME) return; // the library asks with its Key button
+  try { if (window.top !== window.self && window.top.location.href) return; } catch (e) { } // inside one of the site's own pages: that page asked
+  try { if (sessionStorage.getItem(OPEN) === '1') return; } catch (e) { }
+  window.__pinLocked = 1; try { window.stop(); } catch (e) { }
+  document.documentElement.innerHTML = '<head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Enter PIN: Jack’s Projects</title><style>'
+    + 'body{margin:0;min-height:100vh;display:grid;place-content:center;padding:24px;background:#1b2838;color:#c3d0dd;font:18px/1.5 "Segoe UI",system-ui,sans-serif}'
+    + 'form{width:min(340px,92vw);padding:24px;border:1px solid #3a5068;border-radius:4px;background:#17222f}h1{margin:0;color:#fff;font-size:24px}'
+    + 'input{display:block;box-sizing:border-box;width:100%;margin:14px 0 6px;padding:10px 12px;border:1px solid #0e1823;border-radius:3px;background:#0f1a26;color:#fff;font:24px system-ui,sans-serif;letter-spacing:.2em;text-align:center}'
+    + 'p{min-height:1.5em;margin:0;color:#ff9b8a;font-size:16px}button{width:100%;margin-top:8px;padding:11px;border:0;border-radius:3px;background:linear-gradient(90deg,#1f7fdc,#2f5fd0);color:#fff;font:700 19px system-ui,sans-serif;cursor:pointer}'
+    + 'a{display:block;margin-top:16px;color:#6cc1ff;text-align:center}:focus-visible{outline:3px solid #6cc1ff;outline-offset:3px}'
+    + '</style></head><body><form><h1>Enter PIN</h1><input type="password" inputmode="numeric" autocomplete="off" maxlength="14" aria-label="PIN"><p role="alert"></p><button type="submit">Unlock</button><a>Back to the library</a></form></body>';
+  const f = document.querySelector('form'), inp = f.querySelector('input'), bad = f.querySelector('p'); f.querySelector('a').href = HOME;
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (await window.HUB_PIN(inp.value)) { try { sessionStorage.setItem(OPEN, '1'); } catch (x) { } location.reload(); }
+    else { bad.textContent = 'That PIN isn’t right.'; inp.value = ''; inp.focus(); }
+  });
+  inp.focus();
+})();
+
+(() => {
+  if (window.__pinLocked || (document.currentScript && document.currentScript.hasAttribute('data-gate-only'))) return;
   const FP = /^freeplay:/.test(window.name), fpOff = () => { if (!FP) return false; if (window.__padOff != null) return window.__padOff; try { return !!window.frameElement.dataset.off; } catch (e) { return false; } }; if (FP) addEventListener('message', e => { if (e.source === parent && e.data && typeof e.data.padOff === 'boolean') window.__padOff = e.data.padOff; }); if ((window.top !== window.self && !FP) || !navigator.getGamepads || window.__pad) return; window.__pad = 1;
   const me = document.currentScript, HOME = new URL('../', me.src).href, isHome = location.href.split(/[?#]/)[0].replace(/index\.html$/, '') === HOME;
   const app = FP ? window.name.slice(9) : location.pathname.slice(new URL(HOME).pathname.length).replace(/\/[^/]*$/, ''), KEY = 'hub-pad:' + app;

@@ -12,6 +12,7 @@
 (function(){function blobOf(id){var t=document.getElementById(id);if(!t)return null;var b=atob(t.textContent.trim()),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return URL.createObjectURL(new Blob([u],{type:'text/html;charset=utf-8'}))}
 var B=null,S=null;window.__thetaSingle={beta:function(){B=B||blobOf('betaSrc');return B+'#theta=1'},stack:function(i,id){S=S||blobOf('stackSrc');return S+'#stack=1&inst='+i+'&id='+id}}})();</script>
 <meta charset="utf-8">
+<script src="../../hub/pad.js" data-gate-only></script>
 <script id="thetaStartGuard">/* if Theta cannot start, say why on the loading screen instead of waiting forever */
 (function(){var t0=Date.now();function L(){return document.getElementById('load')}
 function reset(){try{Object.keys(localStorage).forEach(function(k){if(/^(fretlab3d|theta)/.test(k))localStorage.removeItem(k)})}catch(e){}

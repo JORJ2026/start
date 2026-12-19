@@ -19,16 +19,14 @@
     try { on ? sessionStorage.setItem(KK, '1') : sessionStorage.removeItem(KK); } catch (e) { }
     window.PAD_START = on ? PAD_LIB : '.key';
   };
-  // Showing the library asks for the PIN (kept here only as its SHA-256); hiding it again doesn't.
-  const PIN = '61ab550f4c85a975cd46f8606ede483d8ee720a76f627773de1bc1dd8ce5fb35';
-  const pin = el('input', { type: 'password', inputMode: 'numeric', autocomplete: 'off', maxLength: 12, 'aria-label': 'PIN' }), bad = el('p', { class: 'bad', role: 'alert' });
+  // Showing the library asks for the PIN (checked by window.HUB_PIN in pad.js); hiding it again doesn't.
+  const pin = el('input', { type: 'password', inputMode: 'numeric', autocomplete: 'off', maxLength: 14, 'aria-label': 'PIN' }), bad = el('p', { class: 'bad', role: 'alert' });
   const ok = el('button', { type: 'submit', class: 'play' }, 'Unlock'), no = el('button', { type: 'button', value: 'cancel' }, 'Cancel');
   const form = el('form', { method: 'dialog' }, el('h2', {}, 'Enter PIN'), pin, bad, el('div', {}, ok, no)), dlg = el('dialog', { class: 'pin' }, form);
-  const sha = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(x => x.toString(16).padStart(2, '0')).join('');
   no.addEventListener('click', () => dlg.close());
   form.addEventListener('submit', async e => {
     e.preventDefault();
-    if (await sha(pin.value.trim()) === PIN) { dlg.close(); lock(true); show(); key.focus(); }
+    if (window.HUB_PIN && await window.HUB_PIN(pin.value)) { dlg.close(); lock(true); show(); key.focus(); }
     else { bad.textContent = 'That PIN isn’t right.'; pin.value = ''; pin.focus(); }
   });
   dlg.addEventListener('close', () => { pin.value = ''; bad.textContent = ''; });

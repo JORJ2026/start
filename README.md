@@ -8,6 +8,7 @@ A library of browser apps on one site: guitar and music apps, games, 3D simulato
 
 - `index.html` and `hub/`: the library page. Everything in it comes from `hub/apps.js`; to add an app, copy an entry there and put its 800 x 450 pictures in `hub/shots/`.
 - `hub/pad.js`: controller support, loaded first on every page. Games that read a controller themselves are left alone. Other pages get Menus, Pointer and Keys modes: hold View to change, View + Menu to return to the library.
+- PIN: the library starts hidden behind its Key button, and every app asks for the PIN first. The gate is at the top of `hub/pad.js`; pages without controller support load `pad.js` with `data-gate-only` for the gate alone. A new page needs one of the two.
 - `hub/back.js`: the "All apps" link inside apps.
 - `hub/remote.js`: loads an app's large files from the `app-data` branch, or from [jackrose2029/bkbk](https://github.com/jackrose2029/bkbk) when the page says `data-repo="bkbk"`.
 
