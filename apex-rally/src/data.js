@@ -115,7 +115,7 @@ LOCATIONS.push({ id: 'wva', name: 'West Virginia', title: 'Real roads · 55 coun
 LOCATIONS.push({ id: 'wvi', name: 'WV Interstates', title: '20 real runs · no speed limit', real: 'interstate', surface: 'tarmac', roadW: 11, dual: 12, topMul: 1.75, len: [0, 0],
   amp: 70, scale: 700, ridgeAmp: 35, detail: 2.4, smoothM: 140, maxGrade: 0.05, crests: 0, crestH: 0,
   curves: { rmin: 300, rmax: 900, straight: 0.5, slen: 1, hairpin: 0 }, water: 0,
-  trees: { types: ['oak', 'oak', 'spruce', 'pine', 'birch'], density: 0.75, far: 0.8 }, rocks: 0.08,
+  trees: { types: ['oak', 'oak', 'spruce', 'pine', 'birch'], density: 1.0, far: 0.85 }, rocks: 0.08,
   grass: { density: 0.7, base: '#2f4a1d', tip: '#86a04a' },
   col: { g1: '#4f7430', g2: '#668338', rock: '#6c665c', verge: '#5f7a3a', bed: '#5a5246' },
   road: { base: '#4a4b4e', dark: '#2f3033', light: '#636467', lines: 'interstate' }, dust: '#a0a0a0',

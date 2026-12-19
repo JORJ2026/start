@@ -809,7 +809,10 @@ function tick(dt, draw) {
   if (!paused || photo) particles.update(dt, world);
   snowfall.cam.value.copy(camera.position); snowfall.time.value = clockT;
   world.update(clockT, camera);
-  if (!paused || photo) world.updateTraffic(state === 'replay' ? 0 : dt);
+  if (!paused || photo) {
+    const ps = race && state !== 'menu' ? race.s : world.startS ?? 0;
+    world.updateTraffic(state === 'replay' ? 0 : dt, ps, world.T ? world.lateral(veh.pos.x, veh.pos.z, carIdx) : 0, veh ? veh.speed : 0);
+  }
   sky.position.copy(camera.position);
   stars.position.copy(camera.position);
   audio.update(veh, dt, state === 'race' || state === 'countdown' || state === 'finished' || state === 'replay');
@@ -1024,6 +1027,6 @@ async function start(data) {
   $('boot').style.opacity = 0; setTimeout(() => $('boot').remove(), 500);
   window.__apex = { world, get veh() { return veh; }, input, startRace, get state() { return state; }, renderer, camera, scene, get pipeline() { return pipeline; }, webgpu, setQ: k => { S.quality = k; },
     advance(sec, draw = true) { manual = true; const n = Math.round(sec * 60); for (let i = 0; i < n; i++) tick(1 / 60, false); if (draw) tick(1 / 60, true); },
-    resume() { manual = false; }, setCamForTest: i => setCam(i), camName: i => CAMS[i].name, get race() { return race; }, initGPU };
+    resume() { manual = false; }, setCamForTest: i => setCam(i), pickCar: i => { S.car = i; spawnCar(); }, camName: i => CAMS[i].name, get race() { return race; }, initGPU };
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});

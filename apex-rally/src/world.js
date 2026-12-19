@@ -4,6 +4,7 @@ import { texture, textureLoad, uv, vec2, vec3, vec4, cameraViewMatrix, normalize
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, lerp, smooth, wrapAngle, mulberry32, makeNoise, fbm, ridge, makeCanvas, hexRgb } from './util.js';
 import { gpuHeightfield } from './gpu.js';
+import { trafficModels } from './traffic.js';
 
 const col = s => new THREE.Color(s);
 const pause = () => new Promise(r => setTimeout(r, 0));
@@ -563,7 +564,8 @@ export class World {
       let placed = 0;
       for (let a = 0; a < target * 5 && placed < target; a++) {
         const x = lerp(T.x0 + 30, T.x1 - 30, rng()), z = lerp(T.z0 + 30, T.z1 - 30, rng());
-        const d = okSpot(x, z, (loc.dual ? 3 * hw + loc.dual + 8 : hw + 4.5) + rng() * 5); if (d < 0) continue;
+        const d = okSpot(x, z, (loc.dual ? hw + 9 : hw + 4.5) + rng() * 5); if (d < 0) continue;
+        if (loc.dual) { const q = this.roadNearest(x, z); if (q && q.lat < hw + 9 && q.lat > -(3 * hw + loc.dual + 9)) continue; }
         const dens = clamp(fbm(nT, x / 260, z / 260, 3) * 0.9 + 0.55, 0, 1);
         const pr = dens * dens * (d < 90 ? 1 : loc.trees.far);
         if (rng() > pr) continue;
@@ -574,6 +576,23 @@ export class World {
         const s = 0.7 + rng() * 0.65;
         addInst(kind, x, this.height(x, z) - 0.15, z, s, rng() * 6.283, 0.8 + rng() * 0.4, geos[kind].r * s);
         placed++;
+      }
+    }
+    // interstates: a wooded verge on both sides, about ten metres past each shoulder
+    if (loc.dual && types.length) {
+      const nF = makeNoise(this.seed * 7 + 5), far = 3 * hw + loc.dual;
+      for (let i = 0; i < this.n; i += 3) {
+        const h = this.HD[i];
+        for (const sd of [1, -1]) for (let k = 0; k < 2; k++) {
+          const lat = sd > 0 ? hw + 10 + Math.pow(rng(), 1.6) * 70 : -(far + 10 + Math.pow(rng(), 1.6) * 70);
+          const x = this.X[i] - Math.cos(h) * lat, z = this.Z[i] + Math.sin(h) * lat;
+          if (fbm(nF, x / 180, z / 180, 2) < -0.35) continue; // occasional clearings and fields
+          const q = this.roadNearest(x, z); if (q && q.lat < hw + 9 && q.lat > -(far + 9)) continue;
+          const kind = types[(rng() * types.length) | 0];
+          if (!geos[kind]) geos[kind] = treeGeo(kind, !!loc.trees.snowy);
+          const sc = 0.75 + rng() * 0.6;
+          addInst(kind, x, this.height(x, z) - 0.15, z, sc, rng() * 6.283, 0.8 + rng() * 0.4, geos[kind].r * sc);
+        }
       }
     }
     // rocks
@@ -730,75 +749,91 @@ export class World {
     }
   }
 
-  // ---------- oncoming interstate traffic ----------
+  // ---------- interstate traffic: oncoming lanes and the player's own lanes ----------
   buildTraffic(rng) {
-    const hw = this.hw, base = -(2 * hw + this.loc.dual), L = this.S[this.n - 1];
-    const part = ([w, h, d, x, y, z, c, glow]) => {
-      const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z);
-      const n = g.attributes.position.count, cc = new Float32Array(n * 3), gl = new Float32Array(n * 3), cv = col(c);
-      for (let k = 0; k < n; k++) { cc.set([cv.r, cv.g, cv.b], k * 3); gl.set(glow || [0, 0, 0], k * 3); }
-      g.setAttribute('color', new THREE.BufferAttribute(cc, 3)); g.setAttribute('aGlow', new THREE.BufferAttribute(gl, 3));
-      return g;
-    };
-    const HL = [3, 2.8, 2.4], TL = [2.6, 0.12, 0.06];
-    const wheels = (xs, zs, r) => xs.flatMap(x => zs.map(z => [0.28, r * 2, r * 2, x, r, z, '#151515']));
-    const carGeo = mergeGeometries([[1.82, 0.72, 4.5, 0, 0.62, 0, '#ffffff'], [1.6, 0.56, 2.3, 0, 1.24, -0.25, '#2a323c'],
-      ...wheels([-0.8, 0.8], [-1.4, 1.4], 0.33), [0.42, 0.16, 0.05, -0.6, 0.72, 2.26, '#ffffff', HL], [0.42, 0.16, 0.05, 0.6, 0.72, 2.26, '#ffffff', HL],
-      [0.42, 0.14, 0.05, -0.62, 0.8, -2.26, '#8a0b0b', TL], [0.42, 0.14, 0.05, 0.62, 0.8, -2.26, '#8a0b0b', TL]].map(part));
-    const truckGeo = mergeGeometries([[2.5, 2.7, 2.6, 0, 1.95, 6.9, '#ffffff'], [2.3, 0.8, 1.2, 0, 3.6, 6.4, '#ffffff'], [2.6, 3.4, 13, 0, 2.45, -1.2, '#e9e9e6'],
-      ...wheels([-1.05, 1.05], [7.4, 4.2, -5.6, -6.9], 0.5), [0.35, 0.22, 0.05, -0.9, 1.1, 8.22, '#ffffff', HL], [0.35, 0.22, 0.05, 0.9, 1.1, 8.22, '#ffffff', HL],
-      [0.3, 0.3, 0.05, -1.1, 0.9, -7.72, '#8a0b0b', TL], [0.3, 0.3, 0.05, 1.1, 0.9, -7.72, '#8a0b0b', TL]].map(part));
-    const mat = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.2 });
+    const hw = this.hw, L = this.S[this.n - 1], models = trafficModels();
+    const mat = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.25 });
     mat.emissiveNode = attribute('aGlow', 'vec3').mul(this.nightU);
-    const PAL = ['#b11a1a', '#1d3f8a', '#f2f2f2', '#1b1b1b', '#8b8f95', '#c9c9c9', '#2c6b3a', '#d8b23a', '#6b1d3a', '#3a5f8a'];
-    const fleet = [];
-    const mk = (geo, count, truck) => {
-      const im = new THREE.InstancedMesh(geo, mat, count); im.frustumCulled = false; im.castShadow = true;
-      const c = new THREE.Color();
-      for (let k = 0; k < count; k++) {
-        im.setColorAt(k, c.set(truck ? (k % 3 ? '#ffffff' : PAL[(k * 3) % PAL.length]) : PAL[(rng() * PAL.length) | 0]));
-        fleet.push({ im, k, s: rng() * L, lane: truck ? 0 : rng() < 0.6 ? 0 : 1, v: truck ? 24 + rng() * 4 : 27 + rng() * 8, r: truck ? [6, 0, -6] : [1.2, -1.2], truck });
-      }
-      this.group.add(im); return im;
-    };
-    mk(carGeo, Math.round(L / 260), false); mk(truckGeo, Math.round(L / 900), true);
-    this.traffic = { fleet, base, L, m4: new THREE.Matrix4(), q: new THREE.Quaternion(), p: new THREE.Vector3(), one: new THREE.Vector3(1, 1, 1), Y: new THREE.Vector3(0, 1, 0) };
-    this.updateTraffic(0);
+    const PAL = ['#b11a1a', '#1d3f8a', '#f2f2f2', '#1b1b1b', '#8b8f95', '#c9c9c9', '#2c6b3a', '#d8b23a', '#6b1d3a', '#3a5f8a', '#efefef', '#5a5f66'];
+    const TRUCK = ['#ffffff', '#ffffff', '#e8e8e8', '#b8bcc2', '#1d3f8a', '#b11a1a'];
+    // who drives where: oncoming traffic spreads over the whole run; same-direction traffic starts ahead of the start line
+    const opp = -(2 * hw + this.loc.dual);
+    const plan = [];
+    const add = (kind, count, dir) => { for (let k = 0; k < count; k++) plan.push({ kind, dir }); };
+    const km = L / 1000;
+    add('sedan', Math.round(km * 2.2), -1); add('suv', Math.round(km * 1.2), -1); add('pickup', Math.round(km * 0.7), -1); add('semi', Math.round(km * 1.1), -1);
+    add('sedan', Math.round(km * 1.6), 1); add('suv', Math.round(km * 0.9), 1); add('pickup', Math.round(km * 0.5), 1); add('semi', Math.round(km * 0.9), 1);
+    const meshes = {}, counts = {};
+    for (const p of plan) counts[p.kind] = (counts[p.kind] || 0) + 1;
+    for (const [kind, n] of Object.entries(counts)) {
+      const im = new THREE.InstancedMesh(models[kind].geo, mat, n); im.frustumCulled = false; im.castShadow = true; im.receiveShadow = true;
+      meshes[kind] = { im, next: 0 }; this.group.add(im);
+    }
+    const fleet = [], c = new THREE.Color();
+    for (const p of plan) {
+      const M = models[p.kind], slot = meshes[p.kind], k = slot.next++;
+      slot.im.setColorAt(k, c.set(M.truck ? TRUCK[(rng() * TRUCK.length) | 0] : PAL[(rng() * PAL.length) | 0]));
+      const slowLane = M.truck || rng() < 0.55;
+      // lanes: each carriageway has a slow (outer) and a fast (median-side) lane
+      const lat = p.dir > 0 ? (slowLane ? 1.85 : -1.85) : opp + (slowLane ? -1.85 : 1.85);
+      const v = M.truck ? 23 + rng() * 4 : slowLane ? 26 + rng() * 4 : 30 + rng() * 5;
+      const s = p.dir > 0 ? this.startS + 300 + rng() * (L - this.startS - 400) : rng() * L;
+      fleet.push({ im: slot.im, k, kind: p.kind, dir: p.dir, lat, v, cur: v, s, r: M.r, rad: M.rad, truck: !!M.truck, x: 0, z: 0, h: 0 });
+    }
+    this.traffic = { fleet, L, m4: new THREE.Matrix4(), q: new THREE.Quaternion(), p: new THREE.Vector3(), one: new THREE.Vector3(1, 1, 1), Y: new THREE.Vector3(0, 1, 0) };
+    this.updateTraffic(0, this.startS, 0, 0);
   }
 
-  updateTraffic(dt) {
+  // ps, plat, pv: the player's distance along the run, lateral offset and speed
+  updateTraffic(dt, ps = 0, plat = 0, pv = 0) {
     const T = this.traffic; if (!T) return;
+    // keep a safe gap to whatever is ahead in the same lane, including the player
+    const lanes = new Map();
+    for (const v of T.fleet) { const key = v.dir + ':' + v.lat; let a = lanes.get(key); if (!a) lanes.set(key, a = []); a.push(v); }
+    for (const a of lanes.values()) {
+      a.sort((p, q) => (q.s - p.s) * p.dir); // leader first in its own direction of travel
+      for (let i = 0; i < a.length; i++) {
+        const v = a[i]; let cap = v.v;
+        if (i > 0) { const gap = (a[i - 1].s - v.s) * v.dir - (v.truck || a[i - 1].truck ? 17 : 7); if (gap < 30) cap = Math.min(cap, a[i - 1].cur + (gap - 12) * 0.4); }
+        if (v.dir > 0 && Math.abs(plat - v.lat) < 2.4) { const gap = ps - v.s - (v.truck ? 11 : 4); if (gap > -2 && gap < 45) cap = Math.min(cap, Math.max(0, pv) + (gap - 10) * 0.5); }
+        v.cur += (Math.max(0, cap) - v.cur) * Math.min(1, dt * 2.5);
+      }
+    }
     const touched = new Set();
     for (const v of T.fleet) {
-      v.s -= v.v * dt; if (v.s < 2) v.s += T.L - 4;
-      const f = v.s / DS, i = Math.min(this.n - 2, f | 0), t = f - i;
+      v.s += v.dir * v.cur * dt;
+      if (v.dir < 0 && v.s < 2) v.s += T.L - 4;
+      if (v.dir > 0 && v.s > T.L - 25) { // leave at the end, come back somewhere ahead of the player (or well behind)
+        const ahead = ps + 500 + Math.random() * 2500;
+        v.s = ahead < T.L - 60 ? ahead : Math.max(this.startS + 50, ps - 400 - Math.random() * 1500); v.cur = v.v;
+      }
+      const f = v.s / DS, i = Math.min(this.n - 2, Math.max(0, f | 0)), t = f - i;
       const h = this.HD[i] + (this.HD[i + 1] - this.HD[i]) * t;
-      const lat = T.base + (v.lane ? 1.85 : -1.85);
-      const x = lerp(this.X[i], this.X[i + 1], t) - Math.cos(h) * lat, z = lerp(this.Z[i], this.Z[i + 1], t) + Math.sin(h) * lat;
-      v.x = x; v.z = z; v.h = h + Math.PI;
+      v.x = lerp(this.X[i], this.X[i + 1], t) - Math.cos(h) * v.lat; v.z = lerp(this.Z[i], this.Z[i + 1], t) + Math.sin(h) * v.lat;
+      v.h = v.dir > 0 ? h : h + Math.PI;
       T.q.setFromAxisAngle(T.Y, v.h);
-      T.m4.compose(T.p.set(x, lerp(this.Y[i], this.Y[i + 1], t) + 0.03, z), T.q, T.one);
+      T.m4.compose(T.p.set(v.x, lerp(this.Y[i], this.Y[i + 1], t) + 0.03, v.z), T.q, T.one);
       v.im.setMatrixAt(v.k, T.m4); touched.add(v.im);
     }
     for (const im of touched) im.instanceMatrix.needsUpdate = true;
   }
 
-  // a player who crosses the median bounces off oncoming vehicles; returns impact speed
+  // the player bounces off traffic; returns impact speed
   trafficHit(car) {
     const T = this.traffic; if (!T) return 0;
     let impact = 0;
     for (const v of T.fleet) {
       const dx0 = car.pos.x - v.x, dz0 = car.pos.z - v.z;
-      if (dx0 * dx0 + dz0 * dz0 > 400) continue;
+      if (dx0 * dx0 + dz0 * dz0 > 225) continue;
       for (const off of v.r) {
-        const cx = v.x + Math.sin(v.h) * off, cz = v.z + Math.cos(v.h) * off, rr = (v.truck ? 1.5 : 1.15) + 1.2;
+        const cx = v.x + Math.sin(v.h) * off, cz = v.z + Math.cos(v.h) * off, rr = v.rad + Math.min(1.3, car.dims.W * 0.6);
         const dx = car.pos.x - cx, dz = car.pos.z - cz, d2 = dx * dx + dz * dz;
         if (d2 < rr * rr && d2 > 1e-6) {
           const d = Math.sqrt(d2), nx = dx / d, nz = dz / d;
           car.pos.x += nx * (rr - d); car.pos.z += nz * (rr - d);
-          const ovx = Math.sin(v.h) * v.v, ovz = Math.cos(v.h) * v.v; // the other vehicle's velocity
+          const ovx = Math.sin(v.h) * v.cur, ovz = Math.cos(v.h) * v.cur;
           const rel = (car.vel.x - ovx) * nx + (car.vel.z - ovz) * nz;
-          if (rel < 0) { car.vel.x -= nx * rel * 1.4; car.vel.z -= nz * rel * 1.4; car.ang.y += (Math.random() - 0.5) * rel * 0.15; impact = Math.max(impact, -rel); }
+          if (rel < 0) { car.vel.x -= nx * rel * 1.4; car.vel.z -= nz * rel * 1.4; car.ang.y += (Math.random() - 0.5) * rel * 0.12; impact = Math.max(impact, -rel); }
         }
       }
     }
