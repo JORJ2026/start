@@ -84,7 +84,7 @@
   A.raf0(refine);
 
   // ------------------------------------------------------------------ the WebGPU layer (gpu.js): fed once for every picture the engine draws
-  const DIMS = {}; const dims = (id) => { if (DIMS[id]) return DIMS[id]; const q = Kit.guestById[E + '_' + id] || Kit.guestById[id] || Kit.CLASSIC_LIST.all.find((s) => s.id === id) || Kit.HEAVY_LIST.find((s) => s.id === id); return DIMS[id] = q ? [q.W, q.L, Math.max(0.5, q.small ? q.H * 0.8 : q.H)] : [1.3, 2.4, 1.5]; };
+  const DIMS = {}; const dims = (id) => { if (DIMS[id]) return DIMS[id]; const q = Kit.guestById[E + '_' + id] || Kit.guestById[id] || Kit.CLASSIC_LIST.all.find((s) => s.id === id) || Kit.HEAVY_LIST.find((s) => s.id === id); return DIMS[id] = q ? [q.W, q.L, Math.max(0.5, q.small ? q.H * 0.8 : q.H)] : [1.3, 2.4, 1.5]; }; A.dims = dims;
   const COL = { stone: [0.55, 0.47, 0.36], mud: [0.3, 0.22, 0.15], sand: [0.8, 0.7, 0.5], snow: [0.92, 0.94, 0.97], ice: [0.85, 0.92, 0.97], grass: [0.35, 0.5, 0.2], water: [0.85, 0.9, 0.95], hard: [0.4, 0.4, 0.4] };
   const gpu = { L: null, asked: false, drew: 0, t: 0, slow: 0, picture: true, on: false,
     ask() { if (this.asked || !A.Gpu || !A.opt || A.opt.gpu === false) return; this.asked = true; A.Gpu.make(X.canvas(), { force: A.opt.gpu === 'force' }).then((L) => { this.L = L; }); },

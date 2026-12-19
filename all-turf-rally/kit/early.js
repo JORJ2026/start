@@ -2,6 +2,8 @@
 (function (G) {
   'use strict';
   const embedded = G.parent !== G && /^atr:/.test(G.name || '');
+  // an engine page opened on its own goes back to the front door, where the PIN is asked
+  if (!embedded && !/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) { let ok = false; try { ok = sessionStorage.getItem('atr.pin') === 'ok'; } catch (x) { /* ask */ } if (!ok) { location.replace('../../'); return; } }
   const A = G.ATR = { embedded, idle: embedded, engine: G.ATR_ENGINE, booted: false, frame: null, frameEnd: null };
   // While the game's own menus are on screen a waiting engine draws nothing at all, so it costs no graphics time.
   const raf0 = G.requestAnimationFrame.bind(G), caf0 = G.cancelAnimationFrame.bind(G), live = new Map(); let n = 1e6;
